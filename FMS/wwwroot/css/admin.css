@@ -1,0 +1,46 @@
+.admin-page { min-height: 100vh; background: #f5f7f2; }
+.admin-page .workspace-header { min-height: 68px; background: #fff; }
+.admin-header-label { margin-left: 32px; margin-right: auto; color: #78827b; font-size: 9px; font-weight: 700; }
+.admin-header-actions { display: flex; align-items: center; gap: 18px; color: #566159; font-size: 10px; }
+.admin-header-actions form { margin: 0; }
+.admin-main { max-width: 1240px; margin: 0 auto; padding: 51px 50px 70px; }
+.admin-title-row { display: flex; align-items: end; justify-content: space-between; margin-bottom: 27px; }
+.admin-title-row .eyebrow { margin-bottom: 9px; color: #879088; }
+.admin-title-row h1 { margin: 0; font-size: 35px; line-height: 1.2; font-weight: 600; }
+.admin-subtitle { margin: 8px 0 0; color: #778179; font-size: 11px; }
+.admin-session { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid #dfe5dc; background: #fff; color: #667269; font-size: 8px; font-weight: 700; }
+.admin-session span { width: 6px; height: 6px; border-radius: 50%; background: #76a878; }
+.admin-stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 34px; border: 1px solid #e1e6de; background: #fff; }
+.admin-stat { min-height: 90px; padding: 19px 22px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #e8ebe5; }
+.admin-stat:last-child { border-right: 0; }
+.admin-stat span { color: #7d877f; font-size: 8px; font-weight: 700; }
+.admin-stat strong { font: 600 25px/1 var(--display); }
+.admin-notice { margin: -14px 0 22px; padding: 11px 14px; border-left: 2px solid #739a68; background: #edf4e9; color: #35553c; font-size: 11px; }
+.account-table-section { border: 1px solid #e1e6de; background: #fff; }
+.table-heading-row { min-height: 76px; padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid #e8ebe5; }
+.table-heading-row > div { display: flex; align-items: baseline; gap: 10px; }
+.table-heading-row h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.table-heading-row > div > span { color: #8a928b; font-size: 9px; }
+.admin-filters { display: flex; align-items: center; gap: 8px; margin: 0; }
+.admin-filters input, .admin-filters select, .role-update-form select { height: 34px; padding: 0 9px; border: 1px solid #dfe4dd; border-radius: 2px; background: white; color: #354139; font: 10px var(--body); }
+.admin-filters input { width: 190px; }
+.admin-filters button, .role-update-form button { height: 34px; padding: 0 13px; border: 0; border-radius: 2px; background: #214e3f; color: white; font: 600 10px var(--body); cursor: pointer; }
+.table-scroll { overflow-x: auto; }
+.account-table { width: 100%; border-collapse: collapse; text-align: left; }
+.account-table th { height: 39px; padding: 0 20px; background: #fafbf8; color: #89928a; font-size: 8px; font-weight: 700; }
+.account-table td { min-height: 64px; padding: 12px 20px; border-top: 1px solid #edf0ea; color: #465149; font-size: 10px; }
+.account-table td:first-child { min-width: 240px; }
+.account-table td:first-child strong, .account-table td:first-child > span { display: block; }
+.account-table td:first-child strong { margin-bottom: 4px; color: #28352d; font-size: 10px; }
+.account-table td:first-child > span { color: #859087; font-size: 9px; }
+.role-pill { padding: 6px 8px; display: inline-block; font-size: 8px; font-weight: 700; }
+.role-customer { background: #eef2e7; color: #526746; }
+.role-freelancer { background: #e8f0ee; color: #315d50; }
+.role-admin { background: #f5e9dd; color: #895b32; }
+.joined-date { white-space: nowrap; color: #747e76 !important; }
+.role-update-form { display: flex; align-items: center; gap: 7px; margin: 0; }
+.role-update-form select { min-width: 105px; height: 31px; }
+.role-update-form button { height: 31px; }
+.role-locked { color: #8a928b; font-size: 9px; }
+.no-accounts { height: 90px; color: #879088 !important; text-align: center; }
+.admin-footnote { margin: 14px 0 0; color: #848e86; font-size: 9px; }

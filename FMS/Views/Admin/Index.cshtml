@@ -1,0 +1,112 @@
+@model FMS.Models.AdminDashboardViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin dashboard — FMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/accounts.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body class="admin-page">
+    <header class="workspace-header">
+        <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
+        <span class="admin-header-label">ADMINISTRATION</span>
+        <div class="admin-header-actions">
+            <span>@User.Identity?.Name</span>
+            <form method="post" action="/Account/Logout">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="workspace-logout">Log out</button>
+            </form>
+        </div>
+    </header>
+    <main class="admin-main">
+        <div class="admin-title-row">
+            <div>
+                <p class="eyebrow">FMS MARKETPLACE</p>
+                <h1>Account overview</h1>
+                <p class="admin-subtitle">Review accounts and manage marketplace roles.</p>
+            </div>
+            <span class="admin-session"><span></span> ADMIN SESSION</span>
+        </div>
+
+        <section class="admin-stats" aria-label="Account totals">
+            <div class="admin-stat"><span>ALL ACCOUNTS</span><strong>@Model.TotalAccounts</strong></div>
+            <div class="admin-stat"><span>CUSTOMERS</span><strong>@Model.CustomerCount</strong></div>
+            <div class="admin-stat"><span>FREELANCERS</span><strong>@Model.FreelancerCount</strong></div>
+            <div class="admin-stat"><span>ADMINS</span><strong>@Model.AdminCount</strong></div>
+        </section>
+
+        @if (TempData["AdminMessage"] is string message)
+        {
+            <p class="admin-notice" role="status">@message</p>
+        }
+
+        <section class="account-table-section" aria-labelledby="accounts-heading">
+            <div class="table-heading-row">
+                <div><h2 id="accounts-heading">Accounts</h2><span>@Model.Accounts.Count shown</span></div>
+                <form class="admin-filters" method="get" action="/Admin">
+                    <label class="visually-hidden" for="account-search">Search accounts</label>
+                    <input id="account-search" type="search" name="search" value="@Model.Search" placeholder="Name or email" />
+                    <label class="visually-hidden" for="role-filter">Filter by role</label>
+                    <select id="role-filter" name="roleFilter">
+                        <option value="" selected="@(string.IsNullOrEmpty(Model.RoleFilter))">All roles</option>
+                        <option value="Customer" selected="@(Model.RoleFilter == "Customer")">Customers</option>
+                        <option value="Freelancer" selected="@(Model.RoleFilter == "Freelancer")">Freelancers</option>
+                        <option value="Admin" selected="@(Model.RoleFilter == "Admin")">Admins</option>
+                    </select>
+                    <button type="submit">Filter</button>
+                </form>
+            </div>
+
+            <div class="table-scroll">
+                <table class="account-table">
+                    <thead><tr><th>ACCOUNT</th><th>ROLE</th><th>JOINED</th><th>MANAGE ROLE</th></tr></thead>
+                    <tbody>
+                    @foreach (var account in Model.Accounts)
+                    {
+                        <tr>
+                            <td><strong>@account.FullName</strong><span>@account.Email</span></td>
+                            <td><span class="role-pill role-@account.Role.ToString().ToLowerInvariant()">@account.Role</span></td>
+                            <td class="joined-date">@account.CreatedAtUtc.ToString("MMM d, yyyy")</td>
+                            <td>
+                                @if (account.Role == FMS.Models.UserRole.Admin)
+                                {
+                                    <span class="role-locked">Managed by server</span>
+                                }
+                                else
+                                {
+                                    <form class="role-update-form" method="post" action="/Admin/UpdateRole">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@account.Id" />
+                                        <input type="hidden" name="search" value="@Model.Search" />
+                                        <input type="hidden" name="roleFilter" value="@Model.RoleFilter" />
+                                        <select name="role" aria-label="Set role for @account.FullName">
+                                            <option value="Customer" selected="@(account.Role == FMS.Models.UserRole.Customer)">Customer</option>
+                                            <option value="Freelancer" selected="@(account.Role == FMS.Models.UserRole.Freelancer)">Freelancer</option>
+                                        </select>
+                                        <button type="submit">Save</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Accounts.Count == 0)
+                    {
+                        <tr><td class="no-accounts" colspan="4">No accounts match these filters.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <p class="admin-footnote">Admin accounts are provisioned through environment configuration and cannot be granted from this dashboard.</p>
+    </main>
+</body>
+</html>

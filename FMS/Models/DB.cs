@@ -3,10 +3,481 @@
 namespace FMS.Models;
 public class DB(DbContextOptions options) : DbContext(options)
 {
-    public DbSet<User> Users { get; set; }
+    public DbSet<User> Users { get; set; } = null!;
+    public DbSet<FreelancerProfile> FreelancerProfiles { get; set; } = null!;
+    public DbSet<CustomerProfile> CustomerProfiles { get; set; } = null!;
+    public DbSet<Category> Categories { get; set; } = null!;
+    public DbSet<Service> Services { get; set; } = null!;
+    public DbSet<Order> Orders { get; set; } = null!;
+    public DbSet<OrderItem> OrderItems { get; set; } = null!;
+    public DbSet<Payment> Payments { get; set; } = null!;
+    public DbSet<Review> Reviews { get; set; } = null!;
+    public DbSet<Message> Messages { get; set; } = null!;
+    public DbSet<Portfolio> Portfolios { get; set; } = null!;
+    public DbSet<Notification> Notifications { get; set; } = null!;
+    public DbSet<FreelancerSkill> FreelancerSkills { get; set; } = null!;
+    public DbSet<Skill> Skills { get; set; } = null!;
+    public DbSet<ServiceTag> ServiceTags { get; set; } = null!;
+    public DbSet<Tag> Tags { get; set; } = null!;
 
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.Property(user => user.Id).HasColumnName("UserID");
+            entity.HasIndex(user => user.NormalizedEmail).IsUnique();
+            entity.Property(user => user.FullName).HasMaxLength(100).IsRequired();
+            entity.Property(user => user.Email).HasMaxLength(254).IsRequired();
+            entity.Property(user => user.NormalizedEmail).HasMaxLength(450).IsRequired();
+            entity.Property(user => user.PasswordHash).HasColumnName("Password").HasMaxLength(500).IsRequired();
+            entity.Property(user => user.PhoneNumber).HasMaxLength(32);
+            entity.Property(user => user.ProfilePicture).HasMaxLength(2048);
+            entity.Property(user => user.Role).HasConversion<int>().HasColumnName("UserRole");
+            entity.Property(user => user.CreatedAtUtc).HasColumnName("RegistrationDate");
+            entity.Property(user => user.AccountStatus).HasConversion<int>().HasDefaultValue(AccountStatus.Active);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_Users_Role", "[UserRole] IN (1, 2, 3)"));
+        });
+
+        modelBuilder.Entity<FreelancerProfile>(entity =>
+        {
+            entity.HasKey(profile => profile.FreelancerId);
+            entity.Property(profile => profile.Description).HasMaxLength(4000);
+            entity.Property(profile => profile.Experience).HasMaxLength(2000);
+            entity.Property(profile => profile.HourlyRate).HasPrecision(18, 2);
+            entity.Property(profile => profile.PortfolioUrl).HasMaxLength(2048);
+            entity.Property(profile => profile.Rating).HasPrecision(3, 2).HasDefaultValue(0m);
+            entity.HasOne(profile => profile.User)
+                .WithOne(user => user.FreelancerProfile)
+                .HasForeignKey<FreelancerProfile>(profile => profile.FreelancerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_FreelancerProfiles_Rating", "[Rating] >= 0 AND [Rating] <= 5"));
+        });
+
+        modelBuilder.Entity<CustomerProfile>(entity =>
+        {
+            entity.HasKey(profile => profile.CustomerId);
+            entity.Property(profile => profile.CompanyName).HasMaxLength(200);
+            entity.Property(profile => profile.BillingAddress).HasMaxLength(1000);
+            entity.Property(profile => profile.Country).HasMaxLength(100);
+            entity.HasOne(profile => profile.User)
+                .WithOne(user => user.CustomerProfile)
+                .HasForeignKey<CustomerProfile>(profile => profile.CustomerId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.Property(category => category.CategoryName).HasMaxLength(120).IsRequired();
+            entity.Property(category => category.Description).HasMaxLength(1000);
+            entity.HasIndex(category => category.CategoryName).IsUnique();
+        });
+
+        modelBuilder.Entity<Service>(entity =>
+        {
+            entity.Property(service => service.ServiceTitle).HasMaxLength(200).IsRequired();
+            entity.Property(service => service.Description).HasMaxLength(5000).IsRequired();
+            entity.Property(service => service.Price).HasPrecision(18, 2);
+            entity.Property(service => service.ServiceStatus).HasConversion<int>().HasDefaultValue(ServiceStatus.Active);
+            entity.HasOne(service => service.FreelancerProfile)
+                .WithMany(profile => profile.Services)
+                .HasForeignKey(service => service.FreelancerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(service => service.Category)
+                .WithMany(category => category.Services)
+                .HasForeignKey(service => service.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_Services_Price", "[Price] >= 0"));
+        });
+
+        modelBuilder.Entity<Order>(entity =>
+        {
+            entity.Property(order => order.TotalAmount).HasPrecision(18, 2);
+            entity.Property(order => order.OrderStatus).HasConversion<int>().HasDefaultValue(OrderStatus.Pending);
+            entity.HasOne(order => order.CustomerProfile)
+                .WithMany(profile => profile.Orders)
+                .HasForeignKey(order => order.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_Orders_TotalAmount", "[TotalAmount] >= 0"));
+        });
+
+        modelBuilder.Entity<OrderItem>(entity =>
+        {
+            entity.Property(item => item.UnitPrice).HasPrecision(18, 2);
+            entity.Property(item => item.Requirements).HasMaxLength(4000);
+            entity.HasOne(item => item.Order)
+                .WithMany(order => order.OrderItems)
+                .HasForeignKey(item => item.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(item => item.Service)
+                .WithMany(service => service.OrderItems)
+                .HasForeignKey(item => item.ServiceId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_OrderItems_Quantity", "[Quantity] > 0"));
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_OrderItems_UnitPrice", "[UnitPrice] >= 0"));
+        });
+
+        modelBuilder.Entity<Payment>(entity =>
+        {
+            entity.Property(payment => payment.Amount).HasPrecision(18, 2);
+            entity.Property(payment => payment.PaymentMethod).HasConversion<int>();
+            entity.Property(payment => payment.PaymentStatus).HasConversion<int>().HasDefaultValue(PaymentStatus.Pending);
+            entity.Property(payment => payment.TransactionReference).HasMaxLength(200);
+            entity.HasIndex(payment => payment.TransactionReference)
+                .IsUnique()
+                .HasFilter("[TransactionReference] IS NOT NULL");
+            entity.HasOne(payment => payment.Order)
+                .WithMany(order => order.Payments)
+                .HasForeignKey(payment => payment.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_Payments_Amount", "[Amount] >= 0"));
+        });
+
+        modelBuilder.Entity<Review>(entity =>
+        {
+            entity.Property(review => review.Comment).HasMaxLength(2000);
+            entity.HasIndex(review => review.OrderItemId).IsUnique();
+            entity.HasOne(review => review.OrderItem)
+                .WithOne(item => item.Review)
+                .HasForeignKey<Review>(review => review.OrderItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(review => review.CustomerProfile)
+                .WithMany(profile => profile.Reviews)
+                .HasForeignKey(review => review.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_Reviews_Rating", "[Rating] >= 1 AND [Rating] <= 5"));
+        });
+
+        modelBuilder.Entity<Message>(entity =>
+        {
+            entity.Property(message => message.MessageContent).HasMaxLength(8000).IsRequired();
+            entity.HasOne(message => message.Sender)
+                .WithMany(user => user.SentMessages)
+                .HasForeignKey(message => message.SenderId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(message => message.Receiver)
+                .WithMany(user => user.ReceivedMessages)
+                .HasForeignKey(message => message.ReceiverId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Portfolio>(entity =>
+        {
+            entity.Property(item => item.ProjectTitle).HasMaxLength(200).IsRequired();
+            entity.Property(item => item.Description).HasMaxLength(3000);
+            entity.Property(item => item.ImageUrl).HasMaxLength(2048);
+            entity.Property(item => item.ProjectUrl).HasMaxLength(2048);
+            entity.HasOne(item => item.FreelancerProfile)
+                .WithMany(profile => profile.PortfolioItems)
+                .HasForeignKey(item => item.FreelancerId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Notification>(entity =>
+        {
+            entity.Property(notification => notification.NotificationType).HasConversion<int>();
+            entity.Property(notification => notification.Content).HasMaxLength(2000).IsRequired();
+            entity.HasOne(notification => notification.User)
+                .WithMany(user => user.Notifications)
+                .HasForeignKey(notification => notification.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Skill>(entity =>
+        {
+            entity.Property(skill => skill.SkillName).HasMaxLength(120).IsRequired();
+            entity.Property(skill => skill.Description).HasMaxLength(1000);
+            entity.HasIndex(skill => skill.SkillName).IsUnique();
+        });
+
+        modelBuilder.Entity<FreelancerSkill>(entity =>
+        {
+            entity.HasKey(item => new { item.FreelancerId, item.SkillId });
+            entity.HasOne(item => item.FreelancerProfile)
+                .WithMany(profile => profile.FreelancerSkills)
+                .HasForeignKey(item => item.FreelancerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(item => item.Skill)
+                .WithMany(skill => skill.FreelancerSkills)
+                .HasForeignKey(item => item.SkillId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Tag>(entity =>
+        {
+            entity.Property(tag => tag.TagName).HasMaxLength(80).IsRequired();
+            entity.HasIndex(tag => tag.TagName).IsUnique();
+        });
+
+        modelBuilder.Entity<ServiceTag>(entity =>
+        {
+            entity.HasKey(item => new { item.ServiceId, item.TagId });
+            entity.HasOne(item => item.Service)
+                .WithMany(service => service.ServiceTags)
+                .HasForeignKey(item => item.ServiceId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(item => item.Tag)
+                .WithMany(tag => tag.ServiceTags)
+                .HasForeignKey(item => item.TagId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+    }
 }
 
 public class User
 {
+    public int Id { get; set; }
+    public required string FullName { get; set; }
+    public required string Email { get; set; }
+    public required string NormalizedEmail { get; set; }
+    public required string PasswordHash { get; set; }
+    public UserRole Role { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string? ProfilePicture { get; set; }
+    public AccountStatus AccountStatus { get; set; } = AccountStatus.Active;
+
+    public FreelancerProfile? FreelancerProfile { get; set; }
+    public CustomerProfile? CustomerProfile { get; set; }
+    public ICollection<Message> SentMessages { get; set; } = new List<Message>();
+    public ICollection<Message> ReceivedMessages { get; set; } = new List<Message>();
+    public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
+}
+
+public enum UserRole
+{
+    Customer = 1,
+    Freelancer = 2,
+    Admin = 3
+}
+
+public enum AccountStatus
+{
+    Active = 1,
+    Suspended = 2
+}
+
+public class FreelancerProfile
+{
+    public int FreelancerId { get; set; }
+    public string? Description { get; set; }
+    public string? Experience { get; set; }
+    public decimal? HourlyRate { get; set; }
+    public bool Availability { get; set; } = true;
+    public string? PortfolioUrl { get; set; }
+    public decimal Rating { get; set; }
+
+    public User User { get; set; } = null!;
+    public ICollection<Service> Services { get; set; } = new List<Service>();
+    public ICollection<Portfolio> PortfolioItems { get; set; } = new List<Portfolio>();
+    public ICollection<FreelancerSkill> FreelancerSkills { get; set; } = new List<FreelancerSkill>();
+}
+
+public class CustomerProfile
+{
+    public int CustomerId { get; set; }
+    public string? CompanyName { get; set; }
+    public string? BillingAddress { get; set; }
+    public string? Country { get; set; }
+
+    public User User { get; set; } = null!;
+    public ICollection<Order> Orders { get; set; } = new List<Order>();
+    public ICollection<Review> Reviews { get; set; } = new List<Review>();
+}
+
+public class Category
+{
+    public int CategoryId { get; set; }
+    public required string CategoryName { get; set; }
+    public string? Description { get; set; }
+
+    public ICollection<Service> Services { get; set; } = new List<Service>();
+}
+
+public class Service
+{
+    public int ServiceId { get; set; }
+    public int FreelancerId { get; set; }
+    public int CategoryId { get; set; }
+    public required string ServiceTitle { get; set; }
+    public required string Description { get; set; }
+    public decimal Price { get; set; }
+    public int DeliveryDays { get; set; }
+    public int RevisionLimit { get; set; }
+    public ServiceStatus ServiceStatus { get; set; } = ServiceStatus.Active;
+
+    public FreelancerProfile FreelancerProfile { get; set; } = null!;
+    public Category Category { get; set; } = null!;
+    public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+    public ICollection<ServiceTag> ServiceTags { get; set; } = new List<ServiceTag>();
+}
+
+public enum ServiceStatus
+{
+    Active = 1,
+    Inactive = 2
+}
+
+public class Order
+{
+    public int OrderId { get; set; }
+    public int CustomerId { get; set; }
+    public DateTime OrderDate { get; set; } = DateTime.UtcNow;
+    public decimal TotalAmount { get; set; }
+    public OrderStatus OrderStatus { get; set; } = OrderStatus.Pending;
+
+    public CustomerProfile CustomerProfile { get; set; } = null!;
+    public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+    public ICollection<Payment> Payments { get; set; } = new List<Payment>();
+}
+
+public enum OrderStatus
+{
+    Pending = 1,
+    InProgress = 2,
+    Completed = 3,
+    Cancelled = 4
+}
+
+public class OrderItem
+{
+    public int OrderItemId { get; set; }
+    public int OrderId { get; set; }
+    public int ServiceId { get; set; }
+    public int Quantity { get; set; } = 1;
+    public decimal UnitPrice { get; set; }
+    public string? Requirements { get; set; }
+    public DateTime? DeliveryDate { get; set; }
+
+    public Order Order { get; set; } = null!;
+    public Service Service { get; set; } = null!;
+    public Review? Review { get; set; }
+}
+
+public class Payment
+{
+    public int PaymentId { get; set; }
+    public int OrderId { get; set; }
+    public DateTime PaymentDate { get; set; } = DateTime.UtcNow;
+    public decimal Amount { get; set; }
+    public PaymentMethod PaymentMethod { get; set; }
+    public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending;
+    public string? TransactionReference { get; set; }
+
+    public Order Order { get; set; } = null!;
+}
+
+public enum PaymentMethod
+{
+    CreditCard = 1,
+    OnlineBanking = 2,
+    EWallet = 3
+}
+
+public enum PaymentStatus
+{
+    Pending = 1,
+    Successful = 2,
+    Failed = 3,
+    Refunded = 4
+}
+
+public class Review
+{
+    public int ReviewId { get; set; }
+    public int OrderItemId { get; set; }
+    public int CustomerId { get; set; }
+    public int Rating { get; set; }
+    public string? Comment { get; set; }
+    public DateTime ReviewDate { get; set; } = DateTime.UtcNow;
+
+    public OrderItem OrderItem { get; set; } = null!;
+    public CustomerProfile CustomerProfile { get; set; } = null!;
+}
+
+public class Message
+{
+    public int MessageId { get; set; }
+    public int SenderId { get; set; }
+    public int ReceiverId { get; set; }
+    public required string MessageContent { get; set; }
+    public DateTime SentDate { get; set; } = DateTime.UtcNow;
+    public bool IsRead { get; set; }
+
+    public User Sender { get; set; } = null!;
+    public User Receiver { get; set; } = null!;
+}
+
+public class Portfolio
+{
+    public int PortfolioId { get; set; }
+    public int FreelancerId { get; set; }
+    public required string ProjectTitle { get; set; }
+    public string? Description { get; set; }
+    public string? ImageUrl { get; set; }
+    public string? ProjectUrl { get; set; }
+    public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+
+    public FreelancerProfile FreelancerProfile { get; set; } = null!;
+}
+
+public class Notification
+{
+    public int NotificationId { get; set; }
+    public int UserId { get; set; }
+    public NotificationType NotificationType { get; set; }
+    public required string Content { get; set; }
+    public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+    public bool IsRead { get; set; }
+
+    public User User { get; set; } = null!;
+}
+
+public enum NotificationType
+{
+    Order = 1,
+    Payment = 2,
+    Message = 3
+}
+
+public class FreelancerSkill
+{
+    public int FreelancerId { get; set; }
+    public int SkillId { get; set; }
+
+    public FreelancerProfile FreelancerProfile { get; set; } = null!;
+    public Skill Skill { get; set; } = null!;
+}
+
+public class Skill
+{
+    public int SkillId { get; set; }
+    public required string SkillName { get; set; }
+    public string? Description { get; set; }
+
+    public ICollection<FreelancerSkill> FreelancerSkills { get; set; } = new List<FreelancerSkill>();
+}
+
+public class ServiceTag
+{
+    public int ServiceId { get; set; }
+    public int TagId { get; set; }
+
+    public Service Service { get; set; } = null!;
+    public Tag Tag { get; set; } = null!;
+}
+
+public class Tag
+{
+    public int TagId { get; set; }
+    public required string TagName { get; set; }
+
+    public ICollection<ServiceTag> ServiceTags { get; set; } = new List<ServiceTag>();
 }

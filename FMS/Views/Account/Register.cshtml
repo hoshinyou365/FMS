@@ -1,0 +1,64 @@
+@model FMS.Models.RegisterViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Create your account — FMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/accounts.css" />
+</head>
+<body class="account-page">
+    <header class="account-header">
+        <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
+        <p>Already have an account? <a href="/Account/Login">Log in</a></p>
+    </header>
+    <main class="account-main">
+        <section class="account-intro">
+            <p class="eyebrow">A GOOD PLACE TO BEGIN</p>
+            <h1>Good work<br />starts <em>together.</em></h1>
+            <p>Join a community where the right people make great ideas happen.</p>
+            <div class="account-art" role="img" aria-label="A creative team sharing ideas"></div>
+        </section>
+        <section class="account-form-panel" aria-labelledby="register-title">
+            <p class="eyebrow">CREATE YOUR ACCOUNT</p>
+            <h2 id="register-title">Let’s get to know you.</h2>
+            <p class="form-subtitle">First, tell us how you’ll use FMS.</p>
+            @if (!ViewData.ModelState.IsValid)
+            {
+                @Html.ValidationSummary(false, "", new { @class = "form-validation" })
+            }
+            <form method="post" action="/Account/Register" class="account-form">
+                @Html.AntiForgeryToken()
+                <label for="FullName">Your name</label>
+                <input id="FullName" name="FullName" value="@Model.FullName" maxlength="100" autocomplete="name" required />
+
+                <label for="Email">Email address</label>
+                <input id="Email" name="Email" type="email" value="@Model.Email" maxlength="254" autocomplete="email" required />
+
+                <label for="Role">I want to</label>
+                <select id="Role" name="Role" required>
+                    <option value="" selected="@(Model.Role is null)">Choose an account type</option>
+                    <option value="Customer" selected="@(Model.Role == FMS.Models.UserRole.Customer)">Hire talent for my project</option>
+                    <option value="Freelancer" selected="@(Model.Role == FMS.Models.UserRole.Freelancer)">Offer my freelance services</option>
+                </select>
+
+                <label for="Password">Password <span>At least 8 characters</span></label>
+                <input id="Password" name="Password" type="password" minlength="8" maxlength="100" autocomplete="new-password" required />
+
+                <label for="ConfirmPassword">Confirm password</label>
+                <input id="ConfirmPassword" name="ConfirmPassword" type="password" minlength="8" maxlength="100" autocomplete="new-password" required />
+
+                <button class="account-submit" type="submit">Create account <span aria-hidden="true">&#8599;</span></button>
+            </form>
+            <p class="account-terms">By joining, you agree to use FMS respectfully and professionally.</p>
+        </section>
+    </main>
+</body>
+</html>

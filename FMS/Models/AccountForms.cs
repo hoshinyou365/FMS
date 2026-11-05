@@ -1,0 +1,50 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace FMS.Models;
+
+public sealed class RegisterViewModel
+{
+    [Required, StringLength(100)]
+    [Display(Name = "Your name")]
+    public string FullName { get; set; } = "";
+
+    [Required, EmailAddress, StringLength(254)]
+    public string Email { get; set; } = "";
+
+    [Required, StringLength(100, MinimumLength = 8)]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = "";
+
+    [Required, Compare(nameof(Password))]
+    [DataType(DataType.Password)]
+    [Display(Name = "Confirm password")]
+    public string ConfirmPassword { get; set; } = "";
+
+    [Required]
+    [Display(Name = "I want to")]
+    public UserRole? Role { get; set; }
+}
+
+public sealed class LoginViewModel
+{
+    [Required, EmailAddress, StringLength(254)]
+    public string Email { get; set; } = "";
+
+    [Required]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = "";
+
+    [Display(Name = "Keep me signed in")]
+    public bool RememberMe { get; set; }
+}
+
+public sealed class AdminDashboardViewModel
+{
+    public string? Search { get; set; }
+    public string? RoleFilter { get; set; }
+    public int TotalAccounts { get; set; }
+    public int CustomerCount { get; set; }
+    public int FreelancerCount { get; set; }
+    public int AdminCount { get; set; }
+    public IReadOnlyList<User> Accounts { get; set; } = [];
+}
