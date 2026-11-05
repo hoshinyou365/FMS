@@ -1,0 +1,135 @@
+@model FMS.Models.JobRequestDetailsViewModel
+@{
+    Layout = null;
+    var job = Model.Job;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@job.Title — FMS</title>
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/accounts.css" />
+    <link rel="stylesheet" href="/css/jobs.css" />
+</head>
+<body class="workspace-page">
+    <header class="workspace-header">
+        <a class="wordmark" href="/">fms<span>.</span></a>
+        <div class="workspace-user"><span class="role-marker">@(Model.IsOwner ? "CUSTOMER" : "FREELANCER")</span><span>@User.Identity?.Name</span></div>
+        <a class="jobs-nav-link" href="/Jobs">@(Model.IsOwner ? "My job requests" : "Open jobs")</a>
+    </header>
+    <main class="jobs-main">
+        <a class="jobs-back-link" href="/Jobs">← Back to jobs</a>
+        @if (!ViewData.ModelState.IsValid)
+        {
+            @Html.ValidationSummary(false, "", new { @class = "form-validation" })
+        }
+        <article class="job-detail-card">
+            <div class="job-card-top">
+                <span class="job-status status-@job.Status.ToString().ToLowerInvariant()">@job.Status</span>
+                <span class="job-date">Posted @job.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
+            </div>
+            <h1>@job.Title</h1>
+            <p class="job-client">Posted by @job.CustomerProfile.User.FullName</p>
+            <div class="job-meta">
+                <span>Budget: @(job.Budget.HasValue ? job.Budget.Value.ToString("C") : "Open to proposals")</span>
+                <span>Deadline: @(job.DeadlineUtc.HasValue ? job.DeadlineUtc.Value.ToString("MMM d, yyyy") : "Flexible")</span>
+            </div>
+            <h2>Project brief</h2>
+            <p class="job-detail-description">@job.Description</p>
+
+            @if (Model.IsOwner)
+            {
+                <div class="job-management">
+                    @if (job.Status != FMS.Models.JobRequestStatus.Cancelled)
+                    {
+                        <form method="post" action="/Jobs/UpdateStatus">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@job.JobRequestId" />
+                            <label for="status">Update status</label>
+                            <select id="status" name="status">
+                                <option value="Open" selected="@(job.Status == FMS.Models.JobRequestStatus.Open)">Open</option>
+                                <option value="Closed" selected="@(job.Status == FMS.Models.JobRequestStatus.Closed)">Closed</option>
+                                <option value="Cancelled" selected="@(job.Status == FMS.Models.JobRequestStatus.Cancelled)">Cancelled</option>
+                            </select>
+                            <button class="jobs-button jobs-button-small" type="submit">Save status</button>
+                        </form>
+                    }
+                    @if (job.Status == FMS.Models.JobRequestStatus.Cancelled)
+                    {
+                        <form method="post" action="/Jobs/DeleteCancelled" onsubmit="return confirm('Permanently delete this cancelled job and its proposals?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@job.JobRequestId" />
+                            <button class="jobs-danger-button" type="submit">Delete cancelled request</button>
+                        </form>
+                    }
+                </div>
+            }
+        </article>
+
+        @if (Model.IsOwner)
+        {
+            <section class="jobs-section">
+                <div class="jobs-section-heading">
+                    <h2>Proposals</h2>
+                    <span>@Model.Proposals.Count</span>
+                </div>
+                @if (Model.Proposals.Count == 0)
+                {
+                    <div class="jobs-empty"><p>No proposals yet. Freelancers can submit proposals while this job is open.</p></div>
+                }
+                else
+                {
+                    <div class="jobs-list">
+                        @foreach (var proposal in Model.Proposals)
+                        {
+                            <article class="job-card proposal-card">
+                                <div class="job-card-top">
+                                    <strong>@proposal.FreelancerProfile.User.FullName</strong>
+                                    <span class="job-date">Submitted @proposal.SubmittedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
+                                </div>
+                                <div class="job-meta">
+                                    <span>Bid: @proposal.BidAmount.ToString("C")</span>
+                                    <span>Estimated delivery: @proposal.EstimatedDays day(s)</span>
+                                </div>
+                                <p class="job-detail-description">@proposal.CoverLetter</p>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+        }
+        else if (Model.CanSubmitProposal)
+        {
+            <section class="jobs-section">
+                <h2>Send a proposal</h2>
+                <form class="jobs-form" method="post" action="/Jobs/SubmitProposal">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="JobRequestId" value="@Model.ProposalForm.JobRequestId" />
+                    <label for="CoverLetter">Your proposal</label>
+                    <textarea id="CoverLetter" name="CoverLetter" maxlength="4000" rows="6" required>@Model.ProposalForm.CoverLetter</textarea>
+                    <div class="jobs-form-row">
+                        <div>
+                            <label for="BidAmount">Your bid</label>
+                            <input id="BidAmount" name="BidAmount" type="number" min="0.01" step="0.01" value="@Model.ProposalForm.BidAmount" required />
+                        </div>
+                        <div>
+                            <label for="EstimatedDays">Estimated delivery (days)</label>
+                            <input id="EstimatedDays" name="EstimatedDays" type="number" min="1" max="3650" value="@Model.ProposalForm.EstimatedDays" required />
+                        </div>
+                    </div>
+                    <button class="jobs-button" type="submit">Submit proposal <span aria-hidden="true">→</span></button>
+                </form>
+            </section>
+        }
+        else if (!Model.IsOwner)
+        {
+            <section class="jobs-empty">
+                <p>You have already submitted a proposal for this job.</p>
+                <a class="jobs-text-link" href="/Jobs/MyProposals">View your proposals <span aria-hidden="true">→</span></a>
+            </section>
+        }
+    </main>
+</body>
+</html>

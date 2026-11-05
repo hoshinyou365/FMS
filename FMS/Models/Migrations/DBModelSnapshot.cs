@@ -122,6 +122,96 @@ namespace FMS.Models.Migrations
                     b.ToTable("FreelancerSkills");
                 });
 
+            modelBuilder.Entity("FMS.Models.JobProposal", b =>
+                {
+                    b.Property<int>("JobProposalId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("JobProposalId"));
+
+                    b.Property<decimal>("BidAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CoverLetter")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("EstimatedDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FreelancerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("JobRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("JobProposalId");
+
+                    b.HasIndex("FreelancerId");
+
+                    b.HasIndex("JobRequestId", "FreelancerId")
+                        .IsUnique();
+
+                    b.ToTable("JobProposals", t =>
+                        {
+                            t.HasCheckConstraint("CK_JobProposals_BidAmount", "[BidAmount] > 0");
+
+                            t.HasCheckConstraint("CK_JobProposals_EstimatedDays", "[EstimatedDays] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("FMS.Models.JobRequest", b =>
+                {
+                    b.Property<int>("JobRequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("JobRequestId"));
+
+                    b.Property<decimal?>("Budget")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeadlineUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("JobRequestId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.ToTable("JobRequests", t =>
+                        {
+                            t.HasCheckConstraint("CK_JobRequests_Budget", "[Budget] IS NULL OR [Budget] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("FMS.Models.Message", b =>
                 {
                     b.Property<int>("MessageId")
@@ -597,6 +687,36 @@ namespace FMS.Models.Migrations
                     b.Navigation("Skill");
                 });
 
+            modelBuilder.Entity("FMS.Models.JobProposal", b =>
+                {
+                    b.HasOne("FMS.Models.FreelancerProfile", "FreelancerProfile")
+                        .WithMany("Proposals")
+                        .HasForeignKey("FreelancerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.JobRequest", "JobRequest")
+                        .WithMany("Proposals")
+                        .HasForeignKey("JobRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FreelancerProfile");
+
+                    b.Navigation("JobRequest");
+                });
+
+            modelBuilder.Entity("FMS.Models.JobRequest", b =>
+                {
+                    b.HasOne("FMS.Models.CustomerProfile", "CustomerProfile")
+                        .WithMany("JobRequests")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CustomerProfile");
+                });
+
             modelBuilder.Entity("FMS.Models.Message", b =>
                 {
                     b.HasOne("FMS.Models.User", "Receiver")
@@ -743,6 +863,8 @@ namespace FMS.Models.Migrations
 
             modelBuilder.Entity("FMS.Models.CustomerProfile", b =>
                 {
+                    b.Navigation("JobRequests");
+
                     b.Navigation("Orders");
 
                     b.Navigation("Reviews");
@@ -754,7 +876,14 @@ namespace FMS.Models.Migrations
 
                     b.Navigation("PortfolioItems");
 
+                    b.Navigation("Proposals");
+
                     b.Navigation("Services");
+                });
+
+            modelBuilder.Entity("FMS.Models.JobRequest", b =>
+                {
+                    b.Navigation("Proposals");
                 });
 
             modelBuilder.Entity("FMS.Models.Order", b =>

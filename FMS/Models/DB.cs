@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
 
 namespace FMS.Models;
 public class DB(DbContextOptions options) : DbContext(options)
@@ -19,6 +20,8 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<Skill> Skills { get; set; } = null!;
     public DbSet<ServiceTag> ServiceTags { get; set; } = null!;
     public DbSet<Tag> Tags { get; set; } = null!;
+    public DbSet<JobRequest> JobRequests { get; set; } = null!;
+    public DbSet<JobProposal> JobProposals { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -228,6 +231,39 @@ public class DB(DbContextOptions options) : DbContext(options)
                 .HasForeignKey(item => item.TagId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.Entity<JobRequest>(entity =>
+        {
+            entity.Property(job => job.Title).HasMaxLength(200).IsRequired();
+            entity.Property(job => job.Description).HasMaxLength(4000).IsRequired();
+            entity.Property(job => job.Budget).HasPrecision(18, 2);
+            entity.Property(job => job.Status).HasConversion<int>().HasDefaultValue(JobRequestStatus.Open);
+            entity.HasOne(job => job.CustomerProfile)
+                .WithMany(profile => profile.JobRequests)
+                .HasForeignKey(job => job.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_JobRequests_Budget", "[Budget] IS NULL OR [Budget] >= 0"));
+        });
+
+        modelBuilder.Entity<JobProposal>(entity =>
+        {
+            entity.Property(proposal => proposal.CoverLetter).HasMaxLength(4000).IsRequired();
+            entity.Property(proposal => proposal.BidAmount).HasPrecision(18, 2);
+            entity.HasIndex(proposal => new { proposal.JobRequestId, proposal.FreelancerId }).IsUnique();
+            entity.HasOne(proposal => proposal.JobRequest)
+                .WithMany(job => job.Proposals)
+                .HasForeignKey(proposal => proposal.JobRequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(proposal => proposal.FreelancerProfile)
+                .WithMany(profile => profile.Proposals)
+                .HasForeignKey(proposal => proposal.FreelancerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_JobProposals_BidAmount", "[BidAmount] > 0"));
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_JobProposals_EstimatedDays", "[EstimatedDays] > 0"));
+        });
     }
 }
 
@@ -278,6 +314,7 @@ public class FreelancerProfile
     public ICollection<Service> Services { get; set; } = new List<Service>();
     public ICollection<Portfolio> PortfolioItems { get; set; } = new List<Portfolio>();
     public ICollection<FreelancerSkill> FreelancerSkills { get; set; } = new List<FreelancerSkill>();
+    public ICollection<JobProposal> Proposals { get; set; } = new List<JobProposal>();
 }
 
 public class CustomerProfile
@@ -290,6 +327,7 @@ public class CustomerProfile
     public User User { get; set; } = null!;
     public ICollection<Order> Orders { get; set; } = new List<Order>();
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
+    public ICollection<JobRequest> JobRequests { get; set; } = new List<JobRequest>();
 }
 
 public class Category
@@ -480,4 +518,84 @@ public class Tag
     public required string TagName { get; set; }
 
     public ICollection<ServiceTag> ServiceTags { get; set; } = new List<ServiceTag>();
+}
+
+public enum JobRequestStatus
+{
+    Open = 1,
+    Closed = 2,
+    Cancelled = 3
+}
+
+public class JobRequest
+{
+    public int JobRequestId { get; set; }
+    public int CustomerId { get; set; }
+    public required string Title { get; set; }
+    public required string Description { get; set; }
+    public decimal? Budget { get; set; }
+    public DateTime? DeadlineUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public JobRequestStatus Status { get; set; } = JobRequestStatus.Open;
+
+    public CustomerProfile CustomerProfile { get; set; } = null!;
+    public ICollection<JobProposal> Proposals { get; set; } = new List<JobProposal>();
+}
+
+public class JobProposal
+{
+    public int JobProposalId { get; set; }
+    public int JobRequestId { get; set; }
+    public int FreelancerId { get; set; }
+    public required string CoverLetter { get; set; }
+    public decimal BidAmount { get; set; }
+    public int EstimatedDays { get; set; }
+    public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;
+
+    public JobRequest JobRequest { get; set; } = null!;
+    public FreelancerProfile FreelancerProfile { get; set; } = null!;
+}
+
+public class JobRequestFormModel
+{
+    [Required, StringLength(200)]
+    public string Title { get; set; } = "";
+
+    [Required, StringLength(4000)]
+    public string Description { get; set; } = "";
+
+    [Range(typeof(decimal), "0", "9999999999999999")]
+    public decimal? Budget { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateTime? DeadlineUtc { get; set; }
+}
+
+public class JobProposalFormModel
+{
+    public int JobRequestId { get; set; }
+
+    [Required, StringLength(4000)]
+    public string CoverLetter { get; set; } = "";
+
+    [Range(typeof(decimal), "0.01", "9999999999999999")]
+    public decimal BidAmount { get; set; }
+
+    [Range(1, 3650)]
+    public int EstimatedDays { get; set; }
+}
+
+public class JobBoardViewModel
+{
+    public bool IsCustomer { get; set; }
+    public IReadOnlyList<JobRequest> Jobs { get; set; } = [];
+}
+
+public class JobRequestDetailsViewModel
+{
+    public required JobRequest Job { get; set; }
+    public IReadOnlyList<JobProposal> Proposals { get; set; } = [];
+    public JobProposalFormModel ProposalForm { get; set; } = new();
+    public bool IsOwner { get; set; }
+    public bool CanSubmitProposal { get; set; }
 }

@@ -1,0 +1,54 @@
+@model FMS.Models.JobRequestFormModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Post a job — FMS</title>
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/accounts.css" />
+    <link rel="stylesheet" href="/css/jobs.css" />
+</head>
+<body class="workspace-page">
+    <header class="workspace-header">
+        <a class="wordmark" href="/">fms<span>.</span></a>
+        <div class="workspace-user"><span class="role-marker">CUSTOMER</span><span>@User.Identity?.Name</span></div>
+        <a class="jobs-nav-link" href="/Jobs">My job requests</a>
+    </header>
+    <main class="jobs-main jobs-form-main">
+        <p class="eyebrow">START A PROJECT</p>
+        <h1>Tell freelancers what you need.</h1>
+        <p class="jobs-lead">Share your marketing brief. Freelancers can review it and send you a proposal.</p>
+        @if (!ViewData.ModelState.IsValid)
+        {
+            @Html.ValidationSummary(false, "", new { @class = "form-validation" })
+        }
+        <form class="jobs-form" method="post" action="/Jobs/Create">
+            @Html.AntiForgeryToken()
+            <label for="Title">Job title</label>
+            <input id="Title" name="Title" value="@Model.Title" maxlength="200" placeholder="e.g. Social media launch campaign" required />
+
+            <label for="Description">Project brief</label>
+            <textarea id="Description" name="Description" maxlength="4000" rows="8" placeholder="Describe the work, goals, audience, and deliverables." required>@Model.Description</textarea>
+
+            <div class="jobs-form-row">
+                <div>
+                    <label for="Budget">Budget (optional)</label>
+                    <input id="Budget" name="Budget" type="number" min="0" step="0.01" value="@Model.Budget" placeholder="e.g. 500" />
+                </div>
+                <div>
+                    <label for="DeadlineUtc">Deadline (optional)</label>
+                    <input id="DeadlineUtc" name="DeadlineUtc" type="date" value="@Model.DeadlineUtc?.ToString("yyyy-MM-dd")" />
+                </div>
+            </div>
+            <div class="jobs-form-actions">
+                <button class="jobs-button" type="submit">Publish job <span aria-hidden="true">→</span></button>
+                <a class="jobs-text-link" href="/Jobs">Cancel</a>
+            </div>
+        </form>
+    </main>
+</body>
+</html>

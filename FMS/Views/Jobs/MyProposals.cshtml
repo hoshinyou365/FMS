@@ -1,0 +1,55 @@
+@model IReadOnlyList<FMS.Models.JobProposal>
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My proposals — FMS</title>
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/accounts.css" />
+    <link rel="stylesheet" href="/css/jobs.css" />
+</head>
+<body class="workspace-page">
+    <header class="workspace-header">
+        <a class="wordmark" href="/">fms<span>.</span></a>
+        <div class="workspace-user"><span class="role-marker">FREELANCER</span><span>@User.Identity?.Name</span></div>
+        <a class="jobs-nav-link" href="/Jobs">Open jobs</a>
+    </header>
+    <main class="jobs-main">
+        <p class="eyebrow">YOUR BIDS</p>
+        <h1>My proposals</h1>
+        <p class="jobs-lead">Keep track of the projects you have applied for.</p>
+        @if (Model.Count == 0)
+        {
+            <section class="jobs-empty">
+                <h2>No proposals submitted yet.</h2>
+                <p>Browse open jobs to find a project that suits you.</p>
+                <a class="jobs-text-link" href="/Jobs">Browse open jobs <span aria-hidden="true">→</span></a>
+            </section>
+        }
+        else
+        {
+            <section class="jobs-list">
+                @foreach (var proposal in Model)
+                {
+                    <article class="job-card">
+                        <div class="job-card-top">
+                            <span class="job-status status-@proposal.JobRequest.Status.ToString().ToLowerInvariant()">@proposal.JobRequest.Status</span>
+                            <span class="job-date">Submitted @proposal.SubmittedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
+                        </div>
+                        <h2><a href="/Jobs/Details/@proposal.JobRequestId">@proposal.JobRequest.Title</a></h2>
+                        <div class="job-meta">
+                            <span>Your bid: @proposal.BidAmount.ToString("C")</span>
+                            <span>Estimated delivery: @proposal.EstimatedDays day(s)</span>
+                        </div>
+                        <p class="job-description">@proposal.CoverLetter</p>
+                    </article>
+                }
+            </section>
+        }
+    </main>
+</body>
+</html>
