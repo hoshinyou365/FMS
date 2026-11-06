@@ -102,6 +102,15 @@ h1, h2 { font-family: var(--display); }
 .gig-card { min-width: 0; position: relative; animation: rise-in .55s both; }
 .gig-card:nth-child(2) { animation-delay: .06s; }
 .gig-card:nth-child(3) { animation-delay: .12s; }
+.job-post-card { padding: 18px; border: 1px solid var(--line); background: white; }
+.job-post-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #7f8881; font-size: 9px; }
+.job-post-status { color: var(--green); font-weight: 700; text-transform: uppercase; }
+.job-post-card .gig-title { min-height: 0; margin-top: 16px; font-family: var(--display); font-size: 16px; font-weight: 600; }
+.job-post-description { display: -webkit-box; min-height: 60px; margin: 10px 0 12px; overflow: hidden; color: var(--muted); font-size: 11px; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.job-post-client { margin: 0; color: #7c857e; font-size: 10px; }
+.job-post-card .gig-meta { align-items: flex-start; gap: 10px; }
+.job-post-card .starting-price { display: flex; flex-direction: column; gap: 4px; }
+.job-post-card .starting-price strong { margin: 0; font-size: 11px; }
 .gig-image { height: 212px; display: block; position: relative; overflow: hidden; background-color: #e9eee5; background-position: center; background-size: cover; transition: filter .2s; }
 .gig-image:hover { filter: saturate(1.09); }
 .image-brand { background-image: url("https://images.unsplash.com/photo-1558655146-9f40138edfeb?auto=format&fit=crop&w=900&q=82"); background-position: center 52%; }
