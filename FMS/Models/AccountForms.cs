@@ -38,6 +38,26 @@ public sealed class LoginViewModel
     public bool RememberMe { get; set; }
 }
 
+public sealed class EditProfileViewModel
+{
+    [Required, StringLength(100)]
+    [Display(Name = "Full name")]
+    public string FullName { get; set; } = "";
+
+    [Required, EmailAddress, StringLength(254)]
+    public string Email { get; set; } = "";
+
+    [Phone, StringLength(32)]
+    [Display(Name = "Phone number")]
+    public string? PhoneNumber { get; set; }
+
+    [Display(Name = "Profile photo")]
+    public IFormFile? ProfilePhoto { get; set; }
+
+    public string? ProfilePicture { get; set; }
+    public UserRole Role { get; set; }
+}
+
 public sealed class AdminDashboardViewModel
 {
     public string? Search { get; set; }

@@ -14,21 +14,26 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/css/site.css" />
     <link rel="stylesheet" href="/css/accounts.css" />
+    @if (!isFreelancer)
+    {
+        <link rel="stylesheet" href="/css/customer-dashboard.css" />
+    }
 </head>
-<body class="workspace-page">
+<body class="workspace-page @(isFreelancer ? "freelancer-dashboard" : "customer-dashboard")">
     <header class="workspace-header">
         <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
         <div class="workspace-user"><span class="role-marker">@(isFreelancer ? "FREELANCER" : "CUSTOMER")</span><span>@User.Identity?.Name</span></div>
+        <a class="profile-header-link" href="/Account/EditProfile">Edit profile</a>
         <form method="post" action="/Account/Logout">
             @Html.AntiForgeryToken()
             <button type="submit" class="workspace-logout">Log out</button>
         </form>
     </header>
-    <main class="workspace-main">
-        <p class="eyebrow">YOUR @(isFreelancer ? "FREELANCER" : "CUSTOMER") WORKSPACE</p>
-        <h1>Welcome, @User.Identity?.Name.</h1>
+    <main class="@(isFreelancer ? "workspace-main" : "customer-workspace-shell")">
         @if (isFreelancer)
         {
+            <p class="eyebrow">YOUR FREELANCER WORKSPACE</p>
+            <h1>Welcome, @User.Identity?.Name.</h1>
             <p class="workspace-intro">Your talent deserves to be seen. Start building your profile and find projects that fit the way you work.</p>
             <section class="workspace-next">
                 <span class="next-number">01</span>
@@ -40,16 +45,74 @@
         }
         else
         {
-            <p class="workspace-intro">You bring the idea. Find the independent talent who can help turn it into something real.</p>
-            <section class="workspace-next">
-                <span class="next-number">01</span>
-                <div><h2>What are you ready to make?</h2><p>Explore creative services and find the right person for your next project.</p></div>
-                <a class="next-arrow" href="/#explore" aria-label="Explore services">&#8599;</a>
-            </section>
-            <p class="back-home"><a href="/Jobs/Create">Post a custom marketing job</a> <span aria-hidden="true">&#8594;</span></p>
-            <p class="back-home"><a href="/Jobs">Manage my job requests</a> <span aria-hidden="true">&#8594;</span></p>
+            <div class="customer-main">
+                <section class="customer-welcome" aria-labelledby="customer-welcome-title">
+                    <div class="customer-welcome-copy">
+                        <p class="eyebrow"><span class="customer-eyebrow-dot"></span> YOUR PROJECT WORKSPACE</p>
+                        <h1 id="customer-welcome-title">Good things start<br />with a <em>great idea.</em></h1>
+                        <p class="customer-welcome-text">Bring your next project to life with the right creative talent. Start with a brief, then choose the freelancer who fits.</p>
+                        <div class="customer-welcome-actions">
+                            <a class="customer-primary-action" href="/Jobs/Create">Post a project brief <span aria-hidden="true">&#8599;</span></a>
+                            <a class="customer-secondary-action" href="/#explore">Explore services <span aria-hidden="true">&#8594;</span></a>
+                        </div>
+                    </div>
+                    <div class="customer-welcome-art" aria-hidden="true">
+                        <span class="customer-art-spark customer-art-spark-one">✳</span>
+                        <span class="customer-art-spark customer-art-spark-two">✳</span>
+                        <div class="customer-art-card">
+                            <span class="customer-art-label">YOUR NEXT PROJECT</span>
+                            <span class="customer-art-symbol">✦</span>
+                            <span class="customer-art-caption">A good idea<br />is a great start.</span>
+                        </div>
+                        <span class="customer-art-orbit"></span>
+                    </div>
+                </section>
+
+                <section class="customer-actions-section" aria-labelledby="customer-actions-title">
+                    <div class="customer-section-heading">
+                        <div>
+                            <p class="eyebrow">MAKE YOUR NEXT MOVE</p>
+                            <h2 id="customer-actions-title">Your project, your pace.</h2>
+                        </div>
+                        <a class="customer-all-projects" href="/Jobs">Go to my projects <span aria-hidden="true">&#8594;</span></a>
+                    </div>
+                    <div class="customer-action-grid">
+                        <a class="customer-action-card customer-action-featured" href="/Jobs/Create">
+                            <span class="customer-action-number">01 / START</span>
+                            <span class="customer-action-icon" aria-hidden="true">+</span>
+                            <h3>Post a project</h3>
+                            <p>Share your goals, budget, and what you need. Freelancers can respond with proposals.</p>
+                            <span class="customer-card-link">Create a brief <span aria-hidden="true">&#8599;</span></span>
+                        </a>
+                        <a class="customer-action-card" href="/Jobs">
+                            <span class="customer-action-number">02 / MANAGE</span>
+                            <span class="customer-action-icon customer-icon-outline" aria-hidden="true">&#9776;</span>
+                            <h3>Track your projects</h3>
+                            <p>See your requests, review incoming proposals, and keep everything moving.</p>
+                            <span class="customer-card-link">View my projects <span aria-hidden="true">&#8594;</span></span>
+                        </a>
+                        <a class="customer-action-card" href="/#explore">
+                            <span class="customer-action-number">03 / DISCOVER</span>
+                            <span class="customer-action-icon customer-icon-spark" aria-hidden="true">&#10022;</span>
+                            <h3>Find inspiration</h3>
+                            <p>Explore creative services and discover the talent that can make your idea happen.</p>
+                            <span class="customer-card-link">Explore services <span aria-hidden="true">&#8594;</span></span>
+                        </a>
+                    </div>
+                </section>
+
+                <section class="customer-profile-note" aria-label="Profile settings">
+                    <span class="customer-profile-note-icon" aria-hidden="true">&#10003;</span>
+                    <p><strong>A polished profile makes collaboration easier.</strong> Keep your contact details up to date so freelancers know how to reach you.</p>
+                    <a href="/Account/EditProfile">Review profile <span aria-hidden="true">&#8599;</span></a>
+                </section>
+                <a class="customer-home-link" href="/">Back to FMS home</a>
+            </div>
         }
-        <a class="back-home" href="/">Back to FMS <span aria-hidden="true">&#8594;</span></a>
+        @if (isFreelancer)
+        {
+            <a class="back-home" href="/">Back to FMS <span aria-hidden="true">&#8594;</span></a>
+        }
     </main>
 </body>
 </html>

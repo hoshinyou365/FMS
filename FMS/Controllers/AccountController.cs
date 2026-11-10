@@ -11,8 +11,12 @@ namespace FMS.Controllers;
 
 public sealed class AccountController(
     DB db,
-    IPasswordHasher<User> passwordHasher) : Controller
+    IPasswordHasher<User> passwordHasher,
+    IWebHostEnvironment environment) : Controller
 {
+    private const long MaxProfilePhotoLength = 5 * 1024 * 1024;
+    private const string ProfilePhotoDirectory = "uploads/profiles";
+
     [AllowAnonymous]
     [HttpGet]
     public IActionResult Register(UserRole? role = null)
@@ -108,6 +112,102 @@ public sealed class AccountController(
     }
 
     [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> EditProfile()
+    {
+        var user = await GetCurrentUserAsync();
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        return View(new EditProfileViewModel
+        {
+            FullName = user.FullName,
+            Email = user.Email,
+            PhoneNumber = user.PhoneNumber,
+            ProfilePicture = user.ProfilePicture,
+            Role = user.Role
+        });
+    }
+
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> EditProfile(EditProfileViewModel model)
+    {
+        var user = await GetCurrentUserAsync();
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        model.Role = user.Role;
+        model.ProfilePicture = user.ProfilePicture;
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var normalizedEmail = NormalizeEmail(model.Email);
+        if (await db.Users.AnyAsync(account =>
+            account.Id != user.Id && account.NormalizedEmail == normalizedEmail))
+        {
+            ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
+            return View(model);
+        }
+
+        string? newProfilePicture = null;
+        if (model.ProfilePhoto is not null)
+        {
+            if (!TryGetProfilePhotoExtension(model.ProfilePhoto, out var extension, out var error))
+            {
+                ModelState.AddModelError(nameof(model.ProfilePhoto), error);
+                return View(model);
+            }
+
+            newProfilePicture = await SaveProfilePhotoAsync(model.ProfilePhoto, extension);
+        }
+
+        var oldProfilePicture = user.ProfilePicture;
+        user.FullName = model.FullName.Trim();
+        user.Email = model.Email.Trim();
+        user.NormalizedEmail = normalizedEmail;
+        user.PhoneNumber = string.IsNullOrWhiteSpace(model.PhoneNumber) ? null : model.PhoneNumber.Trim();
+        if (newProfilePicture is not null)
+        {
+            user.ProfilePicture = newProfilePicture;
+        }
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch
+        {
+            if (newProfilePicture is not null)
+            {
+                DeleteProfilePhoto(newProfilePicture);
+            }
+
+            throw;
+        }
+
+        if (newProfilePicture is not null && oldProfilePicture is not null)
+        {
+            DeleteProfilePhoto(oldProfilePicture);
+        }
+
+        var authentication = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await SignInAsync(user, authentication.Properties?.IsPersistent ?? false);
+
+        TempData["ProfileSaved"] = "Your profile has been updated.";
+        return RedirectToAction(nameof(EditProfile));
+    }
+
+    [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
@@ -150,6 +250,115 @@ public sealed class AccountController(
     public IActionResult FreelancerDashboard()
     {
         return View("Dashboard", UserRole.Freelancer);
+    }
+
+    private async Task<User?> GetCurrentUserAsync()
+    {
+        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdClaim, out var userId))
+        {
+            return null;
+        }
+
+        return await db.Users.SingleOrDefaultAsync(user => user.Id == userId);
+    }
+
+    private static bool TryGetProfilePhotoExtension(IFormFile file, out string extension, out string error)
+    {
+        extension = "";
+        error = "";
+
+        if (file.Length == 0)
+        {
+            error = "Choose a photo to upload.";
+            return false;
+        }
+
+        if (file.Length > MaxProfilePhotoLength)
+        {
+            error = "Profile photos must be 5 MB or smaller.";
+            return false;
+        }
+
+        var fileExtension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var header = new byte[12];
+        using var stream = file.OpenReadStream();
+        var bytesRead = 0;
+        while (bytesRead < header.Length)
+        {
+            var read = stream.Read(header, bytesRead, header.Length - bytesRead);
+            if (read == 0)
+            {
+                break;
+            }
+
+            bytesRead += read;
+        }
+
+        var isJpeg = fileExtension is ".jpg" or ".jpeg"
+            && bytesRead >= 3
+            && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
+        var isPng = fileExtension == ".png"
+            && bytesRead >= 8
+            && header.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
+        var isWebp = fileExtension == ".webp"
+            && bytesRead >= 12
+            && header.AsSpan(0, 4).SequenceEqual("RIFF"u8)
+            && header.AsSpan(8, 4).SequenceEqual("WEBP"u8);
+
+        if (isJpeg)
+        {
+            extension = fileExtension;
+            return true;
+        }
+
+        if (isPng || isWebp)
+        {
+            extension = fileExtension;
+            return true;
+        }
+
+        error = "Use a JPG, PNG, or WebP image.";
+        return false;
+    }
+
+    private async Task<string> SaveProfilePhotoAsync(IFormFile file, string extension)
+    {
+        var fileName = $"{Guid.NewGuid():N}{extension}";
+        var relativePath = $"/{ProfilePhotoDirectory}/{fileName}";
+        var directoryPath = Path.Combine(environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot"), "uploads", "profiles");
+        Directory.CreateDirectory(directoryPath);
+
+        await using var output = new FileStream(
+            Path.Combine(directoryPath, fileName),
+            FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.None);
+        await file.CopyToAsync(output);
+
+        return relativePath;
+    }
+
+    private void DeleteProfilePhoto(string profilePicture)
+    {
+        var prefix = $"/{ProfilePhotoDirectory}/";
+        if (!profilePicture.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var fileName = profilePicture[prefix.Length..];
+        if (fileName != Path.GetFileName(fileName))
+        {
+            return;
+        }
+
+        var webRoot = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
+        var filePath = Path.Combine(webRoot, "uploads", "profiles", fileName);
+        if (System.IO.File.Exists(filePath))
+        {
+            System.IO.File.Delete(filePath);
+        }
     }
 
     [AllowAnonymous]
