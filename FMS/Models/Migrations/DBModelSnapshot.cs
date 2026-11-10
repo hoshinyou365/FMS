@@ -192,6 +192,12 @@ namespace FMS.Models.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<DateTime?>("HiredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("HiredFreelancerId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -205,6 +211,8 @@ namespace FMS.Models.Migrations
                     b.HasKey("JobRequestId");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("HiredFreelancerId");
 
                     b.ToTable("JobRequests", t =>
                         {
@@ -433,6 +441,54 @@ namespace FMS.Models.Migrations
                     b.HasIndex("FreelancerId");
 
                     b.ToTable("Portfolios");
+                });
+
+            modelBuilder.Entity("FMS.Models.ProjectMilestone", b =>
+                {
+                    b.Property<int>("ProjectMilestoneId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProjectMilestoneId"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("DueDateUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("JobRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProgressUpdate")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ProjectMilestoneId");
+
+                    b.HasIndex("JobRequestId");
+
+                    b.ToTable("ProjectMilestones", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProjectMilestones_Status", "[Status] IN (1, 2, 3, 4)");
+                        });
                 });
 
             modelBuilder.Entity("FMS.Models.Review", b =>
@@ -714,6 +770,11 @@ namespace FMS.Models.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("FMS.Models.FreelancerProfile", null)
+                        .WithMany()
+                        .HasForeignKey("HiredFreelancerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("CustomerProfile");
                 });
 
@@ -797,6 +858,17 @@ namespace FMS.Models.Migrations
                         .IsRequired();
 
                     b.Navigation("FreelancerProfile");
+                });
+
+            modelBuilder.Entity("FMS.Models.ProjectMilestone", b =>
+                {
+                    b.HasOne("FMS.Models.JobRequest", "JobRequest")
+                        .WithMany("Milestones")
+                        .HasForeignKey("JobRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobRequest");
                 });
 
             modelBuilder.Entity("FMS.Models.Review", b =>
@@ -883,6 +955,8 @@ namespace FMS.Models.Migrations
 
             modelBuilder.Entity("FMS.Models.JobRequest", b =>
                 {
+                    b.Navigation("Milestones");
+
                     b.Navigation("Proposals");
                 });
 

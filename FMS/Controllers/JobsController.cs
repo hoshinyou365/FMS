@@ -111,13 +111,15 @@ public sealed class JobsController(DB db) : Controller
                 .SingleOrDefaultAsync(proposal =>
                     proposal.JobRequestId == id && proposal.FreelancerId == userId)
             : null;
+        var isHiredFreelancer = job.HiredFreelancerId == userId;
 
-        if (!isOwner && job.Status != JobRequestStatus.Open && existingProposal is null)
+        if (!isOwner && !isHiredFreelancer
+            && job.Status != JobRequestStatus.Open && existingProposal is null)
         {
             return NotFound();
         }
 
-        var model = await BuildDetailsModelAsync(job, isOwner, existingProposal);
+        var model = await BuildDetailsModelAsync(job, isOwner, isHiredFreelancer, existingProposal);
         return View(model);
     }
 
@@ -171,7 +173,11 @@ public sealed class JobsController(DB db) : Controller
 
         if (!ModelState.IsValid)
         {
-            var invalidModel = await BuildDetailsModelAsync(job, isOwner: false, existingProposal: null);
+            var invalidModel = await BuildDetailsModelAsync(
+                job,
+                isOwner: false,
+                isHiredFreelancer: false,
+                existingProposal: null);
             invalidModel.ProposalForm = model;
             return View("Details", invalidModel);
         }
@@ -199,6 +205,188 @@ public sealed class JobsController(DB db) : Controller
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Hire(int jobRequestId, int proposalId)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Forbid();
+        }
+
+        var proposal = await db.JobProposals
+            .SingleOrDefaultAsync(item =>
+                item.JobProposalId == proposalId
+                && item.JobRequestId == jobRequestId);
+        if (proposal is null)
+        {
+            return NotFound();
+        }
+
+        var updated = await db.JobRequests
+            .Where(job => job.JobRequestId == jobRequestId
+                && job.CustomerId == userId
+                && job.Status == JobRequestStatus.Open
+                && job.HiredFreelancerId == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(job => job.HiredFreelancerId, proposal.FreelancerId)
+                .SetProperty(job => job.HiredAtUtc, DateTime.UtcNow)
+                .SetProperty(job => job.Status, JobRequestStatus.Closed));
+
+        if (updated == 0)
+        {
+            return Conflict();
+        }
+
+        return RedirectToAction(nameof(Details), new { id = jobRequestId });
+    }
+
+    [Authorize(Roles = nameof(UserRole.Customer))]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateMilestone(ProjectMilestoneFormModel model)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Forbid();
+        }
+
+        var job = await db.JobRequests
+            .SingleOrDefaultAsync(item =>
+                item.JobRequestId == model.JobRequestId
+                && item.CustomerId == userId);
+        if (job is null)
+        {
+            return NotFound();
+        }
+
+        if (job.HiredFreelancerId is null)
+        {
+            return BadRequest();
+        }
+
+        if (model.DueDateUtc.HasValue
+            && model.DueDateUtc.Value.Date < DateTime.UtcNow.Date)
+        {
+            ModelState.AddModelError(nameof(model.DueDateUtc), "The due date cannot be in the past.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            var viewModel = await BuildDetailsModelAsync(job, isOwner: true, isHiredFreelancer: false, existingProposal: null);
+            viewModel.MilestoneForm = model;
+            return View("Details", viewModel);
+        }
+
+        db.ProjectMilestones.Add(new ProjectMilestone
+        {
+            JobRequestId = job.JobRequestId,
+            Title = model.Title.Trim(),
+            Description = model.Description?.Trim(),
+            DueDateUtc = model.DueDateUtc,
+            Status = MilestoneStatus.Pending
+        });
+
+        await db.SaveChangesAsync();
+        return RedirectToAction(nameof(Details), new { id = job.JobRequestId });
+    }
+
+    [Authorize(Roles = nameof(UserRole.Freelancer))]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateMilestoneProgress(MilestoneProgressFormModel model)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Forbid();
+        }
+
+        if (!ModelState.IsValid
+            || model.Status is not (MilestoneStatus.InProgress or MilestoneStatus.Completed))
+        {
+            return BadRequest();
+        }
+
+        var milestone = await db.ProjectMilestones
+            .Include(item => item.JobRequest)
+            .SingleOrDefaultAsync(item => item.ProjectMilestoneId == model.ProjectMilestoneId);
+        if (milestone is null)
+        {
+            return NotFound();
+        }
+
+        if (milestone.JobRequest.HiredFreelancerId != userId
+            || milestone.Status == MilestoneStatus.Cancelled)
+        {
+            return NotFound();
+        }
+
+        milestone.Status = model.Status;
+        milestone.ProgressUpdate = model.ProgressUpdate.Trim();
+        milestone.UpdatedAtUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return RedirectToAction(nameof(Details), new { id = milestone.JobRequestId });
+    }
+
+    [Authorize(Roles = nameof(UserRole.Customer))]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelMilestone(int id)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Forbid();
+        }
+
+        var milestone = await db.ProjectMilestones
+            .Include(item => item.JobRequest)
+            .SingleOrDefaultAsync(item =>
+                item.ProjectMilestoneId == id
+                && item.JobRequest.CustomerId == userId);
+        if (milestone is null)
+        {
+            return NotFound();
+        }
+
+        if (milestone.Status is MilestoneStatus.Completed or MilestoneStatus.Cancelled)
+        {
+            return BadRequest();
+        }
+
+        milestone.Status = MilestoneStatus.Cancelled;
+        milestone.UpdatedAtUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return RedirectToAction(nameof(Details), new { id = milestone.JobRequestId });
+    }
+
+    [Authorize(Roles = nameof(UserRole.Customer))]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteCancelledMilestone(int id)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Forbid();
+        }
+
+        var milestone = await db.ProjectMilestones
+            .Include(item => item.JobRequest)
+            .SingleOrDefaultAsync(item =>
+                item.ProjectMilestoneId == id
+                && item.JobRequest.CustomerId == userId
+                && item.Status == MilestoneStatus.Cancelled);
+        if (milestone is null)
+        {
+            return NotFound();
+        }
+
+        var jobRequestId = milestone.JobRequestId;
+        db.ProjectMilestones.Remove(milestone);
+        await db.SaveChangesAsync();
+        return RedirectToAction(nameof(Details), new { id = jobRequestId });
+    }
+
+    [Authorize(Roles = nameof(UserRole.Customer))]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateStatus(int id, JobRequestStatus status)
     {
         if (status is not (JobRequestStatus.Open or JobRequestStatus.Closed or JobRequestStatus.Cancelled))
@@ -216,6 +404,11 @@ public sealed class JobsController(DB db) : Controller
         if (job is null)
         {
             return NotFound();
+        }
+
+        if (job.HiredFreelancerId is not null)
+        {
+            return BadRequest();
         }
 
         if (job.Status == JobRequestStatus.Cancelled && status != JobRequestStatus.Cancelled)
@@ -256,6 +449,7 @@ public sealed class JobsController(DB db) : Controller
     private async Task<JobRequestDetailsViewModel> BuildDetailsModelAsync(
         JobRequest job,
         bool isOwner,
+        bool isHiredFreelancer,
         JobProposal? existingProposal)
     {
         var proposals = isOwner
@@ -269,12 +463,21 @@ public sealed class JobsController(DB db) : Controller
                 .Include(proposal => proposal.FreelancerProfile)
                     .ThenInclude(profile => profile.User)
                 .SingleAsync(proposal => proposal.JobProposalId == existingProposal.JobProposalId)];
+        var milestones = isOwner || isHiredFreelancer
+            ? await db.ProjectMilestones
+                .Where(milestone => milestone.JobRequestId == job.JobRequestId)
+                .OrderBy(milestone => milestone.DueDateUtc)
+                .ThenBy(milestone => milestone.CreatedAtUtc)
+                .ToListAsync()
+            : [];
 
         return new JobRequestDetailsViewModel
         {
             Job = job,
             Proposals = proposals,
             IsOwner = isOwner,
+            IsHiredFreelancer = isHiredFreelancer,
+            Milestones = milestones,
             CanSubmitProposal = !isOwner
                 && User.IsInRole(nameof(UserRole.Freelancer))
                 && job.Status == JobRequestStatus.Open

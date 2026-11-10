@@ -22,6 +22,7 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<Tag> Tags { get; set; } = null!;
     public DbSet<JobRequest> JobRequests { get; set; } = null!;
     public DbSet<JobProposal> JobProposals { get; set; } = null!;
+    public DbSet<ProjectMilestone> ProjectMilestones { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -238,6 +239,10 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(job => job.Description).HasMaxLength(4000).IsRequired();
             entity.Property(job => job.Budget).HasPrecision(18, 2);
             entity.Property(job => job.Status).HasConversion<int>().HasDefaultValue(JobRequestStatus.Open);
+            entity.HasOne<FreelancerProfile>()
+                .WithMany()
+                .HasForeignKey(job => job.HiredFreelancerId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(job => job.CustomerProfile)
                 .WithMany(profile => profile.JobRequests)
                 .HasForeignKey(job => job.CustomerId)
@@ -263,6 +268,21 @@ public class DB(DbContextOptions options) : DbContext(options)
                 "CK_JobProposals_BidAmount", "[BidAmount] > 0"));
             entity.ToTable(table => table.HasCheckConstraint(
                 "CK_JobProposals_EstimatedDays", "[EstimatedDays] > 0"));
+        });
+
+        modelBuilder.Entity<ProjectMilestone>(entity =>
+        {
+            entity.Property(milestone => milestone.Title).HasMaxLength(200).IsRequired();
+            entity.Property(milestone => milestone.Description).HasMaxLength(2000);
+            entity.Property(milestone => milestone.ProgressUpdate).HasMaxLength(2000);
+            entity.Property(milestone => milestone.Status).HasConversion<int>()
+                .HasDefaultValue(MilestoneStatus.Pending);
+            entity.HasOne(milestone => milestone.JobRequest)
+                .WithMany(job => job.Milestones)
+                .HasForeignKey(milestone => milestone.JobRequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_ProjectMilestones_Status", "[Status] IN (1, 2, 3, 4)"));
         });
     }
 }
@@ -537,9 +557,12 @@ public class JobRequest
     public DateTime? DeadlineUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public JobRequestStatus Status { get; set; } = JobRequestStatus.Open;
+    public int? HiredFreelancerId { get; set; }
+    public DateTime? HiredAtUtc { get; set; }
 
     public CustomerProfile CustomerProfile { get; set; } = null!;
     public ICollection<JobProposal> Proposals { get; set; } = new List<JobProposal>();
+    public ICollection<ProjectMilestone> Milestones { get; set; } = new List<ProjectMilestone>();
 }
 
 public class JobProposal
@@ -554,6 +577,29 @@ public class JobProposal
 
     public JobRequest JobRequest { get; set; } = null!;
     public FreelancerProfile FreelancerProfile { get; set; } = null!;
+}
+
+public enum MilestoneStatus
+{
+    Pending = 1,
+    InProgress = 2,
+    Completed = 3,
+    Cancelled = 4
+}
+
+public class ProjectMilestone
+{
+    public int ProjectMilestoneId { get; set; }
+    public int JobRequestId { get; set; }
+    public required string Title { get; set; }
+    public string? Description { get; set; }
+    public DateTime? DueDateUtc { get; set; }
+    public MilestoneStatus Status { get; set; } = MilestoneStatus.Pending;
+    public string? ProgressUpdate { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+
+    public JobRequest JobRequest { get; set; } = null!;
 }
 
 public class JobRequestFormModel
@@ -585,6 +631,31 @@ public class JobProposalFormModel
     public int EstimatedDays { get; set; }
 }
 
+public class ProjectMilestoneFormModel
+{
+    public int JobRequestId { get; set; }
+
+    [Required, StringLength(200)]
+    public string Title { get; set; } = "";
+
+    [StringLength(2000)]
+    public string? Description { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateTime? DueDateUtc { get; set; }
+}
+
+public class MilestoneProgressFormModel
+{
+    public int ProjectMilestoneId { get; set; }
+
+    [Required, StringLength(2000)]
+    public string ProgressUpdate { get; set; } = "";
+
+    [EnumDataType(typeof(MilestoneStatus))]
+    public MilestoneStatus Status { get; set; }
+}
+
 public class JobBoardViewModel
 {
     public bool IsCustomer { get; set; }
@@ -598,4 +669,7 @@ public class JobRequestDetailsViewModel
     public JobProposalFormModel ProposalForm { get; set; } = new();
     public bool IsOwner { get; set; }
     public bool CanSubmitProposal { get; set; }
+    public bool IsHiredFreelancer { get; set; }
+    public IReadOnlyList<ProjectMilestone> Milestones { get; set; } = [];
+    public ProjectMilestoneFormModel MilestoneForm { get; set; } = new();
 }

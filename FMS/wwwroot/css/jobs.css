@@ -19,6 +19,8 @@
 .job-status { padding: 5px 8px; background: #edf2e8; color: #214e3f; font-size: 9px; font-weight: 700; text-transform: uppercase; }
 .status-closed { background: #f0f1ee; color: #657068; }
 .status-cancelled { background: #fff0ec; color: #a34a34; }
+.status-inprogress { background: #fff4df; color: #8a5a16; }
+.status-completed { background: #e8f4e7; color: #2f6842; }
 .job-date { color: #89918b; font-size: 10px; }
 .job-card h2 { margin: 15px 0 8px; font-size: 20px; font-weight: 600; }
 .job-card h2 a { color: #1d2925; text-decoration: none; }
@@ -55,6 +57,12 @@
 .jobs-section-heading { justify-content: flex-start; margin-bottom: 12px; }
 .jobs-section-heading > span { min-width: 23px; padding: 4px; border-radius: 50%; background: #edf2e8; color: #214e3f; font-size: 10px; text-align: center; }
 .proposal-card .job-detail-description { margin-bottom: 0; }
+.milestone-card h3, .milestone-create-form h3 { margin: 15px 0 8px; color: #1d2925; font-size: 16px; font-weight: 600; }
+.milestone-progress { margin: 15px 0; padding: 14px; background: #f6f8f3; color: #536057; font-size: 11px; line-height: 1.6; }
+.milestone-progress p { margin: 5px 0 8px; white-space: pre-wrap; }
+.milestone-update-form { padding: 18px; }
+.milestone-management { margin-top: 12px; }
+.milestone-create-form { max-width: 720px; }
 .form-validation { margin: 18px 0; }
 
 @media (max-width: 640px) {

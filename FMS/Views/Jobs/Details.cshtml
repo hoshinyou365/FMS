@@ -42,7 +42,7 @@
             @if (Model.IsOwner)
             {
                 <div class="job-management">
-                    @if (job.Status != FMS.Models.JobRequestStatus.Cancelled)
+                    @if (job.HiredFreelancerId is null && job.Status != FMS.Models.JobRequestStatus.Cancelled)
                     {
                         <form method="post" action="/Jobs/UpdateStatus">
                             @Html.AntiForgeryToken()
@@ -55,6 +55,10 @@
                             </select>
                             <button class="jobs-button jobs-button-small" type="submit">Save status</button>
                         </form>
+                    }
+                    @if (job.HiredFreelancerId is not null)
+                    {
+                        <p class="job-client">Hired freelancer: @(Model.Proposals.FirstOrDefault(proposal => proposal.FreelancerId == job.HiredFreelancerId)?.FreelancerProfile.User.FullName ?? "Assigned freelancer")</p>
                     }
                     @if (job.Status == FMS.Models.JobRequestStatus.Cancelled)
                     {
@@ -87,13 +91,29 @@
                             <article class="job-card proposal-card">
                                 <div class="job-card-top">
                                     <strong>@proposal.FreelancerProfile.User.FullName</strong>
-                                    <span class="job-date">Submitted @proposal.SubmittedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
+                                    @if (job.HiredFreelancerId == proposal.FreelancerId)
+                                    {
+                                        <span class="job-status">HIRED</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="job-date">Submitted @proposal.SubmittedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
+                                    }
                                 </div>
                                 <div class="job-meta">
                                     <span>Bid: @proposal.BidAmount.ToString("C")</span>
                                     <span>Estimated delivery: @proposal.EstimatedDays day(s)</span>
                                 </div>
                                 <p class="job-detail-description">@proposal.CoverLetter</p>
+                                @if (job.HiredFreelancerId is null && job.Status == FMS.Models.JobRequestStatus.Open)
+                                {
+                                    <form method="post" action="/Jobs/Hire">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="jobRequestId" value="@job.JobRequestId" />
+                                        <input type="hidden" name="proposalId" value="@proposal.JobProposalId" />
+                                        <button class="jobs-button jobs-button-small" type="submit">Hire freelancer</button>
+                                    </form>
+                                }
                             </article>
                         }
                     </div>
@@ -123,11 +143,99 @@
                 </form>
             </section>
         }
-        else if (!Model.IsOwner)
+        else if (!Model.IsOwner && !Model.IsHiredFreelancer)
         {
             <section class="jobs-empty">
                 <p>You have already submitted a proposal for this job.</p>
                 <a class="jobs-text-link" href="/Jobs/MyProposals">View your proposals <span aria-hidden="true">→</span></a>
+            </section>
+        }
+
+        @if (job.HiredFreelancerId is not null && (Model.IsOwner || Model.IsHiredFreelancer))
+        {
+            <section class="jobs-section" aria-labelledby="milestones-title">
+                <div class="jobs-section-heading">
+                    <h2 id="milestones-title">Project milestones</h2>
+                    <span>@Model.Milestones.Count</span>
+                </div>
+                @if (Model.Milestones.Count == 0)
+                {
+                    <div class="jobs-empty"><p>No milestones yet. Add the deliverables and due dates for this project.</p></div>
+                }
+                else
+                {
+                    <div class="jobs-list">
+                        @foreach (var milestone in Model.Milestones)
+                        {
+                            <article class="job-card milestone-card">
+                                <div class="job-card-top">
+                                    <span class="job-status status-@milestone.Status.ToString().ToLowerInvariant()">@milestone.Status</span>
+                                    <span class="job-date">@(milestone.DueDateUtc.HasValue ? $"Due {milestone.DueDateUtc.Value.ToString("MMM d, yyyy")}" : "No due date")</span>
+                                </div>
+                                <h3>@milestone.Title</h3>
+                                @if (!string.IsNullOrWhiteSpace(milestone.Description))
+                                {
+                                    <p class="job-detail-description">@milestone.Description</p>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(milestone.ProgressUpdate))
+                                {
+                                    <div class="milestone-progress">
+                                        <strong>Latest progress</strong>
+                                        <p>@milestone.ProgressUpdate</p>
+                                        <span class="job-date">Updated @milestone.UpdatedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
+                                    </div>
+                                }
+                                @if (Model.IsHiredFreelancer && milestone.Status != FMS.Models.MilestoneStatus.Cancelled)
+                                {
+                                    <form class="jobs-form milestone-update-form" method="post" action="/Jobs/UpdateMilestoneProgress">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="ProjectMilestoneId" value="@milestone.ProjectMilestoneId" />
+                                        <label for="progress-@milestone.ProjectMilestoneId">Post progress update</label>
+                                        <textarea id="progress-@milestone.ProjectMilestoneId" name="ProgressUpdate" maxlength="2000" rows="3" required></textarea>
+                                        <label for="milestone-status-@milestone.ProjectMilestoneId">Task status</label>
+                                        <select id="milestone-status-@milestone.ProjectMilestoneId" name="Status">
+                                            <option value="InProgress" selected="@(milestone.Status == FMS.Models.MilestoneStatus.InProgress)">In progress</option>
+                                            <option value="Completed" selected="@(milestone.Status == FMS.Models.MilestoneStatus.Completed)">Completed</option>
+                                        </select>
+                                        <button class="jobs-button jobs-button-small" type="submit">Save progress</button>
+                                    </form>
+                                }
+                                @if (Model.IsOwner && milestone.Status is not (FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Cancelled))
+                                {
+                                    <form class="milestone-management" method="post" action="/Jobs/CancelMilestone">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@milestone.ProjectMilestoneId" />
+                                        <button class="jobs-danger-button" type="submit">Cancel milestone</button>
+                                    </form>
+                                }
+                                @if (Model.IsOwner && milestone.Status == FMS.Models.MilestoneStatus.Cancelled)
+                                {
+                                    <form class="milestone-management" method="post" action="/Jobs/DeleteCancelledMilestone" onsubmit="return confirm('Permanently delete this cancelled milestone?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@milestone.ProjectMilestoneId" />
+                                        <button class="jobs-danger-button" type="submit">Delete cancelled milestone</button>
+                                    </form>
+                                }
+                            </article>
+                        }
+                    </div>
+                }
+
+                @if (Model.IsOwner)
+                {
+                    <form class="jobs-form milestone-create-form" method="post" action="/Jobs/CreateMilestone">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="JobRequestId" value="@job.JobRequestId" />
+                        <h3>Add a milestone</h3>
+                        <label for="milestone-title">Deliverable</label>
+                        <input id="milestone-title" name="Title" maxlength="200" value="@Model.MilestoneForm.Title" required />
+                        <label for="milestone-description">Details</label>
+                        <textarea id="milestone-description" name="Description" maxlength="2000" rows="3">@Model.MilestoneForm.Description</textarea>
+                        <label for="milestone-due-date">Due date (optional)</label>
+                        <input id="milestone-due-date" name="DueDateUtc" type="date" value="@(Model.MilestoneForm.DueDateUtc?.ToString("yyyy-MM-dd"))" />
+                        <button class="jobs-button" type="submit">Create milestone</button>
+                    </form>
+                }
             </section>
         }
     </main>
