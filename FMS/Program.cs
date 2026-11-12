@@ -58,6 +58,25 @@ await using (var scope = app.Services.CreateAsyncScope())
     var db = scope.ServiceProvider.GetRequiredService<DB>();
     await db.Database.MigrateAsync();
 
+    var serviceCategories = new (string Name, string Description)[]
+    {
+        ("Graphic Design", "Branding, illustration, and visual design."),
+        ("Web Development", "Websites, apps, and software development."),
+        ("Writing", "Copywriting, editing, and content creation."),
+        ("Video & Animation", "Video production, editing, and animation."),
+        ("Digital Marketing", "Social media, advertising, and growth."),
+        ("Business", "Business support, consulting, and administration.")
+    };
+    foreach (var (name, description) in serviceCategories)
+    {
+        if (!await db.Categories.AnyAsync(category => category.CategoryName == name))
+        {
+            db.Categories.Add(new Category { CategoryName = name, Description = description });
+        }
+    }
+
+    await db.SaveChangesAsync();
+
     var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
     var adminEmail = configuration["FMS_ADMIN_EMAIL"]?.Trim();
     var adminPassword = configuration["FMS_ADMIN_PASSWORD"];

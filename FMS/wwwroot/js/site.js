@@ -12,21 +12,10 @@ function updateResults(query = searchInput.value.trim().toLowerCase()) {
         visibleCount += Number(matchesQuery);
     }
 
-    resultCount.textContent = `${visibleCount} ${visibleCount === 1 ? "job" : "jobs"}`;
+    resultCount.textContent = `${visibleCount} ${visibleCount === 1 ? "service" : "services"}`;
     emptyState.hidden = visibleCount !== 0;
 }
 
-searchInput.addEventListener("input", () => updateResults());
-
-document.querySelector(".search-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    document.querySelector("#explore").scrollIntoView({ behavior: "smooth" });
-    updateResults();
-});
-
-for (const link of document.querySelectorAll(".popular-searches a")) {
-    link.addEventListener("click", () => {
-        searchInput.value = link.dataset.query;
-        updateResults();
-    });
+if (searchInput && resultCount && emptyState) {
+    searchInput.addEventListener("input", () => updateResults());
 }

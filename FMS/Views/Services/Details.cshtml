@@ -1,0 +1,82 @@
+@model FMS.Models.ServiceDetailsViewModel
+@{
+    Layout = null;
+    var service = Model.Service;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@service.ServiceTitle — FMS</title>
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/accounts.css" />
+    <link rel="stylesheet" href="/css/jobs.css" />
+    <link rel="stylesheet" href="/css/services.css" />
+</head>
+<body class="workspace-page">
+    <header class="workspace-header">
+        <a class="wordmark" href="/">fms<span>.</span></a>
+        <div class="workspace-user"><span class="role-marker">SERVICE</span><span>@service.Category.CategoryName</span></div>
+        @if (Model.IsOwner)
+        {
+            <a class="jobs-nav-link" href="/Services/MyServices">My services</a>
+        }
+        else
+        {
+            <a class="jobs-nav-link" href="/Services">Explore services</a>
+        }
+    </header>
+    <main class="jobs-main service-detail-main">
+        <a class="jobs-back-link" href="@(Model.IsOwner ? "/Services/MyServices" : "/Services")">← Back to services</a>
+        <article class="service-detail-card">
+            <div class="service-card-top">
+                <span class="service-category">@service.Category.CategoryName</span>
+                @if (service.ServiceStatus == FMS.Models.ServiceStatus.Active)
+                {
+                    <span class="service-state is-active">Available</span>
+                }
+                else
+                {
+                    <span class="service-state is-inactive">Not published</span>
+                }
+            </div>
+            <h1>@service.ServiceTitle</h1>
+            <p class="service-byline">Offered by <strong>@service.FreelancerProfile.User.FullName</strong></p>
+            <div class="service-detail-meta">
+                <div><span>Starting at</span><strong>@service.Price.ToString("C")</strong></div>
+                <div><span>Delivery</span><strong>@service.DeliveryDays day@(service.DeliveryDays == 1 ? "" : "s")</strong></div>
+                <div><span>Revisions</span><strong>@service.RevisionLimit included</strong></div>
+            </div>
+            <h2>About this service</h2>
+            <p class="service-detail-description">@service.Description</p>
+            @if (Model.IsOwner)
+            {
+                <div class="service-detail-actions">
+                    <a class="jobs-button" href="/Services/Edit/@service.ServiceId">Edit service <span aria-hidden="true">→</span></a>
+                    <form method="post" action="/Services/UpdateStatus">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@service.ServiceId" />
+                        <input type="hidden" name="status" value="@(service.ServiceStatus == FMS.Models.ServiceStatus.Active ? "Inactive" : "Active")" />
+                        <button class="jobs-inline-button" type="submit">@(service.ServiceStatus == FMS.Models.ServiceStatus.Active ? "Deactivate listing" : "Publish listing")</button>
+                    </form>
+                </div>
+            }
+            else if (User.IsInRole(nameof(FMS.Models.UserRole.Customer)))
+            {
+                <div class="service-contact-note">
+                    <p>Interested in this service? Share your project details with freelancers by posting a brief.</p>
+                    <a class="jobs-button" href="/Jobs/Create">Post a project brief <span aria-hidden="true">→</span></a>
+                </div>
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <div class="service-contact-note">
+                    <p>Create a customer account to start planning your project.</p>
+                    <a class="jobs-button" href="/Account/Register?role=Customer">Join as a customer <span aria-hidden="true">→</span></a>
+                </div>
+            }
+        </article>
+    </main>
+</body>
+</html>

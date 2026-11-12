@@ -1,4 +1,4 @@
-﻿@model IReadOnlyList<FMS.Models.JobRequest>
+﻿@model IReadOnlyList<FMS.Models.Service>
 @{
     Layout = null;
 }
@@ -20,7 +20,7 @@
         <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
         <nav class="main-nav" aria-label="Main navigation">
             <a href="#explore">Explore</a>
-            <a href="/Jobs/Index">Browse jobs</a>
+            <a href="/Services">Browse services</a>
             <a href="#how-it-works">How it works</a>
         </nav>
         <div class="header-actions">
@@ -51,7 +51,7 @@
                 <p class="eyebrow"><span class="eyebrow-dot"></span> GOOD WORK, GREAT PEOPLE</p>
                 <h1 id="hero-title">Big ideas need<br />the <em>right</em> people.</h1>
                 <p class="hero-intro">Meet independent creatives and specialists who make your next project your best one yet.</p>
-                <form class="search-form" role="search" action="#explore">
+                <form class="search-form" role="search" action="/Services" method="get">
                     <span class="search-mark" aria-hidden="true"></span>
                     <label class="visually-hidden" for="gig-search">What are you looking for?</label>
                     <input id="gig-search" name="q" type="search" placeholder="Try “brand identity”" autocomplete="off" />
@@ -59,9 +59,9 @@
                 </form>
                 <div class="popular-searches">
                     <span>Popular:</span>
-                    <a href="#explore" data-query="brand identity">Brand identity</a>
-                    <a href="#explore" data-query="web design">Web design</a>
-                    <a href="#explore" data-query="video">Video editing</a>
+                    <a href="/Services?q=brand%20identity">Brand identity</a>
+                    <a href="/Services?q=web%20design">Web design</a>
+                    <a href="/Services?q=video">Video editing</a>
                 </div>
             </div>
             <div class="hero-art" aria-label="Creative professional working on a design project" role="img">
@@ -83,31 +83,38 @@
 
         <section class="discover section-wrap" id="explore" aria-labelledby="discover-title">
             <div class="section-heading discover-heading">
-                <div><p class="eyebrow">FRESH FROM THE COMMUNITY</p><h2 id="discover-title">Latest open jobs<span class="heading-period">.</span></h2></div>
+                <div><p class="eyebrow">FRESH FROM THE COMMUNITY</p><h2 id="discover-title">Latest services<span class="heading-period">.</span></h2></div>
                 <div class="discover-controls">
-                    <span class="results-count" aria-live="polite">@Model.Count job@(Model.Count == 1 ? "" : "s")</span>
+                    <span class="results-count" aria-live="polite">@Model.Count service@(Model.Count == 1 ? "" : "s")</span>
                 </div>
             </div>
             <div class="gig-grid">
-                @foreach (var job in Model)
+                @foreach (var service in Model)
                 {
-                    <article class="gig-card job-post-card" data-search="@($"{job.Title} {job.Description} {job.CustomerProfile.User.FullName}".ToLowerInvariant())">
+                    <article class="gig-card job-post-card" data-search="@($"{service.ServiceTitle} {service.Description} {service.Category.CategoryName} {service.FreelancerProfile.User.FullName}".ToLowerInvariant())">
                         <div class="job-post-header">
-                            <span class="job-post-status">Open job</span>
-                            <time datetime="@job.CreatedAtUtc.ToString("yyyy-MM-dd")">Posted @job.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</time>
+                            <span class="job-post-status">@service.Category.CategoryName</span>
+                            <span> @service.DeliveryDays day@(service.DeliveryDays == 1 ? "" : "s") delivery</span>
                         </div>
-                        <a class="gig-title" href="/Jobs/Details/@job.JobRequestId">@job.Title</a>
-                        <p class="job-post-description">@job.Description</p>
-                        <p class="job-post-client">Posted by @job.CustomerProfile.User.FullName</p>
+                        <a class="gig-title" href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a>
+                        <p class="job-post-description">@service.Description</p>
+                        <p class="job-post-client">Offered by @service.FreelancerProfile.User.FullName</p>
                         <div class="gig-meta">
-                            <span class="starting-price">Budget <strong>@(job.Budget.HasValue ? job.Budget.Value.ToString("C") : "Open")</strong></span>
-                            <span class="starting-price">Deadline <strong>@(job.DeadlineUtc.HasValue ? job.DeadlineUtc.Value.ToString("MMM d, yyyy") : "Flexible")</strong></span>
+                            <span class="starting-price">Starting at <strong>@service.Price.ToString("C")</strong></span>
+                            <span class="starting-price">@service.RevisionLimit revision@(service.RevisionLimit == 1 ? "" : "s") included</span>
                         </div>
                     </article>
                 }
             </div>
-            <p class="empty-state" hidden>@(Model.Count == 0 ? "No open jobs have been posted yet." : "No open jobs match that search. Try another idea.")</p>
-            <div class="browse-more"><a class="browse-button" href="/Jobs/Index">Browse all jobs <span aria-hidden="true">&#8599;</span></a><span>New requests from customers, shown as they are posted.</span></div>
+            @if (Model.Count == 0)
+            {
+                <p class="empty-state">No services have been published yet. Check back soon.</p>
+            }
+            else
+            {
+                <p class="empty-state" hidden>No services match that search. Try another idea.</p>
+            }
+            <div class="browse-more"><a class="browse-button" href="/Services">Browse all services <span aria-hidden="true">&#8599;</span></a><span>Discover services from independent freelancers.</span></div>
         </section>
 
         <section class="join-band" id="how-it-works">

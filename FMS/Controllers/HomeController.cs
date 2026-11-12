@@ -8,16 +8,17 @@ namespace FMS.Controllers
     {
         public async Task<IActionResult> Index()
         {
-            var jobs = await db.JobRequests
+            var services = await db.Services
                 .AsNoTracking()
-                .Where(job => job.Status == JobRequestStatus.Open)
-                .Include(job => job.CustomerProfile)
+                .Where(service => service.ServiceStatus == ServiceStatus.Active)
+                .Include(service => service.Category)
+                .Include(service => service.FreelancerProfile)
                     .ThenInclude(profile => profile.User)
-                .OrderByDescending(job => job.CreatedAtUtc)
+                .OrderByDescending(service => service.ServiceId)
                 .Take(6)
                 .ToListAsync();
 
-            return View(jobs);
+            return View(services);
         }
     }
 }

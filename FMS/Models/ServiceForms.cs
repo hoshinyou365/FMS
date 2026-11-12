@@ -1,0 +1,48 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace FMS.Models;
+
+public sealed class ServiceFormModel
+{
+    public int ServiceId { get; set; }
+
+    [Required, StringLength(200)]
+    public string ServiceTitle { get; set; } = "";
+
+    [Required, StringLength(5000)]
+    public string Description { get; set; } = "";
+
+    [Range(1, int.MaxValue)]
+    public int CategoryId { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999")]
+    public decimal Price { get; set; }
+
+    [Range(1, 3650)]
+    public int DeliveryDays { get; set; } = 7;
+
+    [Range(0, 100)]
+    public int RevisionLimit { get; set; }
+}
+
+public sealed class ServiceFormPageViewModel
+{
+    public ServiceFormModel Form { get; set; } = new();
+    public IReadOnlyList<Category> Categories { get; set; } = [];
+    public bool IsEditing { get; set; }
+}
+
+public sealed class ServiceCatalogViewModel
+{
+    public string? Search { get; set; }
+    public int? CategoryId { get; set; }
+    public string Sort { get; set; } = "newest";
+    public IReadOnlyList<Category> Categories { get; set; } = [];
+    public IReadOnlyList<Service> Services { get; set; } = [];
+}
+
+public sealed class ServiceDetailsViewModel
+{
+    public required Service Service { get; set; }
+    public bool IsOwner { get; set; }
+}

@@ -1,0 +1,77 @@
+@model FMS.Models.ServiceFormPageViewModel
+@{
+    Layout = null;
+    var title = Model.IsEditing ? "Edit your service" : "Create a service";
+    var action = Model.IsEditing ? "/Services/Edit" : "/Services/Create";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@title — FMS</title>
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/accounts.css" />
+    <link rel="stylesheet" href="/css/jobs.css" />
+    <link rel="stylesheet" href="/css/services.css" />
+</head>
+<body class="workspace-page">
+    <header class="workspace-header">
+        <a class="wordmark" href="/">fms<span>.</span></a>
+        <div class="workspace-user"><span class="role-marker">FREELANCER</span><span>@User.Identity?.Name</span></div>
+        <a class="jobs-nav-link" href="/Services/MyServices">My services</a>
+    </header>
+    <main class="jobs-main jobs-form-main">
+        <p class="eyebrow">YOUR WORK, DISCOVERED</p>
+        <h1>@title</h1>
+        <p class="jobs-lead">Describe what you offer so customers can find the right service for their project.</p>
+        @if (!ViewData.ModelState.IsValid)
+        {
+            @Html.ValidationSummary(false, "", new { @class = "form-validation" })
+        }
+        <form class="jobs-form" method="post" action="@action">
+            @Html.AntiForgeryToken()
+            @if (Model.IsEditing)
+            {
+                <input type="hidden" name="ServiceId" value="@Model.Form.ServiceId" />
+            }
+            <label for="ServiceTitle">Service title</label>
+            <input id="ServiceTitle" name="ServiceTitle" value="@Model.Form.ServiceTitle" maxlength="200" placeholder="e.g. I will design a memorable brand identity" required />
+
+            <label for="Description">Description</label>
+            <textarea id="Description" name="Description" maxlength="5000" rows="8" placeholder="Explain what is included and what the customer will receive." required>@Model.Form.Description</textarea>
+
+            <div class="jobs-form-row">
+                <div>
+                    <label for="CategoryId">Category</label>
+                    <select id="CategoryId" name="CategoryId" required>
+                        <option value="">Choose a category</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.CategoryId" selected="@(Model.Form.CategoryId == category.CategoryId)">@category.CategoryName</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label for="Price">Starting price</label>
+                    <input id="Price" name="Price" type="number" min="0" max="9999999999999999" step="0.01" value="@Model.Form.Price" required />
+                </div>
+            </div>
+            <div class="jobs-form-row">
+                <div>
+                    <label for="DeliveryDays">Delivery time (days)</label>
+                    <input id="DeliveryDays" name="DeliveryDays" type="number" min="1" max="3650" value="@Model.Form.DeliveryDays" required />
+                </div>
+                <div>
+                    <label for="RevisionLimit">Included revisions</label>
+                    <input id="RevisionLimit" name="RevisionLimit" type="number" min="0" max="100" value="@Model.Form.RevisionLimit" required />
+                </div>
+            </div>
+            <div class="jobs-form-actions">
+                <button class="jobs-button" type="submit">@(Model.IsEditing ? "Save changes" : "Publish service") <span aria-hidden="true">→</span></button>
+                <a class="jobs-text-link" href="/Services/MyServices">Cancel</a>
+            </div>
+        </form>
+    </main>
+</body>
+</html>

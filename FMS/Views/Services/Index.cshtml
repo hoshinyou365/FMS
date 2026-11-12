@@ -1,0 +1,109 @@
+@model FMS.Models.ServiceCatalogViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Explore services — FMS</title>
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/accounts.css" />
+    <link rel="stylesheet" href="/css/jobs.css" />
+    <link rel="stylesheet" href="/css/services.css" />
+</head>
+<body class="workspace-page">
+    <header class="workspace-header">
+        <a class="wordmark" href="/">fms<span>.</span></a>
+        <nav class="service-header-nav" aria-label="Main navigation">
+            <a href="/Services">Explore services</a>
+            <a href="/Jobs">Browse jobs</a>
+        </nav>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="jobs-nav-link" href="/Account/Dashboard">My workspace</a>
+        }
+        else
+        {
+            <a class="jobs-nav-link" href="/Account/Login">Log in</a>
+        }
+    </header>
+    <main class="jobs-main service-main">
+        <p class="eyebrow">FIND YOUR NEXT GREAT COLLABORATION</p>
+        <div class="jobs-heading">
+            <div>
+                <h1>Explore services</h1>
+                <p>Browse creative services from independent freelancers and find the right fit for your project.</p>
+            </div>
+            @if (User.IsInRole(nameof(FMS.Models.UserRole.Freelancer)))
+            {
+                <a class="jobs-button" href="/Services/Create">Create a service <span aria-hidden="true">+</span></a>
+            }
+        </div>
+
+        <form class="service-filters" method="get" action="/Services">
+            <div>
+                <label for="service-search">Search services</label>
+                <input id="service-search" name="q" type="search" value="@Model.Search" placeholder="Try brand identity or web design" />
+            </div>
+            <div>
+                <label for="categoryId">Category</label>
+                <select id="categoryId" name="categoryId">
+                    <option value="">All categories</option>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option value="@category.CategoryId" selected="@(Model.CategoryId == category.CategoryId)">@category.CategoryName</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="sort">Sort by</label>
+                <select id="sort" name="sort">
+                    <option value="newest" selected="@(Model.Sort == "newest")">Newest</option>
+                    <option value="price-low" selected="@(Model.Sort == "price-low")">Price: low to high</option>
+                    <option value="price-high" selected="@(Model.Sort == "price-high")">Price: high to low</option>
+                </select>
+            </div>
+            <button class="jobs-button" type="submit">Search <span aria-hidden="true">&#8599;</span></button>
+        </form>
+
+        <div class="service-results-heading">
+            <h2>Available services</h2>
+            <span>@Model.Services.Count service@(Model.Services.Count == 1 ? "" : "s")</span>
+        </div>
+        @if (Model.Services.Count == 0)
+        {
+            <section class="jobs-empty">
+                <h2>No services found.</h2>
+                <p>Try a different search or category, or check back when freelancers publish new services.</p>
+                @if (!string.IsNullOrEmpty(Model.Search) || Model.CategoryId.HasValue)
+                {
+                    <a class="jobs-text-link" href="/Services">Clear filters <span aria-hidden="true">→</span></a>
+                }
+            </section>
+        }
+        else
+        {
+            <section class="service-grid" aria-label="Available services">
+                @foreach (var service in Model.Services)
+                {
+                    <article class="service-card">
+                        <div class="service-card-top">
+                            <span class="service-category">@service.Category.CategoryName</span>
+                            <span class="service-price">@service.Price.ToString("C")</span>
+                        </div>
+                        <h2><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h2>
+                        <p class="service-description">@service.Description</p>
+                        <div class="service-card-meta">
+                            <span>By @service.FreelancerProfile.User.FullName</span>
+                            <span>@service.DeliveryDays day@(service.DeliveryDays == 1 ? "" : "s") delivery</span>
+                        </div>
+                        <a class="jobs-text-link" href="/Services/Details/@service.ServiceId">View service <span aria-hidden="true">→</span></a>
+                    </article>
+                }
+            </section>
+        }
+    </main>
+</body>
+</html>

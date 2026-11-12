@@ -1,0 +1,67 @@
+.service-header-nav { display: flex; align-items: center; gap: 24px; margin-left: auto; margin-right: 28px; }
+.service-header-nav a { color: #4c5650; font-size: 11px; font-weight: 600; }
+.service-header-nav a:hover { color: #214e3f; }
+.service-main { width: min(100% - 48px, 1120px); }
+.service-filters { margin: 24px 0 34px; padding: 18px; display: grid; grid-template-columns: minmax(200px, 1fr) minmax(170px, .7fr) minmax(170px, .7fr) auto; align-items: end; gap: 14px; border: 1px solid #e1e5de; background: #fff; }
+.service-filters > div { display: grid; gap: 7px; }
+.service-filters label { color: #3a453e; font-size: 10px; font-weight: 600; }
+.service-filters input, .service-filters select, .jobs-form select { min-height: 42px; width: 100%; padding: 9px 11px; border: 1px solid #dfe4dd; border-radius: 2px; background: #fff; color: #1d2925; font: 12px "DM Sans", sans-serif; }
+.service-filters input:focus, .service-filters select:focus, .jobs-form select:focus { outline: none; border-color: #214e3f; box-shadow: 0 0 0 2px rgba(33, 78, 63, .1); }
+.service-results-heading { margin: 0 0 14px; display: flex; align-items: baseline; gap: 12px; }
+.service-results-heading h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.service-results-heading > span { color: #77817a; font-size: 10px; }
+.service-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.service-card { min-width: 0; padding: 21px; display: flex; flex-direction: column; border: 1px solid #e1e5de; background: #fff; box-shadow: 0 8px 26px rgba(34, 52, 42, .035); }
+.service-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.service-category { color: #64736a; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.service-price { color: #214e3f; font: 700 15px "Manrope", sans-serif; white-space: nowrap; }
+.service-card h2 { margin: 17px 0 8px; font-size: 18px; line-height: 1.4; font-weight: 600; }
+.service-card h2 a, .service-manage-card h2 a { color: #1d2925; }
+.service-card h2 a:hover, .service-manage-card h2 a:hover { color: #46735f; }
+.service-description { margin: 0 0 17px; color: #68716b; font-size: 11px; line-height: 1.7; white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.service-card-meta { margin-top: auto; padding: 12px 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; border-top: 1px solid #edf0eb; color: #68716b; font-size: 9px; }
+.service-card > .jobs-text-link { margin-top: 4px; }
+.service-manage-list { display: grid; gap: 12px; }
+.service-manage-card { padding: 20px 23px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border: 1px solid #e1e5de; background: #fff; }
+.service-manage-copy { min-width: 0; flex: 1; }
+.service-state { padding: 5px 8px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+.service-state.is-active { background: #edf2e8; color: #214e3f; }
+.service-state.is-inactive { background: #f0f1ee; color: #657068; }
+.service-manage-card h2 { margin: 11px 0 5px; font-size: 17px; font-weight: 600; }
+.service-manage-card p { margin: 0; color: #68716b; font-size: 10px; }
+.service-manage-actions { display: flex; align-items: center; gap: 14px; }
+.service-manage-actions form, .service-detail-actions form { margin: 0; }
+.service-detail-main { max-width: 900px; }
+.service-detail-card { margin-top: 10px; padding: 30px; border: 1px solid #e1e5de; background: #fff; box-shadow: 0 8px 26px rgba(34, 52, 42, .035); }
+.service-detail-card > h1 { margin: 17px 0 6px; color: #1d2925; font-size: clamp(29px, 4vw, 40px); line-height: 1.2; font-weight: 600; }
+.service-byline { margin: 0; color: #68716b; font-size: 11px; }
+.service-byline strong { color: #34443a; }
+.service-detail-meta { margin: 25px 0; padding: 18px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; border-top: 1px solid #edf0eb; border-bottom: 1px solid #edf0eb; }
+.service-detail-meta > div { display: grid; gap: 6px; }
+.service-detail-meta span { color: #7a847c; font-size: 9px; text-transform: uppercase; }
+.service-detail-meta strong { color: #214e3f; font: 700 17px "Manrope", sans-serif; }
+.service-detail-card > h2 { margin: 0 0 8px; font-size: 16px; }
+.service-detail-description { margin: 0; color: #59645d; font-size: 12px; line-height: 1.8; white-space: pre-line; }
+.service-detail-actions { margin-top: 25px; padding-top: 18px; display: flex; align-items: center; gap: 16px; border-top: 1px solid #edf0eb; }
+.service-detail-actions > form { display: flex; align-items: center; }
+.service-contact-note { margin-top: 25px; padding-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid #edf0eb; }
+.service-contact-note p { max-width: 480px; margin: 0; color: #68716b; font-size: 11px; line-height: 1.6; }
+
+@media (max-width: 850px) {
+    .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .service-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+    .service-main { width: min(100% - 32px, 1120px); }
+    .service-header-nav { margin: 0 auto 0 20px; gap: 12px; }
+    .service-header-nav a { font-size: 9px; }
+    .service-filters, .service-grid { grid-template-columns: 1fr; }
+    .service-filters .jobs-button { width: 100%; }
+    .service-manage-card, .service-contact-note { align-items: flex-start; flex-direction: column; }
+    .service-manage-actions { width: 100%; justify-content: flex-start; }
+    .service-detail-card { padding: 22px; }
+    .service-detail-meta { grid-template-columns: 1fr; }
+    .service-detail-actions { align-items: flex-start; flex-direction: column; }
+    .service-contact-note .jobs-button { width: 100%; }
+}
