@@ -1,0 +1,6 @@
+@model FMS.Models.FreelancerDetailsPage
+@{ Layout = "~/Views/Shared/_ReviewLayout.cshtml"; ViewData["Title"] = Model.Profile.User.FullName; }
+<a class="jobs-back-link" href="/Services">&#8592; Browse services</a><p class="eyebrow">MEET THE FREELANCER</p>
+<section class="review-card"><h1>@Model.Profile.User.FullName</h1><p class="review-content">@(Model.Profile.Description ?? "Explore this freelancer's services and customer feedback.")</p><p class="review-date">@(Model.Profile.Availability ? "Available for work" : "Not currently available")</p></section>
+<section class="review-section"><h2>Services</h2><div class="service-grid">@foreach (var service in Model.Services) { <article class="service-card"><h3><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h3><p>@service.Price.ToString("C") &middot; @service.DeliveryDays days</p></article> }</div>@if (Model.Services.Count == 0) { <p class="jobs-lead">No published services yet.</p> }</section>
+@await Html.PartialAsync("~/Views/Shared/_ReviewList.cshtml", Model.Reviews)

@@ -77,7 +77,11 @@
             <span>MADE FOR THE WAY YOU WORK</span>
             <p><strong>One great connection</strong> can change everything.</p>
             <div class="trust-stat"><strong>140+</strong><span>creative fields</span></div>
-            <div class="trust-stat"><strong>4.9<span class="rating-star">★</span></strong><span>average project rating</span></div>
+            <div class="trust-stat">
+                @if (ViewData["PublicReviewAverage"] is double average)
+                { <strong>@average.ToString("0.0")<span class="rating-star" aria-hidden="true">&#9733;</span></strong><span>from @ViewData["PublicReviewCount"] public reviews</span> }
+                else { <strong>No reviews yet</strong><span>customer feedback</span> }
+            </div>
             <div class="trust-stat"><strong>24/7</strong><span>ideas in motion</span></div>
         </section>
 

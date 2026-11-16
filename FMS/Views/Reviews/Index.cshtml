@@ -1,0 +1,7 @@
+@model FMS.Models.ReviewPage
+@{ Layout = "~/Views/Shared/_ReviewLayout.cshtml"; ViewData["Title"] = Model.AdminActions ? "Review moderation" : "My reviews"; }
+<p class="eyebrow">FEEDBACK THAT MOVES US FORWARD</p>
+<div class="jobs-heading"><div><h1>@ViewData["Title"]</h1><p>@(Model.AdminActions ? "Manage visibility with a reason and a recorded moderation history. Customer feedback is never rewritten." : Model.CustomerActions ? "Share your experience and manage reviews of completed purchases." : "Read customer feedback on your services. Ratings and comments belong to the customer.")</p></div>
+    @if (Model.CustomerActions) { <a class="jobs-button" href="/Reviews/Eligible">Review a completed order <span aria-hidden="true">&#8599;</span></a> }
+</div>
+@await Html.PartialAsync("~/Views/Shared/_ReviewList.cshtml", Model)

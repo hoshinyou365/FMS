@@ -45,4 +45,5 @@ public sealed class ServiceDetailsViewModel
 {
     public required Service Service { get; set; }
     public bool IsOwner { get; set; }
+    public ReviewPage Reviews { get; set; } = new();
 }

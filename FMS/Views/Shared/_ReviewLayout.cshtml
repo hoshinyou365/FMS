@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] &mdash; FMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/site.css" /><link rel="stylesheet" href="/css/accounts.css" />
+    <link rel="stylesheet" href="/css/jobs.css" /><link rel="stylesheet" href="/css/services.css" /><link rel="stylesheet" href="/css/reviews.css" />
+</head>
+<body class="workspace-page review-page">
+    <a class="review-skip" href="#review-main">Skip to content</a>
+    <header class="workspace-header">
+        <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
+        <nav class="review-nav" aria-label="Marketplace"><a href="/Services">Services</a>
+            @if (User.Identity?.IsAuthenticated == true) { <a href="/Reviews">@(User.IsInRole("Admin") ? "Moderate reviews" : "My reviews")</a><a href="/Account/Dashboard">Dashboard</a> }
+            else { <a href="/Account/Login">Log in</a> }
+        </nav>
+        @if (User.Identity?.IsAuthenticated == true) { <form method="post" action="/Account/Logout">@Html.AntiForgeryToken()<button class="workspace-logout" type="submit">Log out</button></form> }
+    </header>
+    <main class="jobs-main review-main" id="review-main">
+        @if (TempData["ReviewSuccess"] is string success) { <div class="review-notice" role="status">&#10003; @success</div> }
+        @if (TempData["ReviewError"] is string error) { <div class="review-notice review-error" role="alert">@error</div> }
+        @if (!ViewData.ModelState.IsValid) { <div class="review-notice review-error" role="alert"><strong>Please check your submission.</strong>@Html.ValidationSummary(false)</div> }
+        @RenderBody()
+        <footer class="review-footer">FMS MARKETPLACE <span>Good work deserves a good word.</span></footer>
+    </main>
+</body>
+</html>

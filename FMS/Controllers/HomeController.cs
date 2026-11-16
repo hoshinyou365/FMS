@@ -1,13 +1,19 @@
 ﻿using FMS.Models;
 using Microsoft.AspNetCore.Mvc;
+using FMS.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace FMS.Controllers
 {
     public class HomeController(DB db) : Controller
     {
+        [TypeFilter(typeof(ReviewErrorFilter))]
         public async Task<IActionResult> Index()
         {
+            var ratings = await ReviewQueries.Public(db.Reviews).GroupBy(review => 1)
+                .Select(group => new { Count = group.Count(), Average = group.Average(review => (double)review.Rating) }).SingleOrDefaultAsync();
+            ViewData["PublicReviewAverage"] = ratings?.Average;
+            ViewData["PublicReviewCount"] = ratings?.Count ?? 0;
             var services = await db.Services
                 .AsNoTracking()
                 .Where(service => service.ServiceStatus == ServiceStatus.Active)

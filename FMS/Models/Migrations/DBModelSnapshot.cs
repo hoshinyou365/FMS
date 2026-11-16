@@ -598,6 +598,15 @@ namespace FMS.Models.Migrations
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
                     b.Property<int>("OrderItemId")
                         .HasColumnType("int");
 
@@ -607,17 +616,74 @@ namespace FMS.Models.Migrations
                     b.Property<DateTime>("ReviewDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("ReviewId");
 
                     b.HasIndex("CustomerId");
 
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasFilter("[DeletedAtUtc] IS NULL");
+
                     b.HasIndex("OrderItemId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[DeletedAtUtc] IS NULL");
+
+                    b.HasIndex("OrderItemId", "OrderId")
+                        .IsUnique()
+                        .HasFilter("[DeletedAtUtc] IS NULL");
 
                     b.ToTable("Reviews", t =>
                         {
                             t.HasCheckConstraint("CK_Reviews_Rating", "[Rating] >= 1 AND [Rating] <= 5");
                         });
+                });
+
+            modelBuilder.Entity("FMS.Models.ReviewModeration", b =>
+                {
+                    b.Property<int>("ReviewModerationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReviewModerationId"));
+
+                    b.Property<int>("AdminId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Hidden")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ModeratedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ReviewId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ReviewModerationId");
+
+                    b.HasIndex("AdminId");
+
+                    b.HasIndex("ReviewId");
+
+                    b.ToTable("ReviewModerations");
                 });
 
             modelBuilder.Entity("FMS.Models.Service", b =>
@@ -1001,15 +1067,43 @@ namespace FMS.Models.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("FMS.Models.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("FMS.Models.OrderItem", "OrderItem")
                         .WithOne("Review")
-                        .HasForeignKey("FMS.Models.Review", "OrderItemId")
+                        .HasForeignKey("FMS.Models.Review", "OrderItemId", "OrderId")
+                        .HasPrincipalKey("FMS.Models.OrderItem", "OrderItemId", "OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("CustomerProfile");
 
+                    b.Navigation("Order");
+
                     b.Navigation("OrderItem");
+                });
+
+            modelBuilder.Entity("FMS.Models.ReviewModeration", b =>
+                {
+                    b.HasOne("FMS.Models.User", "Admin")
+                        .WithMany()
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.Review", "Review")
+                        .WithMany("Moderations")
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Admin");
+
+                    b.Navigation("Review");
                 });
 
             modelBuilder.Entity("FMS.Models.Service", b =>
@@ -1097,6 +1191,11 @@ namespace FMS.Models.Migrations
             modelBuilder.Entity("FMS.Models.OrderItem", b =>
                 {
                     b.Navigation("Review");
+                });
+
+            modelBuilder.Entity("FMS.Models.Review", b =>
+                {
+                    b.Navigation("Moderations");
                 });
 
             modelBuilder.Entity("FMS.Models.Service", b =>

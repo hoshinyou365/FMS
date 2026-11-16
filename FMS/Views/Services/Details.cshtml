@@ -13,6 +13,10 @@
     <link rel="stylesheet" href="/css/accounts.css" />
     <link rel="stylesheet" href="/css/jobs.css" />
     <link rel="stylesheet" href="/css/services.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/reviews.css" />
 </head>
 <body class="workspace-page">
     <header class="workspace-header">
@@ -42,7 +46,7 @@
                 }
             </div>
             <h1>@service.ServiceTitle</h1>
-            <p class="service-byline">Offered by <strong>@service.FreelancerProfile.User.FullName</strong></p>
+            <p class="service-byline">Offered by <a class="jobs-text-link" href="/Freelancers/Details/@service.FreelancerId">@service.FreelancerProfile.User.FullName</a></p>
             <div class="service-detail-meta">
                 <div><span>Starting at</span><strong>@service.Price.ToString("C")</strong></div>
                 <div><span>Delivery</span><strong>@service.DeliveryDays day@(service.DeliveryDays == 1 ? "" : "s")</strong></div>
@@ -77,6 +81,7 @@
                 </div>
             }
         </article>
+        @await Html.PartialAsync("~/Views/Shared/_ReviewList.cshtml", Model.Reviews)
     </main>
 </body>
 </html>

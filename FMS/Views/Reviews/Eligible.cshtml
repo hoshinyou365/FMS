@@ -1,0 +1,13 @@
+@model FMS.Models.EligibleReviewPage
+@{ Layout = "~/Views/Shared/_ReviewLayout.cshtml"; ViewData["Title"] = "Review a completed order"; }
+<a class="jobs-back-link" href="/Reviews">&#8592; My reviews</a><h1>How did it go?</h1>
+<p class="jobs-lead">Choose a service from a completed purchase. Each order can have one active review, even when it contains several services.</p>
+@foreach (var order in Model.Orders)
+{
+    <section class="review-card"><h2>Order #@order.OrderId</h2><p class="review-date">Purchased @order.OrderDate.ToString("dd MMM yyyy") UTC &middot; Completed</p>
+        @foreach (var item in order.OrderItems.Where(item => item.Service.FreelancerId != Model.CustomerId))
+        { <div class="review-order-item"><span>@item.Service.ServiceTitle</span><a class="jobs-button jobs-button-small" href="/Reviews/Create?orderItemId=@item.OrderItemId">Review this service</a></div> }
+    </section>
+}
+@if (Model.Orders.Count == 0) { <section class="jobs-empty"><h2>No orders ready for review.</h2><p>Completed orders you purchased from another freelancer appear here once they are eligible. Orders with an existing review are listed under My reviews.</p></section> }
+<nav class="review-pagination" aria-label="Completed order pages">@if (Model.Page > 1) { <a href="/Reviews/Eligible?page=@(Model.Page - 1)">Previous</a> }<span>Page @Model.Page of @Model.Pages</span>@if (Model.Page < Model.Pages) { <a href="/Reviews/Eligible?page=@(Model.Page + 1)">Next</a> }</nav>

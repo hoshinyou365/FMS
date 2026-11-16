@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FMS.Models;
+using FMS.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -55,7 +56,8 @@ public sealed class ServicesController(DB db) : Controller
 
     [AllowAnonymous]
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    [TypeFilter(typeof(ReviewErrorFilter))]
+    public async Task<IActionResult> Details(int id, [FromQuery] ReviewFilter filter)
     {
         var service = await db.Services
             .AsNoTracking()
@@ -76,7 +78,8 @@ public sealed class ServicesController(DB db) : Controller
             return NotFound();
         }
 
-        return View(new ServiceDetailsViewModel { Service = service, IsOwner = isOwner });
+        return View(new ServiceDetailsViewModel { Service = service, IsOwner = isOwner,
+            Reviews = await ReviewQueries.PageAsync(ReviewQueries.Public(db.Reviews).Where(review => review.OrderItem.ServiceId == id), filter, $"/Services/Details/{id}") });
     }
 
     [Authorize(Roles = nameof(UserRole.Freelancer))]

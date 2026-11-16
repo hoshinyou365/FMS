@@ -13,6 +13,7 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<OrderItem> OrderItems { get; set; } = null!;
     public DbSet<Payment> Payments { get; set; } = null!;
     public DbSet<Review> Reviews { get; set; } = null!;
+    public DbSet<ReviewModeration> ReviewModerations { get; set; } = null!;
     public DbSet<Message> Messages { get; set; } = null!;
     public DbSet<Portfolio> Portfolios { get; set; } = null!;
     public DbSet<Notification> Notifications { get; set; } = null!;
@@ -173,11 +174,19 @@ public class DB(DbContextOptions options) : DbContext(options)
 
         modelBuilder.Entity<Review>(entity =>
         {
+            entity.Property(review => review.Title).HasMaxLength(120).IsRequired();
             entity.Property(review => review.Comment).HasMaxLength(2000);
-            entity.HasIndex(review => review.OrderItemId).IsUnique();
+            entity.Property(review => review.RowVersion).IsRowVersion();
+            entity.HasQueryFilter(review => review.DeletedAtUtc == null);
+            entity.HasIndex(review => review.OrderId).IsUnique().HasFilter("[DeletedAtUtc] IS NULL");
+            entity.HasIndex(review => review.OrderItemId).IsUnique().HasFilter("[DeletedAtUtc] IS NULL");
+            entity.HasIndex(review => new { review.OrderItemId, review.OrderId }).IsUnique().HasFilter("[DeletedAtUtc] IS NULL");
+            entity.HasOne(review => review.Order).WithMany()
+                .HasForeignKey(review => review.OrderId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(review => review.OrderItem)
                 .WithOne(item => item.Review)
-                .HasForeignKey<Review>(review => review.OrderItemId)
+                .HasForeignKey<Review>(review => new { review.OrderItemId, review.OrderId })
+                .HasPrincipalKey<OrderItem>(item => new { item.OrderItemId, item.OrderId })
                 .OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(review => review.CustomerProfile)
                 .WithMany(profile => profile.Reviews)
@@ -185,6 +194,15 @@ public class DB(DbContextOptions options) : DbContext(options)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.ToTable(table => table.HasCheckConstraint(
                 "CK_Reviews_Rating", "[Rating] >= 1 AND [Rating] <= 5"));
+        });
+
+        modelBuilder.Entity<ReviewModeration>(entity =>
+        {
+            entity.Property(entry => entry.Reason).HasMaxLength(500).IsRequired();
+            entity.HasOne(entry => entry.Review).WithMany(review => review.Moderations)
+                .HasForeignKey(entry => entry.ReviewId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(entry => entry.Admin).WithMany()
+                .HasForeignKey(entry => entry.AdminId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Message>(entity =>
@@ -478,14 +496,22 @@ public enum PaymentStatus
 public class Review
 {
     public int ReviewId { get; set; }
+    public int OrderId { get; set; }
     public int OrderItemId { get; set; }
     public int CustomerId { get; set; }
     public int Rating { get; set; }
+    public string Title { get; set; } = "Customer review";
     public string? Comment { get; set; }
     public DateTime ReviewDate { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAtUtc { get; set; }
+    public DateTime? DeletedAtUtc { get; set; }
+    public bool IsHidden { get; set; }
+    public byte[] RowVersion { get; set; } = [];
 
+    public Order Order { get; set; } = null!;
     public OrderItem OrderItem { get; set; } = null!;
     public CustomerProfile CustomerProfile { get; set; } = null!;
+    public ICollection<ReviewModeration> Moderations { get; set; } = new List<ReviewModeration>();
 }
 
 public class Message

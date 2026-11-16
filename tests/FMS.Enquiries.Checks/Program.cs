@@ -21,7 +21,9 @@ using Microsoft.Extensions.Options;
 
 // A real HTTP/SQL Server check runner with no extra test packages.
 // Uses an isolated LocalDB database; never opens the application's FMS_DB database.
-var repository = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
+var repository = AppContext.BaseDirectory;
+while (!File.Exists(Path.Combine(repository, "FMS/FMS.csproj")))
+    repository = Directory.GetParent(repository)?.FullName ?? throw new InvalidOperationException("Cannot locate the FMS repository.");
 var databaseName = $"FMS_EnquiryChecks_{Guid.NewGuid():N}";
 var databaseFile = Path.GetFullPath(Path.Combine(repository, "tests/FMS.Enquiries.Checks/obj", databaseName + ".mdf"));
 var connection = $"Server=(LocalDB)\\MSSQLLocalDB;Database={databaseName};AttachDbFilename={databaseFile};Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=15";
@@ -223,6 +225,7 @@ try
     Check(unavailable.StatusCode == HttpStatusCode.ServiceUnavailable && (await unavailable.Content.ReadAsStringAsync()).Contains("temporarily unavailable"), "Database read failure renders a friendly 503 page");
     Check((await Get(customer, "/css/enquiries.css")).Contains(".enquiry-stats"), "Enquiry stylesheet is served");
     Check((await Get(customer, "/js/enquiries.js")).Contains("data-enquiry-form"), "Enquiry interaction script is served");
+    await ReviewChecks.RunAsync(customer, other, admin, freelancer, anonymous, options, failures, Check);
     Console.WriteLine($"\nAll {assertions} checks passed.");
     completed = true;
 }
@@ -254,8 +257,10 @@ public sealed class FailureInterceptor : DbCommandInterceptor
     public bool FailWrites { get; set; }
     public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
-        if (FailReads || (FailWrites && command.CommandText.Contains("[EnquiryReplies]", StringComparison.Ordinal)
-            && (command.CommandText.Contains("INSERT ", StringComparison.Ordinal) || command.CommandText.Contains("MERGE ", StringComparison.Ordinal))))
+        if (FailReads || (FailWrites && (command.CommandText.Contains("[EnquiryReplies]", StringComparison.Ordinal)
+            || command.CommandText.Contains("[Reviews]", StringComparison.Ordinal) || command.CommandText.Contains("[ReviewModerations]", StringComparison.Ordinal))
+            && (command.CommandText.Contains("INSERT ", StringComparison.Ordinal) || command.CommandText.Contains("MERGE ", StringComparison.Ordinal)
+                || command.CommandText.Contains("UPDATE ", StringComparison.Ordinal))))
             throw new TimeoutException("Simulated database failure for enquiry verification.");
         return ValueTask.FromResult(result);
     }
