@@ -1,0 +1,96 @@
+@model EnquiryListViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = Model.IsAdmin ? "Customer enquiries" : "My enquiries";
+    var hasFilters = !string.IsNullOrEmpty(Model.Search) || Model.Status.HasValue || Model.Priority.HasValue;
+}
+<p class="eyebrow"><span class="enquiry-dot"></span> @(Model.IsAdmin ? "CUSTOMER CARE WORKSPACE" : "A LITTLE HELP, WHEN YOU NEED IT")</p>
+<div class="jobs-heading enquiry-heading">
+    <div>
+        <h1>@ViewData["Title"]<span class="enquiry-heading-dot">.</span></h1>
+        <p>@(Model.IsAdmin ? "Keep every customer conversation moving. Review, respond, and follow through." : "Ask a question, follow the conversation, and get back to what matters.")</p>
+    </div>
+    @if (!Model.IsAdmin)
+    {
+        <a class="jobs-button" href="/Enquiries/Create">New enquiry <span aria-hidden="true">+</span></a>
+    }
+    else
+    {
+        <span class="enquiry-workspace-label"><span class="enquiry-dot"></span> SUPPORT INBOX</span>
+    }
+</div>
+
+<section class="enquiry-stats" aria-label="Enquiry overview">
+    <a href="/Enquiries" class="enquiry-stat"><span>ALL ENQUIRIES</span><strong>@Model.Total</strong><small>Every conversation</small></a>
+    <a href="/Enquiries?status=Open" class="enquiry-stat"><span><i class="enquiry-dot dot-open"></i> OPEN</span><strong>@Model.Open</strong><small>Ready for a response</small></a>
+    <a href="/Enquiries?status=InProgress" class="enquiry-stat"><span><i class="enquiry-dot dot-progress"></i> IN PROGRESS</span><strong>@Model.InProgress</strong><small>Getting things sorted</small></a>
+    <a href="/Enquiries?status=Resolved" class="enquiry-stat"><span><i class="enquiry-dot dot-resolved"></i> RESOLVED</span><strong>@Model.Resolved</strong><small>@Model.Closed closed conversation@(Model.Closed == 1 ? "" : "s")</small></a>
+</section>
+
+<section class="enquiry-inbox" aria-labelledby="inbox-title">
+    <div class="enquiry-inbox-heading"><h2 id="inbox-title">@(Model.IsAdmin ? "Customer conversations" : "Your conversations")</h2><span>@Model.TotalFiltered result@(Model.TotalFiltered == 1 ? "" : "s")</span></div>
+    <form method="get" action="/Enquiries" class="enquiry-filters">
+        <div class="enquiry-search-field">
+            <label for="enquiry-search">Search enquiries</label>
+            <input id="enquiry-search" name="search" type="search" value="@Model.Search" maxlength="200" placeholder="@(Model.IsAdmin ? "Subject, reference, name or email" : "Subject or reference number")" />
+        </div>
+        <div><label for="status-filter">Status</label><select id="status-filter" name="status">
+            <option value="">All statuses</option>
+            @foreach (var status in Enum.GetValues<EnquiryStatus>())
+            {
+                <option value="@status" selected="@(Model.Status == status)">@status.Label()</option>
+            }
+        </select></div>
+        <div><label for="priority-filter">Priority</label><select id="priority-filter" name="priority">
+            <option value="">All priorities</option>
+            @foreach (var priority in Enum.GetValues<EnquiryPriority>())
+            {
+                <option value="@priority" selected="@(Model.Priority == priority)">@priority</option>
+            }
+        </select></div>
+        <button class="jobs-button jobs-button-small" type="submit">Apply filters</button>
+        @if (hasFilters) { <a class="jobs-text-link" href="/Enquiries">Clear</a> }
+    </form>
+
+    @if (Model.Enquiries.Count == 0)
+    {
+        <div class="enquiry-empty">
+            <span class="enquiry-empty-symbol" aria-hidden="true">&#9993;</span>
+            <h2>@(hasFilters ? "No matching conversations." : Model.IsAdmin ? "Your inbox is all clear." : "Every answer starts with a question.")</h2>
+            <p>@(hasFilters ? "Try a different search or clear your filters to see more enquiries." : Model.IsAdmin ? "New customer enquiries will appear here when they are submitted." : "Need a hand with your account, a project, or a payment? Start a conversation with our team.")</p>
+            @if (hasFilters) { <a class="jobs-text-link" href="/Enquiries">Clear filters <span aria-hidden="true">&#8594;</span></a> }
+            else if (!Model.IsAdmin) { <a class="jobs-button" href="/Enquiries/Create">Create your first enquiry <span aria-hidden="true">&#8599;</span></a> }
+        </div>
+    }
+    else
+    {
+        <div class="enquiry-table-scroll">
+            <table class="enquiry-table">
+                <caption class="visually-hidden">Enquiries ordered by most recent activity. Dates are in UTC.</caption>
+                <thead><tr><th scope="col">ENQUIRY</th>@if (Model.IsAdmin) { <th scope="col">CUSTOMER</th> }<th scope="col">STATUS</th><th scope="col">PRIORITY</th><th scope="col">LAST UPDATED</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+                <tbody>
+                    @foreach (var enquiry in Model.Enquiries)
+                    {
+                        <tr>
+                            <td class="enquiry-subject-cell"><span class="enquiry-reference">@enquiry.Reference <span aria-hidden="true">/</span> @enquiry.Category.Label()</span><a class="enquiry-subject-link" href="/Enquiries/Details/@enquiry.CustomerEnquiryId">@enquiry.Subject</a></td>
+                            @if (Model.IsAdmin) { <td class="enquiry-customer-cell"><strong>@enquiry.Customer.FullName</strong><span>@enquiry.Customer.Email</span></td> }
+                            <td><span class="enquiry-badge enquiry-status-@enquiry.Status.ToString().ToLowerInvariant()">@enquiry.Status.Label()</span></td>
+                            <td><span class="enquiry-priority priority-@enquiry.Priority.ToString().ToLowerInvariant()"><i aria-hidden="true"></i>@enquiry.Priority</span></td>
+                            <td class="enquiry-date"><time datetime="@enquiry.UpdatedAtUtc.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@enquiry.UpdatedAtUtc.ToString("dd MMM yyyy")<span>@enquiry.UpdatedAtUtc.ToString("HH:mm") UTC</span></time></td>
+                            <td><a class="enquiry-view-link" href="/Enquiries/Details/@enquiry.CustomerEnquiryId" aria-label="View @enquiry.Reference">&#8599;</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <nav class="enquiry-pagination" aria-label="Enquiry pages">
+            <span>Showing @((Model.Page - 1) * Model.PageSize + 1)&ndash;@Math.Min(Model.Page * Model.PageSize, Model.TotalFiltered) of @Model.TotalFiltered</span>
+            <div>
+                @if (Model.Page > 1) { <a href="@Url.Action("Index", new { search = Model.Search, status = Model.Status, priority = Model.Priority, page = Model.Page - 1 })" rel="prev">&#8592; Previous</a> }
+                <span>Page @Model.Page of @Model.TotalPages</span>
+                @if (Model.Page < Model.TotalPages) { <a href="@Url.Action("Index", new { search = Model.Search, status = Model.Status, priority = Model.Priority, page = Model.Page + 1 })" rel="next">Next &#8594;</a> }
+            </div>
+        </nav>
+    }
+</section>
+<p class="enquiry-help-note"><span aria-hidden="true">&#9432;</span> @(Model.IsAdmin ? "Replies are visible to the customer. Keep personal information out of conversations." : "Your enquiries are private and visible only to you and the FMS support team.")</p>

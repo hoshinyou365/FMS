@@ -1,0 +1,262 @@
+using System.Data.Common;
+using System.Net;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
+using FMS.Controllers;
+using FMS.Models;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+// A real HTTP/SQL Server check runner with no extra test packages.
+// Uses an isolated LocalDB database; never opens the application's FMS_DB database.
+var repository = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
+var databaseName = $"FMS_EnquiryChecks_{Guid.NewGuid():N}";
+var databaseFile = Path.GetFullPath(Path.Combine(repository, "tests/FMS.Enquiries.Checks/obj", databaseName + ".mdf"));
+var connection = $"Server=(LocalDB)\\MSSQLLocalDB;Database={databaseName};AttachDbFilename={databaseFile};Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=15";
+var failures = new FailureInterceptor();
+var options = new DbContextOptionsBuilder<DB>().UseSqlServer(connection).Options;
+await using var setup = new DB(options);
+WebApplication? app = null;
+var assertions = 0;
+var completed = false;
+
+void Check(bool condition, string message)
+{
+    if (!condition) throw new InvalidOperationException("FAILED: " + message);
+    assertions++;
+    Console.WriteLine("PASS: " + message);
+}
+
+try
+{
+    await setup.Database.MigrateAsync();
+    Check(!setup.Database.HasPendingModelChanges(), "Migration snapshot matches the current model");
+    Check((await setup.Database.GetAppliedMigrationsAsync()).Any(name => name.EndsWith("CustomerEnquiryManagement")), "Enquiry migration applies to a fresh database");
+    // Verify rollback and re-application without touching the pre-existing schema.
+    var migrator = setup.GetService<IMigrator>();
+    await migrator.MigrateAsync("20261110055906_ContractAndMilestoneTracking");
+    await migrator.MigrateAsync();
+    Check(await setup.CustomerEnquiries.CountAsync() == 0, "Enquiry migration rolls back and reapplies successfully");
+    foreach (var (seedId, role) in new[] { (1, UserRole.Customer), (2, UserRole.Customer), (3, UserRole.Admin), (4, UserRole.Freelancer) })
+    {
+        var user = new User { FullName = $"Test {role} {seedId}", Email = $"test{seedId}@example.test", NormalizedEmail = $"TEST{seedId}@EXAMPLE.TEST", PasswordHash = "unused-test-auth", Role = role, CreatedAtUtc = DateTime.UtcNow };
+        setup.Users.Add(user);
+        await setup.SaveChangesAsync();
+        if (user.Id != seedId) throw new InvalidOperationException("Unexpected test identity sequence.");
+    }
+
+    var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+    {
+        ContentRootPath = Path.Combine(repository, "FMS"),
+        ApplicationName = typeof(EnquiriesController).Assembly.GetName().Name,
+        EnvironmentName = "Development"
+    });
+    builder.Logging.ClearProviders();
+    builder.WebHost.UseUrls("http://127.0.0.1:0");
+    builder.Services.AddControllersWithViews().AddApplicationPart(typeof(EnquiriesController).Assembly);
+    builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+    builder.Services.AddDbContext<DB>(configuration => configuration.UseSqlServer(connection).AddInterceptors(failures));
+    builder.Services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("Test", _ => { });
+    builder.Services.AddAuthorization();
+    app = builder.Build();
+    app.UseStaticFiles();
+    app.UseAuthentication();
+    app.UseAuthorization();
+    app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+    await app.StartAsync();
+    var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+    HttpClient Client(string? actor)
+    {
+        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(address) };
+        if (actor is not null) client.DefaultRequestHeaders.Add("X-Test-Actor", actor);
+        return client;
+    }
+    using var customer = Client("1:Customer");
+    using var other = Client("2:Customer");
+    using var admin = Client("3:Admin");
+    using var freelancer = Client("4:Freelancer");
+    using var anonymous = Client(null);
+
+    async Task<string> Get(HttpClient client, string url, HttpStatusCode expected = HttpStatusCode.OK)
+    {
+        using var response = await client.GetAsync(url);
+        var html = await response.Content.ReadAsStringAsync();
+        if (response.StatusCode != expected) throw new InvalidOperationException($"GET {url}: expected {expected}, got {response.StatusCode}. {html[..Math.Min(500, html.Length)]}");
+        return html;
+    }
+    string Field(string html, string name)
+    {
+        var match = Regex.Match(html, $"<input[^>]*name=\"{Regex.Escape(name)}\"[^>]*value=\"([^\"]*)\"", RegexOptions.IgnoreCase);
+        if (!match.Success) throw new InvalidOperationException($"Missing form field: {name}");
+        return WebUtility.HtmlDecode(match.Groups[1].Value);
+    }
+    async Task<HttpResponseMessage> Post(HttpClient client, string url, string page, Dictionary<string, string> data)
+    {
+        var html = await Get(client, page);
+        data["__RequestVerificationToken"] = Field(html, "__RequestVerificationToken");
+        return await client.PostAsync(url, new FormUrlEncodedContent(data));
+    }
+    Dictionary<string, string> EnquiryData(string subject = "Payment question") => new()
+    {
+        ["Subject"] = subject, ["Description"] = "Please help me understand my project payment.", ["Category"] = "Billing", ["Priority"] = "High"
+    };
+    async Task<CustomerEnquiry> Record(int id)
+    {
+        await using var db = new DB(options);
+        return await db.CustomerEnquiries.AsNoTracking().Include(enquiry => enquiry.Replies).SingleAsync(enquiry => enquiry.CustomerEnquiryId == id);
+    }
+    string Version(CustomerEnquiry enquiry) => Convert.ToBase64String(enquiry.RowVersion);
+    async Task<string> ChangeStatus(HttpClient client, int id, string status, string? version = null)
+    {
+        var response = await Post(client, $"/Enquiries/UpdateStatus/{id}", $"/Enquiries/Details/{id}", new() { ["Status"] = status, ["RowVersion"] = version ?? Version(await Record(id)) });
+        Check(response.StatusCode == HttpStatusCode.Redirect, $"Status action {status} returns to the enquiry");
+        return await Get(client, $"/Enquiries/Details/{id}");
+    }
+
+    Check((await anonymous.GetAsync("/Enquiries")).StatusCode == HttpStatusCode.Unauthorized, "Anonymous visitors cannot access enquiries");
+    Check((await freelancer.GetAsync("/Enquiries")).StatusCode == HttpStatusCode.Forbidden, "Freelancers cannot access the customer support module");
+    Check((await admin.GetAsync("/Enquiries/Create")).StatusCode == HttpStatusCode.Forbidden, "Admins cannot submit enquiries as customers");
+    Check((await Get(customer, "/Enquiries")).Contains("Every answer starts"), "Customer empty state renders");
+    Check((await Get(admin, "/Enquiries")).Contains("Your inbox is all clear"), "Admin empty state renders");
+    var invalid = EnquiryData();
+    invalid["Subject"] = " "; invalid["Description"] = ""; invalid["Category"] = "999";
+    var validation = await Post(customer, "/Enquiries/Create", "/Enquiries/Create", invalid);
+    Check(validation.StatusCode == HttpStatusCode.OK && (await validation.Content.ReadAsStringAsync()).Contains("Choose a valid category"), "Invalid and blank enquiry fields render helpful errors");
+    Check(await setup.CustomerEnquiries.CountAsync() == 0, "Invalid submissions do not create records");
+    var created = await Post(customer, "/Enquiries/Create", "/Enquiries/Create", EnquiryData());
+    Check(created.StatusCode == HttpStatusCode.Redirect, "Creating an enquiry redirects after saving");
+    var id = int.Parse(created.Headers.Location!.OriginalString.Split('/').Last());
+    var detailsUrl = $"/Enquiries/Details/{id}";
+    Check((await Get(customer, detailsUrl)).Contains("was submitted"), "Creation success feedback is visible");
+    Check((await Get(other, detailsUrl, HttpStatusCode.NotFound)).Contains("not available to your account"), "Another customer cannot view an enquiry");
+    foreach (var route in new[] { "Edit", "Delete" })
+        Check((await other.GetAsync($"/Enquiries/{route}/{id}")).StatusCode == HttpStatusCode.NotFound, $"Another customer cannot open the {route} form");
+    foreach (var action in new[] { "Reply", "Edit", "Delete", "UpdateStatus" })
+    {
+        var denied = await Post(other, $"/Enquiries/{action}/{id}", "/Enquiries/Create", new() { ["Content"] = "Unauthorized", ["RowVersion"] = Version(await Record(id)), ["Status"] = "Closed" });
+        Check(denied.StatusCode == HttpStatusCode.NotFound, $"Another customer cannot {action} an enquiry");
+    }
+    var noToken = await customer.PostAsync($"/Enquiries/UpdateStatus/{id}", new FormUrlEncodedContent(new Dictionary<string, string> { ["Status"] = "Closed" }));
+    var tokenErrorHtml = await noToken.Content.ReadAsStringAsync();
+    Check(noToken.StatusCode == HttpStatusCode.BadRequest && tokenErrorHtml.Contains("This form has expired"), $"Missing anti-forgery token shows a friendly error page ({(int)noToken.StatusCode})");
+
+    var originalVersion = Version(await Record(id));
+    var edit = EnquiryData("Updated payment question"); edit["RowVersion"] = originalVersion;
+    var edited = await Post(customer, $"/Enquiries/Edit/{id}", $"/Enquiries/Edit/{id}", edit);
+    Check(edited.StatusCode == HttpStatusCode.Redirect && (await Record(id)).Subject.StartsWith("Updated"), "Customers can edit an unanswered open enquiry");
+    edit["Subject"] = "Stale edit must not persist";
+    var stale = await Post(customer, $"/Enquiries/Edit/{id}", $"/Enquiries/Edit/{id}", edit);
+    Check((await stale.Content.ReadAsStringAsync()).Contains("This enquiry changed") && (await Record(id)).Subject.StartsWith("Updated"), "Stale forms cannot overwrite newer changes");
+    await ChangeStatus(customer, id, "Resolved");
+    Check((await Record(id)).Status == EnquiryStatus.Open, "Customers cannot mark enquiries resolved");
+    await ChangeStatus(admin, id, "999");
+    Check((await Record(id)).Status == EnquiryStatus.Open, "Invalid admin status is rejected");
+
+    var replyVersion = Version(await Record(id));
+    var staffReply = await Post(admin, $"/Enquiries/Reply/{id}", detailsUrl, new() { ["Content"] = "We are reviewing your payment.", ["RowVersion"] = replyVersion });
+    Check(staffReply.StatusCode == HttpStatusCode.Redirect && (await Record(id)).Status == EnquiryStatus.InProgress, "Staff reply saves and starts progress");
+    var duplicate = await Post(admin, $"/Enquiries/Reply/{id}", detailsUrl, new() { ["Content"] = "Duplicate must not be saved", ["RowVersion"] = replyVersion });
+    Check((await duplicate.Content.ReadAsStringAsync()).Contains("This enquiry changed") && (await Record(id)).Replies.Count == 1, "Duplicate or stale reply cannot be inserted");
+    Check((await Record(id)).Replies.Single().IsStaffReply, "Staff reply identity is recorded by the server");
+    Check((await customer.GetAsync($"/Enquiries/Edit/{id}")).StatusCode == HttpStatusCode.Redirect, "Enquiries with replies cannot be edited");
+    Check((await customer.GetAsync($"/Enquiries/Delete/{id}")).StatusCode == HttpStatusCode.Redirect, "Enquiries with replies cannot be deleted");
+    await ChangeStatus(admin, id, "Resolved");
+    var followUp = await Post(customer, $"/Enquiries/Reply/{id}", detailsUrl, new() { ["Content"] = "I still need help, please.", ["RowVersion"] = Version(await Record(id)) });
+    Check(followUp.StatusCode == HttpStatusCode.Redirect && (await Record(id)).Status == EnquiryStatus.Open, "Customer follow-up reopens a resolved enquiry");
+    Check(!(await Record(id)).Replies.Last().IsStaffReply, "Customer cannot impersonate a staff reply");
+    await ChangeStatus(customer, id, "Closed");
+    var closedReply = await Post(customer, $"/Enquiries/Reply/{id}", detailsUrl, new() { ["Content"] = "Preserve this unsent message", ["RowVersion"] = Version(await Record(id)) });
+    var closedHtml = await closedReply.Content.ReadAsStringAsync();
+    Check(closedHtml.Contains("Your unsent reply") && closedHtml.Contains("Preserve this unsent message") && (await Record(id)).Replies.Count == 2, "Closed conversations reject replies and preserve their text");
+    await ChangeStatus(customer, id, "Open");
+
+    var failedText = "Please preserve this reply after a database failure.";
+    var validReplyHtml = await Get(customer, detailsUrl);
+    failures.FailWrites = true;
+    var saveFailure = await customer.PostAsync($"/Enquiries/Reply/{id}", new FormUrlEncodedContent(new Dictionary<string, string>
+    {
+        ["Content"] = failedText, ["RowVersion"] = Version(await Record(id)), ["__RequestVerificationToken"] = Field(validReplyHtml, "__RequestVerificationToken")
+    }));
+    failures.FailWrites = false;
+    var failureHtml = await saveFailure.Content.ReadAsStringAsync();
+    Check(saveFailure.StatusCode == HttpStatusCode.OK && failureHtml.Contains("could not be saved") && failureHtml.Contains(failedText), "Database write failure preserves the reply with feedback");
+    Check((await Record(id)).Replies.Count == 2 && (await Record(id)).Status == EnquiryStatus.Open, "Failed reply leaves no partial database changes");
+
+    var hostile = EnquiryData("<script>alert('x')</script>");
+    var escapedRecord = await Post(customer, "/Enquiries/Create", "/Enquiries/Create", hostile);
+    var escapedId = int.Parse(escapedRecord.Headers.Location!.OriginalString.Split('/').Last());
+    var escapedHtml = await Get(customer, $"/Enquiries/Details/{escapedId}");
+    Check(escapedHtml.Contains("&lt;script&gt;") && !escapedHtml.Contains("<script>alert"), "Enquiry content is HTML encoded");
+    var confirmation = await Get(customer, $"/Enquiries/Delete/{escapedId}");
+    Check(confirmation.Contains("This action cannot be undone"), "Deleting an enquiry requires a confirmation page");
+    Check((await Record(escapedId)).CustomerEnquiryId == escapedId, "Opening delete confirmation does not change data");
+    var deleted = await Post(customer, $"/Enquiries/Delete/{escapedId}", $"/Enquiries/Delete/{escapedId}", new() { ["RowVersion"] = Version(await Record(escapedId)) });
+    Check(deleted.StatusCode == HttpStatusCode.Redirect && !await setup.CustomerEnquiries.AnyAsync(enquiry => enquiry.CustomerEnquiryId == escapedId), "Confirmed delete removes only the selected unanswered enquiry");
+    Check((await Get(customer, "/Enquiries")).Contains("was deleted"), "Deletion success feedback is visible");
+
+    var now = DateTime.UtcNow;
+    for (var index = 0; index < 12; index++)
+        setup.CustomerEnquiries.Add(new CustomerEnquiry { CustomerId = 1, Subject = $"Pagination enquiry {index}", Description = "Pagination and search verification.", CreatedAtUtc = now.AddMinutes(index), UpdatedAtUtc = now.AddMinutes(index) });
+    setup.CustomerEnquiries.Add(new CustomerEnquiry { CustomerId = 2, Subject = "Other customer private enquiry", Description = "This must not appear in customer one's inbox.", CreatedAtUtc = now, UpdatedAtUtc = now });
+    await setup.SaveChangesAsync();
+    var firstPage = await Get(customer, "/Enquiries");
+    Check(firstPage.Contains("Page 1 of 2") && !firstPage.Contains("Other customer private enquiry"), "Customer inbox is paginated and scoped to its owner");
+    Check((await Get(customer, "/Enquiries?page=999")).Contains("Page 2 of 2"), "Out-of-range pages are clamped safely");
+    Check((await Get(customer, "/Enquiries?status=Closed")).Contains("No matching conversations"), "Empty filtered inbox renders the filtered state");
+    Check((await Get(customer, $"/Enquiries?search=ENQ-{id:D5}")).Contains("1 result"), "Reference search finds the correct enquiry");
+    Check((await Get(admin, "/Enquiries?search=test2%40example.test")).Contains("Other customer private enquiry"), "Admins can search across customers by email");
+    failures.FailReads = true;
+    var unavailable = await customer.GetAsync("/Enquiries");
+    failures.FailReads = false;
+    Check(unavailable.StatusCode == HttpStatusCode.ServiceUnavailable && (await unavailable.Content.ReadAsStringAsync()).Contains("temporarily unavailable"), "Database read failure renders a friendly 503 page");
+    Check((await Get(customer, "/css/enquiries.css")).Contains(".enquiry-stats"), "Enquiry stylesheet is served");
+    Check((await Get(customer, "/js/enquiries.js")).Contains("data-enquiry-form"), "Enquiry interaction script is served");
+    Console.WriteLine($"\nAll {assertions} checks passed.");
+    completed = true;
+}
+finally
+{
+    if (app is not null) { await app.StopAsync(); await app.DisposeAsync(); }
+    // Only the database uniquely generated by this process can be removed here.
+    if (!databaseName.StartsWith("FMS_EnquiryChecks_", StringComparison.Ordinal) || setup.Database.GetDbConnection().Database != databaseName)
+        throw new InvalidOperationException("Refusing to clean up an unexpected database.");
+    try { await setup.Database.EnsureDeletedAsync(); }
+    catch (Exception exception) when (!completed) { Console.Error.WriteLine($"Test database cleanup failed: {exception.Message}"); }
+}
+
+public sealed class TestAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        var actor = Request.Headers["X-Test-Actor"].ToString().Split(':');
+        if (actor.Length != 2) return Task.FromResult(AuthenticateResult.NoResult());
+        var claims = new[] { new Claim(ClaimTypes.NameIdentifier, actor[0]), new Claim(ClaimTypes.Name, $"Test {actor[1]}"), new Claim(ClaimTypes.Role, actor[1]) };
+        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name)), Scheme.Name)));
+    }
+}
+
+public sealed class FailureInterceptor : DbCommandInterceptor
+{
+    public bool FailReads { get; set; }
+    public bool FailWrites { get; set; }
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    {
+        if (FailReads || (FailWrites && command.CommandText.Contains("[EnquiryReplies]", StringComparison.Ordinal)
+            && (command.CommandText.Contains("INSERT ", StringComparison.Ordinal) || command.CommandText.Contains("MERGE ", StringComparison.Ordinal))))
+            throw new TimeoutException("Simulated database failure for enquiry verification.");
+        return ValueTask.FromResult(result);
+    }
+}

@@ -1,0 +1,46 @@
+@model EnquiryFormPageViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = Model.IsEditing ? "Edit enquiry" : "New enquiry";
+    var backUrl = Model.IsEditing ? $"/Enquiries/Details/{Model.Id}" : "/Enquiries";
+}
+<a class="jobs-back-link" href="@backUrl">&#8592; @(Model.IsEditing ? "Back to conversation" : "Back to my enquiries")</a>
+<p class="eyebrow">LET'S GET IT SORTED</p>
+<div class="jobs-heading"><div><h1>@(Model.IsEditing ? "Edit your enquiry" : "How can we help?")<span class="enquiry-heading-dot">.</span></h1><p>@(Model.IsEditing ? "Update the details so our team has everything they need." : "Tell us what's on your mind. Our support team will follow up right here.")</p></div></div>
+<div class="enquiry-form-layout">
+    <form class="jobs-form enquiry-form" method="post" action="@(Model.IsEditing ? $"/Enquiries/Edit/{Model.Id}" : "/Enquiries/Create")" data-enquiry-form>
+        @Html.AntiForgeryToken()
+        @if (Model.IsEditing) { <input type="hidden" name="RowVersion" value="@Model.Form.RowVersion" /> }
+        <p class="enquiry-required-note">All fields are required.</p>
+        <label for="Subject">Subject</label>
+        <input id="Subject" name="Subject" value="@Model.Form.Subject" minlength="5" maxlength="200" required placeholder="A short summary of what you need" aria-describedby="subject-help subject-error" />
+        <small id="subject-help" class="enquiry-field-help">Between 5 and 200 characters.</small>
+        @Html.ValidationMessage("Subject", null, new { @class = "enquiry-field-error", id = "subject-error" })
+
+        <div class="jobs-form-row">
+            <div><label for="Category">Category</label><select id="Category" name="Category" required aria-describedby="category-error">
+                @foreach (var category in Enum.GetValues<EnquiryCategory>()) { <option value="@category" selected="@(Model.Form.Category == category)">@category.Label()</option> }
+            </select>@Html.ValidationMessage("Category", null, new { @class = "enquiry-field-error", id = "category-error" })</div>
+            <div><label for="Priority">Priority</label><select id="Priority" name="Priority" required aria-describedby="priority-error">
+                @foreach (var priority in Enum.GetValues<EnquiryPriority>()) { <option value="@priority" selected="@(Model.Form.Priority == priority)">@priority</option> }
+            </select>@Html.ValidationMessage("Priority", null, new { @class = "enquiry-field-error", id = "priority-error" })</div>
+        </div>
+
+        <label for="Description">Tell us more</label>
+        <textarea id="Description" name="Description" minlength="10" maxlength="5000" rows="9" required placeholder="Describe what happened, what you expected, and any details that will help us understand." aria-describedby="description-help description-error" data-character-count="description-count">@Model.Form.Description</textarea>
+        <div class="enquiry-field-meta"><small id="description-help" class="enquiry-field-help">Include relevant project or payment references.</small><small id="description-count" class="enquiry-field-help">@Model.Form.Description.Length / 5,000</small></div>
+        @Html.ValidationMessage("Description", null, new { @class = "enquiry-field-error", id = "description-error" })
+        <div class="jobs-form-actions">
+            <button class="jobs-button" type="submit" data-busy-text="Saving enquiry...">@(Model.IsEditing ? "Save changes" : "Submit enquiry") <span aria-hidden="true">&#8599;</span></button>
+            <a class="jobs-text-link" href="@backUrl">Cancel</a>
+        </div>
+    </form>
+    <aside class="enquiry-guidance">
+        <span class="enquiry-guidance-symbol" aria-hidden="true">&#10033;</span>
+        <p class="eyebrow">A GOOD PLACE TO START</p>
+        <h2>A few details.<br />A clearer answer.</h2>
+        <p>A specific subject and a little context help us get your enquiry to the right place.</p>
+        <ul><li>Choose the category that fits best.</li><li>Tell us which project or service is involved.</li><li>Describe any steps you've already tried.</li></ul>
+        <div class="enquiry-guidance-note">For your privacy, never include passwords, card details, or other sensitive information.</div>
+    </aside>
+</div>

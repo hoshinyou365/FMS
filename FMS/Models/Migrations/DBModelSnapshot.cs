@@ -47,6 +47,64 @@ namespace FMS.Models.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("FMS.Models.CustomerEnquiry", b =>
+                {
+                    b.Property<int>("CustomerEnquiryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomerEnquiryId"));
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CustomerEnquiryId");
+
+                    b.HasIndex("CustomerId", "UpdatedAtUtc");
+
+                    b.HasIndex("Status", "UpdatedAtUtc");
+
+                    b.ToTable("CustomerEnquiries", t =>
+                        {
+                            t.HasCheckConstraint("CK_CustomerEnquiries_Category", "[Category] IN (1, 2, 3, 4, 5)");
+
+                            t.HasCheckConstraint("CK_CustomerEnquiries_Priority", "[Priority] IN (1, 2, 3)");
+
+                            t.HasCheckConstraint("CK_CustomerEnquiries_Status", "[Status] IN (1, 2, 3, 4)");
+                        });
+                });
+
             modelBuilder.Entity("FMS.Models.CustomerProfile", b =>
                 {
                     b.Property<int>("CustomerId")
@@ -67,6 +125,40 @@ namespace FMS.Models.Migrations
                     b.HasKey("CustomerId");
 
                     b.ToTable("CustomerProfiles");
+                });
+
+            modelBuilder.Entity("FMS.Models.EnquiryReply", b =>
+                {
+                    b.Property<int>("EnquiryReplyId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EnquiryReplyId"));
+
+                    b.Property<int>("AuthorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerEnquiryId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsStaffReply")
+                        .HasColumnType("bit");
+
+                    b.HasKey("EnquiryReplyId");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("CustomerEnquiryId");
+
+                    b.ToTable("EnquiryReplies");
                 });
 
             modelBuilder.Entity("FMS.Models.FreelancerProfile", b =>
@@ -702,6 +794,17 @@ namespace FMS.Models.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FMS.Models.CustomerEnquiry", b =>
+                {
+                    b.HasOne("FMS.Models.User", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
             modelBuilder.Entity("FMS.Models.CustomerProfile", b =>
                 {
                     b.HasOne("FMS.Models.User", "User")
@@ -711,6 +814,25 @@ namespace FMS.Models.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FMS.Models.EnquiryReply", b =>
+                {
+                    b.HasOne("FMS.Models.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.CustomerEnquiry", "Enquiry")
+                        .WithMany("Replies")
+                        .HasForeignKey("CustomerEnquiryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Enquiry");
                 });
 
             modelBuilder.Entity("FMS.Models.FreelancerProfile", b =>
@@ -931,6 +1053,11 @@ namespace FMS.Models.Migrations
             modelBuilder.Entity("FMS.Models.Category", b =>
                 {
                     b.Navigation("Services");
+                });
+
+            modelBuilder.Entity("FMS.Models.CustomerEnquiry", b =>
+                {
+                    b.Navigation("Replies");
                 });
 
             modelBuilder.Entity("FMS.Models.CustomerProfile", b =>

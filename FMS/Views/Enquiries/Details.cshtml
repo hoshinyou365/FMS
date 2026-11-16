@@ -1,0 +1,90 @@
+@model EnquiryDetailsViewModel
+@{
+    Layout = "_Layout";
+    var enquiry = Model.Enquiry;
+    var version = Convert.ToBase64String(enquiry.RowVersion);
+    ViewData["Title"] = enquiry.Reference;
+}
+<a class="jobs-back-link" href="/Enquiries">&#8592; @(Model.IsAdmin ? "Back to customer enquiries" : "Back to my enquiries")</a>
+<div class="enquiry-detail-heading">
+    <div><p class="eyebrow">@enquiry.Reference <span class="enquiry-heading-separator">/</span> @enquiry.Category.Label()</p><h1>@enquiry.Subject</h1></div>
+    <span class="enquiry-badge enquiry-status-@enquiry.Status.ToString().ToLowerInvariant()">@enquiry.Status.Label()</span>
+</div>
+<div class="enquiry-detail-layout">
+    <section class="enquiry-conversation" aria-labelledby="conversation-title">
+        <div class="enquiry-section-heading"><h2 id="conversation-title">Conversation</h2><span>@enquiry.Replies.Count repl@(enquiry.Replies.Count == 1 ? "y" : "ies")</span></div>
+        <article class="enquiry-message">
+            <div class="enquiry-message-heading"><span class="enquiry-avatar" aria-hidden="true">@enquiry.Customer.FullName.FirstOrDefault()</span><div><h3>@enquiry.Customer.FullName <span class="enquiry-author-label">CUSTOMER</span></h3><time datetime="@enquiry.CreatedAtUtc.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@enquiry.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</time></div><span class="enquiry-original-label">ORIGINAL ENQUIRY</span></div>
+            <p class="enquiry-message-content">@enquiry.Description</p>
+        </article>
+        @foreach (var reply in enquiry.Replies)
+        {
+            <article class="enquiry-message @(reply.IsStaffReply ? "enquiry-staff-message" : "")">
+                <div class="enquiry-message-heading"><span class="enquiry-avatar" aria-hidden="true">@(reply.IsStaffReply ? "f." : reply.Author.FullName.FirstOrDefault().ToString())</span><div><h3>@reply.Author.FullName <span class="enquiry-author-label">@(reply.IsStaffReply ? "FMS SUPPORT" : "CUSTOMER")</span></h3><time datetime="@reply.CreatedAtUtc.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@reply.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</time></div></div>
+                <p class="enquiry-message-content">@reply.Content</p>
+            </article>
+        }
+        @if (enquiry.Replies.Count == 0)
+        {
+            <p class="enquiry-awaiting">@(Model.IsAdmin ? "Start the conversation with a helpful response." : "Your enquiry is with our team. Any replies will appear here.")</p>
+        }
+        @if (enquiry.Status != EnquiryStatus.Closed)
+        {
+            <form class="jobs-form enquiry-reply-form" method="post" action="/Enquiries/Reply/@enquiry.CustomerEnquiryId" data-enquiry-form>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="RowVersion" value="@Model.Reply.RowVersion" />
+                <label for="Content">@(Model.IsAdmin ? "Reply to the customer" : "Add a reply")</label>
+                <textarea id="Content" name="Content" maxlength="5000" rows="5" required placeholder="Write your message here..." aria-describedby="reply-help reply-error" data-character-count="reply-count">@Model.Reply.Content</textarea>
+                <div class="enquiry-field-meta"><small class="enquiry-field-help" id="reply-help">@(Model.IsAdmin ? "Your reply will be visible to the customer." : enquiry.Status == EnquiryStatus.Resolved ? "Adding a reply will reopen this enquiry." : "Your message will be shared with FMS support.")</small><small id="reply-count" class="enquiry-field-help">@Model.Reply.Content.Length / 5,000</small></div>
+                @Html.ValidationMessage("Content", null, new { @class = "enquiry-field-error", id = "reply-error" })
+                <div class="jobs-form-actions"><button class="jobs-button" type="submit" data-busy-text="Sending reply...">Send reply <span aria-hidden="true">&#8599;</span></button></div>
+            </form>
+        }
+        else
+        {
+            <div class="enquiry-closed-note"><strong>This conversation is closed.</strong><p>Reopen the enquiry if you need to continue the conversation.</p></div>
+            @if (!string.IsNullOrEmpty(Model.Reply.Content))
+            {
+                <div class="enquiry-closed-note"><strong>Your unsent reply</strong><p class="enquiry-message-content">@Model.Reply.Content</p></div>
+            }
+        }
+    </section>
+    <aside class="enquiry-sidebar">
+        <section class="enquiry-sidebar-card" aria-labelledby="details-title">
+            <h2 id="details-title">Enquiry details</h2>
+            <dl><div><dt>Reference</dt><dd>@enquiry.Reference</dd></div><div><dt>Category</dt><dd>@enquiry.Category.Label()</dd></div><div><dt>Priority</dt><dd><span class="enquiry-priority priority-@enquiry.Priority.ToString().ToLowerInvariant()"><i aria-hidden="true"></i>@enquiry.Priority</span></dd></div><div><dt>Created</dt><dd>@enquiry.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</dd></div><div><dt>Last updated</dt><dd>@enquiry.UpdatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</dd></div></dl>
+            @if (Model.IsAdmin) { <div class="enquiry-contact"><span>CUSTOMER</span><strong>@enquiry.Customer.FullName</strong><a href="mailto:@enquiry.Customer.Email">@enquiry.Customer.Email</a></div> }
+        </section>
+        <section class="enquiry-sidebar-card" aria-labelledby="actions-title">
+            <h2 id="actions-title">@(Model.IsAdmin ? "Manage enquiry" : "Your next step")</h2>
+            @if (Model.IsAdmin)
+            {
+                <form method="post" action="/Enquiries/UpdateStatus/@enquiry.CustomerEnquiryId" class="enquiry-status-form" data-enquiry-form>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="RowVersion" value="@version" />
+                    <label for="Status">Status</label><select id="Status" name="Status" required>
+                        @foreach (var status in Enum.GetValues<EnquiryStatus>()) { <option value="@status" selected="@(enquiry.Status == status)">@status.Label()</option> }
+                    </select><button class="jobs-button jobs-button-small" type="submit" data-busy-text="Updating...">Update status</button>
+                </form>
+                <p class="enquiry-field-help">Use resolved when the question is answered. Close the enquiry when the conversation is complete.</p>
+            }
+            else
+            {
+                @if (enquiry.CanEdit)
+                {
+                    <a class="jobs-button jobs-button-secondary" href="/Enquiries/Edit/@enquiry.CustomerEnquiryId">Edit enquiry <span aria-hidden="true">&#8599;</span></a>
+                    <p class="enquiry-field-help">You can edit or delete an open enquiry until the first reply.</p>
+                }
+                <form method="post" action="/Enquiries/UpdateStatus/@enquiry.CustomerEnquiryId" class="enquiry-status-form" data-enquiry-form>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="RowVersion" value="@version" />
+                    <input type="hidden" name="Status" value="@(enquiry.Status is EnquiryStatus.Closed or EnquiryStatus.Resolved ? "Open" : "Closed")" />
+                    <button class="jobs-button jobs-button-secondary" type="submit" data-busy-text="Updating...">@(enquiry.Status is EnquiryStatus.Closed or EnquiryStatus.Resolved ? "Reopen enquiry" : "Close enquiry")</button>
+                </form>
+                <p class="enquiry-field-help">@(enquiry.Status is EnquiryStatus.Closed or EnquiryStatus.Resolved ? "Still need help? Reopen this conversation and we'll take another look." : "All sorted? Close this conversation. You can reopen it if you need help later.")</p>
+                @if (enquiry.CanEdit) { <a class="enquiry-delete-link" href="/Enquiries/Delete/@enquiry.CustomerEnquiryId">Delete enquiry</a> }
+            }
+        </section>
+        <p class="enquiry-sidebar-note">Keep the conversation here so all the details stay together.</p>
+    </aside>
+</div>

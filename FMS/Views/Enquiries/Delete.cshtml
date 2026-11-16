@@ -1,0 +1,17 @@
+@model EnquiryDetailsViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Delete enquiry";
+}
+<a class="jobs-back-link" href="/Enquiries/Details/@Model.Enquiry.CustomerEnquiryId">&#8592; Back to conversation</a>
+<section class="enquiry-confirm-card">
+    <span class="enquiry-confirm-symbol" aria-hidden="true">!</span>
+    <p class="eyebrow">ONE LAST CHECK</p><h1>Delete this enquiry?</h1>
+    <p>This will permanently remove <strong>@Model.Enquiry.Reference</strong>. This action cannot be undone.</p>
+    <div class="enquiry-delete-preview"><span>@Model.Enquiry.Category.Label()</span><h2>@Model.Enquiry.Subject</h2><p>@Model.Enquiry.Description</p></div>
+    <form method="post" action="/Enquiries/Delete/@Model.Enquiry.CustomerEnquiryId" data-enquiry-form>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="RowVersion" value="@Convert.ToBase64String(Model.Enquiry.RowVersion)" />
+        <div class="jobs-form-actions"><button type="submit" class="jobs-danger-button" data-busy-text="Deleting...">Yes, delete enquiry</button><a class="jobs-text-link" href="/Enquiries/Details/@Model.Enquiry.CustomerEnquiryId">Keep enquiry</a></div>
+    </form>
+</section>

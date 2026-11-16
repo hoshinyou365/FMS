@@ -1,0 +1,10 @@
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = ViewData["EnquiryErrorTitle"] ?? "Something went wrong";
+}
+<section class="enquiry-confirm-card">
+    <span class="enquiry-confirm-symbol" aria-hidden="true">!</span>
+    <p class="eyebrow">LET'S TRY THAT AGAIN</p><h1>@ViewData["Title"]</h1>
+    <p>@ViewData["EnquiryError"]</p>
+    <div class="jobs-form-actions"><a class="jobs-button" href="/Enquiries">Back to enquiries <span aria-hidden="true">&#8594;</span></a><a class="jobs-text-link" href="/Account/Dashboard">Go to dashboard</a></div>
+</section>

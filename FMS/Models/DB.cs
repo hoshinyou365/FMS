@@ -23,9 +23,37 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<JobRequest> JobRequests { get; set; } = null!;
     public DbSet<JobProposal> JobProposals { get; set; } = null!;
     public DbSet<ProjectMilestone> ProjectMilestones { get; set; } = null!;
+    public DbSet<CustomerEnquiry> CustomerEnquiries { get; set; } = null!;
+    public DbSet<EnquiryReply> EnquiryReplies { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<CustomerEnquiry>(entity =>
+        {
+            entity.Property(enquiry => enquiry.Subject).HasMaxLength(200).IsRequired();
+            entity.Property(enquiry => enquiry.Description).HasMaxLength(5000).IsRequired();
+            entity.Property(enquiry => enquiry.RowVersion).IsRowVersion();
+            entity.HasIndex(enquiry => new { enquiry.CustomerId, enquiry.UpdatedAtUtc });
+            entity.HasIndex(enquiry => new { enquiry.Status, enquiry.UpdatedAtUtc });
+            entity.HasOne(enquiry => enquiry.Customer).WithMany()
+                .HasForeignKey(enquiry => enquiry.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_CustomerEnquiries_Status", "[Status] IN (1, 2, 3, 4)");
+                table.HasCheckConstraint("CK_CustomerEnquiries_Category", "[Category] IN (1, 2, 3, 4, 5)");
+                table.HasCheckConstraint("CK_CustomerEnquiries_Priority", "[Priority] IN (1, 2, 3)");
+            });
+        });
+
+        modelBuilder.Entity<EnquiryReply>(entity =>
+        {
+            entity.Property(reply => reply.Content).HasMaxLength(5000).IsRequired();
+            entity.HasOne(reply => reply.Enquiry).WithMany(enquiry => enquiry.Replies)
+                .HasForeignKey(reply => reply.CustomerEnquiryId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(reply => reply.Author).WithMany()
+                .HasForeignKey(reply => reply.AuthorId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<User>(entity =>
         {
             entity.Property(user => user.Id).HasColumnName("UserID");
