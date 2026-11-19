@@ -16,6 +16,7 @@
             @if (User.Identity?.IsAuthenticated == true) { <a href="/Reviews">@(User.IsInRole("Admin") ? "Moderate reviews" : "My reviews")</a><a href="/Account/Dashboard">Dashboard</a> }
             else { <a href="/Account/Login">Log in</a> }
         </nav>
+        @if (User.IsInRole("Customer") || User.IsInRole("Freelancer")) { @await Component.InvokeAsync("NotificationBell") }
         @if (User.Identity?.IsAuthenticated == true) { <form method="post" action="/Account/Logout">@Html.AntiForgeryToken()<button class="workspace-logout" type="submit">Log out</button></form> }
     </header>
     <main class="jobs-main review-main" id="review-main">

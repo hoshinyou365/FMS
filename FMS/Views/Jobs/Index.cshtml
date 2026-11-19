@@ -18,6 +18,7 @@
         <a class="wordmark" href="/">fms<span>.</span></a>
         <div class="workspace-user"><span class="role-marker">@(Model.IsCustomer ? "CUSTOMER" : "FREELANCER")</span><span>@User.Identity?.Name</span></div>
         <a class="jobs-nav-link" href="/Account/Dashboard">Dashboard</a>
+        @await Component.InvokeAsync("NotificationBell")
     </header>
     <main class="jobs-main">
         <p class="eyebrow">@(Model.IsCustomer ? "YOUR PROJECTS" : "FIND YOUR NEXT PROJECT")</p>

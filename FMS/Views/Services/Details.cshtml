@@ -30,6 +30,10 @@
         {
             <a class="jobs-nav-link" href="/Services">Explore services</a>
         }
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            @await Component.InvokeAsync("NotificationBell")
+        }
     </header>
     <main class="jobs-main service-detail-main">
         <a class="jobs-back-link" href="@(Model.IsOwner ? "/Services/MyServices" : "/Services")">← Back to services</a>

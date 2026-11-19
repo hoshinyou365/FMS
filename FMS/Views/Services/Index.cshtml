@@ -23,6 +23,7 @@
         @if (User.Identity?.IsAuthenticated == true)
         {
             <a class="jobs-nav-link" href="/Account/Dashboard">My workspace</a>
+            @await Component.InvokeAsync("NotificationBell")
         }
         else
         {

@@ -23,6 +23,7 @@
     <header class="workspace-header">
         <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
         <div class="workspace-user"><span class="role-marker">@(isFreelancer ? "FREELANCER" : "CUSTOMER")</span><span>@User.Identity?.Name</span></div>
+        @await Component.InvokeAsync("NotificationBell")
         <a class="profile-header-link" href="/Account/EditProfile">Edit profile</a>
         <form method="post" action="/Account/Logout">
             @Html.AntiForgeryToken()

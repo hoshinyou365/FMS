@@ -21,6 +21,8 @@ If the configured email already belongs to a Customer or Freelancer account, sta
 
 Sign in at `/Account/Login`. Admins are redirected to `/Admin`, where they can search and filter accounts and change Customer/Freelancer roles. Admin accounts are read-only in this dashboard. Role changes are checked against the database on each authenticated request, so the affected user's old session is rejected on their next request.
 
+The **Payment verification** page lists pending project payments. This app does not process card, bank, or e-wallet transactions; customers must complete payment through the agreed external channel and submit its transaction reference. Verify the reference against the actual received funds before marking a payment successful. Successful verification unlocks the related work approval and notifies the customer and freelancer.
+
 ## Deployment
 
 Set `FMS_ADMIN_EMAIL`, `FMS_ADMIN_NAME`, and `FMS_ADMIN_PASSWORD` as protected deployment environment variables. Do not commit credentials to `appsettings.json`, launch settings, or source control. Use a unique password with at least 12 characters.

@@ -290,6 +290,9 @@ namespace FMS.Models.Migrations
                     b.Property<int?>("HiredFreelancerId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PaymentPlan")
+                        .HasColumnType("int");
+
                     b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -309,6 +312,8 @@ namespace FMS.Models.Migrations
                     b.ToTable("JobRequests", t =>
                         {
                             t.HasCheckConstraint("CK_JobRequests_Budget", "[Budget] IS NULL OR [Budget] >= 0");
+
+                            t.HasCheckConstraint("CK_JobRequests_PaymentPlan", "[PaymentPlan] IS NULL OR [PaymentPlan] IN (1, 2)");
                         });
                 });
 
@@ -356,11 +361,16 @@ namespace FMS.Models.Migrations
 
                     b.Property<string>("Content")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("EventKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<bool>("IsRead")
                         .HasColumnType("bit");
@@ -368,12 +378,30 @@ namespace FMS.Models.Migrations
                     b.Property<int>("NotificationType")
                         .HasColumnType("int");
 
+                    b.Property<int?>("RelatedOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RelatedProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
                     b.HasKey("NotificationId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("EventKey")
+                        .IsUnique();
+
+                    b.HasIndex("RelatedOrderId");
+
+                    b.HasIndex("RelatedProjectId");
+
+                    b.HasIndex("UserId", "IsRead", "CreatedDate");
 
                     b.ToTable("Notifications");
                 });
@@ -480,6 +508,7 @@ namespace FMS.Models.Migrations
                         .HasDefaultValue(1);
 
                     b.Property<string>("TransactionReference")
+                        .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -556,6 +585,10 @@ namespace FMS.Models.Migrations
                     b.Property<int>("JobRequestId")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("PaymentAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("ProgressUpdate")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -579,7 +612,84 @@ namespace FMS.Models.Migrations
 
                     b.ToTable("ProjectMilestones", t =>
                         {
-                            t.HasCheckConstraint("CK_ProjectMilestones_Status", "[Status] IN (1, 2, 3, 4)");
+                            t.HasCheckConstraint("CK_ProjectMilestones_PaymentAmount", "[PaymentAmount] IS NULL OR [PaymentAmount] > 0");
+
+                            t.HasCheckConstraint("CK_ProjectMilestones_Status", "[Status] IN (1, 2, 3, 4, 5, 6)");
+                        });
+                });
+
+            modelBuilder.Entity("FMS.Models.ProjectPayment", b =>
+                {
+                    b.Property<int>("ProjectPaymentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProjectPaymentId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("AttemptNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FreelancerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("JobRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("PaymentDateUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PaymentMethod")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PaymentStatus")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<int?>("ProjectMilestoneId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TransactionReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("VerifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("VerifiedByAdminId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProjectPaymentId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("FreelancerId");
+
+                    b.HasIndex("JobRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProjectPayments_JobRequestId_FullProject")
+                        .HasFilter("[ProjectMilestoneId] IS NULL");
+
+                    b.HasIndex("ProjectMilestoneId")
+                        .IsUnique()
+                        .HasFilter("[ProjectMilestoneId] IS NOT NULL");
+
+                    b.HasIndex("VerifiedByAdminId");
+
+                    b.ToTable("ProjectPayments", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProjectPayments_Amount", "[Amount] > 0");
+
+                            t.HasCheckConstraint("CK_ProjectPayments_AttemptNumber", "[AttemptNumber] > 0");
+
+                            t.HasCheckConstraint("CK_ProjectPayments_SuccessVerified", "[PaymentStatus] <> 2 OR ([VerifiedAtUtc] IS NOT NULL AND [VerifiedByAdminId] IS NOT NULL)");
                         });
                 });
 
@@ -987,11 +1097,25 @@ namespace FMS.Models.Migrations
 
             modelBuilder.Entity("FMS.Models.Notification", b =>
                 {
+                    b.HasOne("FMS.Models.Order", "RelatedOrder")
+                        .WithMany()
+                        .HasForeignKey("RelatedOrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("FMS.Models.JobRequest", "RelatedProject")
+                        .WithMany()
+                        .HasForeignKey("RelatedProjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("FMS.Models.User", "User")
                         .WithMany("Notifications")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("RelatedOrder");
+
+                    b.Navigation("RelatedProject");
 
                     b.Navigation("User");
                 });
@@ -1055,6 +1179,38 @@ namespace FMS.Models.Migrations
                         .HasForeignKey("JobRequestId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("JobRequest");
+                });
+
+            modelBuilder.Entity("FMS.Models.ProjectPayment", b =>
+                {
+                    b.HasOne("FMS.Models.CustomerProfile", "CustomerProfile")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.FreelancerProfile", "FreelancerProfile")
+                        .WithMany()
+                        .HasForeignKey("FreelancerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.JobRequest", "JobRequest")
+                        .WithMany("ProjectPayments")
+                        .HasForeignKey("JobRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("VerifiedByAdminId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CustomerProfile");
+
+                    b.Navigation("FreelancerProfile");
 
                     b.Navigation("JobRequest");
                 });
@@ -1177,6 +1333,8 @@ namespace FMS.Models.Migrations
             modelBuilder.Entity("FMS.Models.JobRequest", b =>
                 {
                     b.Navigation("Milestones");
+
+                    b.Navigation("ProjectPayments");
 
                     b.Navigation("Proposals");
                 });

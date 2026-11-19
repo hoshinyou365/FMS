@@ -25,6 +25,10 @@
             <a href="/Enquiries" aria-current="page">Enquiries</a>
         </nav>
         <div class="workspace-user"><span class="role-marker">@(isAdmin ? "ADMIN" : "CUSTOMER")</span><span>@User.Identity?.Name</span></div>
+        @if (!isAdmin)
+        {
+            @await Component.InvokeAsync("NotificationBell")
+        }
         <form method="post" action="/Account/Logout">
             @Html.AntiForgeryToken()
             <button type="submit" class="workspace-logout">Log out</button>

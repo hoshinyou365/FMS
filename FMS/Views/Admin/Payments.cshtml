@@ -1,0 +1,80 @@
+@model FMS.Models.AdminProjectPaymentsViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Payment verification — FMS</title>
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/accounts.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body class="admin-page">
+    <header class="workspace-header">
+        <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
+        <span class="admin-header-label">PAYMENT VERIFICATION</span>
+        <div class="admin-header-actions">
+            <a href="/Admin">Accounts</a>
+            <span>@User.Identity?.Name</span>
+            <form method="post" action="/Account/Logout">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="workspace-logout">Log out</button>
+            </form>
+        </div>
+    </header>
+    <main class="admin-main">
+        <div class="admin-title-row">
+            <div>
+                <p class="eyebrow">MARKETPLACE PAYMENTS</p>
+                <h1>Verify project payments</h1>
+                <p class="admin-subtitle">Check the off-platform transaction reference before confirming funds were received.</p>
+            </div>
+            <span class="admin-session"><span></span> ADMIN SESSION</span>
+        </div>
+
+        @if (TempData["AdminMessage"] is string message)
+        {
+            <p class="admin-notice" role="status">@message</p>
+        }
+
+        @if (Model.PendingPayments.Count == 0)
+        {
+            <section class="jobs-empty"><p>There are no pending project payments to verify.</p></section>
+        }
+        else
+        {
+            <section class="admin-project-payments" aria-label="Pending payments">
+                @foreach (var payment in Model.PendingPayments)
+                {
+                    <article class="admin-project-payment">
+                        <div>
+                            <span class="admin-payment-status">PENDING VERIFICATION</span>
+                            <h2>@payment.JobRequest.Title</h2>
+                            <p><strong>Customer:</strong> @payment.CustomerProfile.User.FullName</p>
+                            <p><strong>Freelancer:</strong> @payment.FreelancerProfile.User.FullName</p>
+                            <p><strong>Amount:</strong> @payment.Amount.ToString("C") · <strong>Method:</strong> @payment.PaymentMethod</p>
+                            <p><strong>Reference:</strong> @payment.TransactionReference</p>
+                            <p><strong>Submitted:</strong> @payment.PaymentDateUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</p>
+                        </div>
+                        <div class="admin-payment-actions">
+                            <form method="post" action="/Admin/VerifyProjectPayment" onsubmit="return confirm('Confirm that this payment has been received?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@payment.ProjectPaymentId" />
+                                <button type="submit">Verify payment</button>
+                            </form>
+                            <form method="post" action="/Admin/RejectProjectPayment" onsubmit="return confirm('Mark this payment as not verified?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@payment.ProjectPaymentId" />
+                                <button class="admin-payment-reject" type="submit">Reject payment</button>
+                            </form>
+                        </div>
+                    </article>
+                }
+            </section>
+        }
+    </main>
+</body>
+</html>

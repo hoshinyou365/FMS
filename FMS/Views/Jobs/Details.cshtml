@@ -12,15 +12,21 @@
     <link rel="stylesheet" href="/css/site.css" />
     <link rel="stylesheet" href="/css/accounts.css" />
     <link rel="stylesheet" href="/css/jobs.css" />
+    <link rel="stylesheet" href="/css/payments.css" />
 </head>
 <body class="workspace-page">
     <header class="workspace-header">
         <a class="wordmark" href="/">fms<span>.</span></a>
         <div class="workspace-user"><span class="role-marker">@(Model.IsOwner ? "CUSTOMER" : "FREELANCER")</span><span>@User.Identity?.Name</span></div>
         <a class="jobs-nav-link" href="/Jobs">@(Model.IsOwner ? "My job requests" : "Open jobs")</a>
+        @await Component.InvokeAsync("NotificationBell")
     </header>
     <main class="jobs-main">
         <a class="jobs-back-link" href="/Jobs">← Back to jobs</a>
+        @if (TempData["PaymentNotice"] is string paymentNotice)
+        {
+            <div class="jobs-notice" role="status">@paymentNotice</div>
+        }
         @if (!ViewData.ModelState.IsValid)
         {
             @Html.ValidationSummary(false, "", new { @class = "form-validation" })
@@ -59,6 +65,15 @@
                     @if (job.HiredFreelancerId is not null)
                     {
                         <p class="job-client">Hired freelancer: @(Model.Proposals.FirstOrDefault(proposal => proposal.FreelancerId == job.HiredFreelancerId)?.FreelancerProfile.User.FullName ?? "Assigned freelancer")</p>
+                        @if (job.Status != FMS.Models.JobRequestStatus.Cancelled && Model.ProjectPayments.Count == 0)
+                        {
+                            <form method="post" action="/Jobs/UpdateStatus" onsubmit="return confirm('Cancel this project?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@job.JobRequestId" />
+                                <input type="hidden" name="status" value="Cancelled" />
+                                <button class="jobs-danger-button" type="submit">Cancel project</button>
+                            </form>
+                        }
                     }
                     @if (job.Status == FMS.Models.JobRequestStatus.Cancelled)
                     {
@@ -158,6 +173,10 @@
                     <h2 id="milestones-title">Project milestones</h2>
                     <span>@Model.Milestones.Count</span>
                 </div>
+                @if (Model.IsOwner && Model.AcceptedBidAmount.HasValue)
+                {
+                    <p class="jobs-lead">Accepted project total: <strong>@Model.AcceptedBidAmount.Value.ToString("C")</strong>. You can pay once for the project or assign milestone amounts that add up to this total.</p>
+                }
                 @if (Model.Milestones.Count == 0)
                 {
                     <div class="jobs-empty"><p>No milestones yet. Add the deliverables and due dates for this project.</p></div>
@@ -167,12 +186,42 @@
                     <div class="jobs-list">
                         @foreach (var milestone in Model.Milestones)
                         {
+                            var milestonePayment = Model.ProjectPayments.FirstOrDefault(payment =>
+                                Model.PaymentPlan == FMS.Models.ProjectPaymentPlan.FullProject
+                                    ? payment.ProjectMilestoneId is null
+                                    : payment.ProjectMilestoneId == milestone.ProjectMilestoneId);
+                            var isPaymentVerified = Model.PaymentPlan switch
+                            {
+                                FMS.Models.ProjectPaymentPlan.FullProject => Model.ProjectPayments.Any(payment =>
+                                    payment.ProjectMilestoneId is null
+                                    && payment.PaymentStatus == FMS.Models.PaymentStatus.Successful),
+                                FMS.Models.ProjectPaymentPlan.PerMilestone => milestonePayment?.PaymentStatus == FMS.Models.PaymentStatus.Successful,
+                                _ => false
+                            };
                             <article class="job-card milestone-card">
                                 <div class="job-card-top">
                                     <span class="job-status status-@milestone.Status.ToString().ToLowerInvariant()">@milestone.Status</span>
                                     <span class="job-date">@(milestone.DueDateUtc.HasValue ? $"Due {milestone.DueDateUtc.Value.ToString("MMM d, yyyy")}" : "No due date")</span>
                                 </div>
                                 <h3>@milestone.Title</h3>
+                                @if (Model.IsOwner)
+                                {
+                                    <p class="milestone-amount">Milestone amount: @(milestone.PaymentAmount.HasValue ? milestone.PaymentAmount.Value.ToString("C") : "Not set")</p>
+                                    @if (Model.CanEditMilestoneAmounts && milestone.Status != FMS.Models.MilestoneStatus.Cancelled)
+                                    {
+                                        <form class="milestone-amount-form" method="post" action="/Jobs/UpdateMilestoneAmount">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="ProjectMilestoneId" value="@milestone.ProjectMilestoneId" />
+                                            <label for="amount-@milestone.ProjectMilestoneId">Set or edit amount</label>
+                                            <input id="amount-@milestone.ProjectMilestoneId" name="PaymentAmount" type="number" min="0.01" step="0.01" value="@milestone.PaymentAmount" />
+                                            <button class="jobs-inline-button" type="submit">Save amount</button>
+                                        </form>
+                                    }
+                                }
+                                @if (milestonePayment is not null)
+                                {
+                                    <p class="milestone-payment-status">Payment: @milestonePayment.PaymentStatus — @milestonePayment.Amount.ToString("C")</p>
+                                }
                                 @if (!string.IsNullOrWhiteSpace(milestone.Description))
                                 {
                                     <p class="job-detail-description">@milestone.Description</p>
@@ -185,7 +234,7 @@
                                         <span class="job-date">Updated @milestone.UpdatedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
                                     </div>
                                 }
-                                @if (Model.IsHiredFreelancer && milestone.Status != FMS.Models.MilestoneStatus.Cancelled)
+                                @if (Model.IsHiredFreelancer && milestone.Status is not (FMS.Models.MilestoneStatus.Cancelled or FMS.Models.MilestoneStatus.Approved))
                                 {
                                     <form class="jobs-form milestone-update-form" method="post" action="/Jobs/UpdateMilestoneProgress">
                                         @Html.AntiForgeryToken()
@@ -200,7 +249,32 @@
                                         <button class="jobs-button jobs-button-small" type="submit">Save progress</button>
                                     </form>
                                 }
-                                @if (Model.IsOwner && milestone.Status is not (FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Cancelled))
+                                @if (Model.IsOwner && milestone.Status == FMS.Models.MilestoneStatus.Completed)
+                                {
+                                    <a class="jobs-text-link" href="/Payments/Project/@job.JobRequestId">Review project payment options <span aria-hidden="true">→</span></a>
+                                    <div class="milestone-review-actions">
+                                        @if (isPaymentVerified)
+                                        {
+                                            <form method="post" action="/Jobs/ApproveMilestone">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@milestone.ProjectMilestoneId" />
+                                                <button class="jobs-button jobs-button-small" type="submit">Approve completed work</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <p class="milestone-payment-required">Submit payment and wait for admin verification before approving this work.</p>
+                                        }
+                                        <form class="milestone-revision-form" method="post" action="/Jobs/RequestMilestoneRevision">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="ProjectMilestoneId" value="@milestone.ProjectMilestoneId" />
+                                            <label for="revision-@milestone.ProjectMilestoneId">Request a revision</label>
+                                            <textarea id="revision-@milestone.ProjectMilestoneId" name="Description" maxlength="2000" rows="2" required></textarea>
+                                            <button class="jobs-inline-button" type="submit">Send revision request</button>
+                                        </form>
+                                    </div>
+                                }
+                                @if (Model.IsOwner && milestone.Status is not (FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Cancelled or FMS.Models.MilestoneStatus.Approved))
                                 {
                                     <form class="milestone-management" method="post" action="/Jobs/CancelMilestone">
                                         @Html.AntiForgeryToken()
@@ -223,6 +297,8 @@
 
                 @if (Model.IsOwner)
                 {
+                    @if (Model.PaymentPlan is null)
+                    {
                     <form class="jobs-form milestone-create-form" method="post" action="/Jobs/CreateMilestone">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="JobRequestId" value="@job.JobRequestId" />
@@ -233,8 +309,15 @@
                         <textarea id="milestone-description" name="Description" maxlength="2000" rows="3">@Model.MilestoneForm.Description</textarea>
                         <label for="milestone-due-date">Due date (optional)</label>
                         <input id="milestone-due-date" name="DueDateUtc" type="date" value="@(Model.MilestoneForm.DueDateUtc?.ToString("yyyy-MM-dd"))" />
+                        <label for="milestone-amount-new">Payment amount (optional)</label>
+                        <input id="milestone-amount-new" name="PaymentAmount" type="number" min="0.01" step="0.01" value="@Model.MilestoneForm.PaymentAmount" />
                         <button class="jobs-button" type="submit">Create milestone</button>
                     </form>
+                    }
+                    else
+                    {
+                        <p class="jobs-lead">The project payment plan has been selected; no new milestones can be added.</p>
+                    }
                 }
             </section>
         }

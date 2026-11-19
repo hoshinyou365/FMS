@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using FMS.Models;
+using FMS.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FMS.Controllers;
 
 [Authorize(Roles = nameof(UserRole.Admin))]
-public sealed class AdminController(DB db) : Controller
+public sealed class AdminController(DB db, NotificationService notifications) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(string? search, string? roleFilter)
@@ -69,5 +71,87 @@ public sealed class AdminController(DB db) : Controller
 
         TempData["AdminMessage"] = $"{account.FullName}'s role was updated to {role}.";
         return RedirectToAction(nameof(Index), new { search, roleFilter });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Payments()
+    {
+        return View(new AdminProjectPaymentsViewModel
+        {
+            PendingPayments = await db.ProjectPayments
+                .AsNoTracking()
+                .Where(payment => payment.PaymentStatus == PaymentStatus.Pending)
+                .Include(payment => payment.JobRequest)
+                .Include(payment => payment.CustomerProfile)
+                    .ThenInclude(profile => profile.User)
+                .Include(payment => payment.FreelancerProfile)
+                    .ThenInclude(profile => profile.User)
+                .OrderBy(payment => payment.PaymentDateUtc)
+                .ToListAsync()
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> VerifyProjectPayment(int id)
+    {
+        var payment = await db.ProjectPayments
+            .SingleOrDefaultAsync(item => item.ProjectPaymentId == id);
+        if (payment is null)
+        {
+            return NotFound();
+        }
+
+        if (payment.PaymentStatus != PaymentStatus.Pending
+            || string.IsNullOrWhiteSpace(payment.TransactionReference))
+        {
+            return BadRequest("Only pending payments with a transaction reference can be verified.");
+        }
+
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var adminId))
+        {
+            return Forbid();
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        payment.PaymentStatus = PaymentStatus.Successful;
+        payment.VerifiedAtUtc = DateTime.UtcNow;
+        payment.VerifiedByAdminId = adminId;
+        await db.SaveChangesAsync();
+        await notifications.NotifyProjectPaymentStatusAsync(payment.ProjectPaymentId);
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        TempData["AdminMessage"] = "Project payment verified; both project participants were notified.";
+        return RedirectToAction(nameof(Payments));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RejectProjectPayment(int id)
+    {
+        var payment = await db.ProjectPayments
+            .SingleOrDefaultAsync(item => item.ProjectPaymentId == id);
+        if (payment is null)
+        {
+            return NotFound();
+        }
+
+        if (payment.PaymentStatus != PaymentStatus.Pending)
+        {
+            return BadRequest("Only pending payments can be rejected.");
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        payment.PaymentStatus = PaymentStatus.Failed;
+        payment.VerifiedAtUtc = null;
+        payment.VerifiedByAdminId = null;
+        await db.SaveChangesAsync();
+        await notifications.NotifyProjectPaymentStatusAsync(payment.ProjectPaymentId);
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        TempData["AdminMessage"] = "Project payment marked as unverified; the customer was notified.";
+        return RedirectToAction(nameof(Payments));
     }
 }

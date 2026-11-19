@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;//connect database, migration, and query data
 using System.Security.Claims;
+using FMS.Services;
 
 var builder = WebApplication.CreateBuilder(args);//used to configure the application, add services, and build the app
 builder.Services.AddControllersWithViews();
@@ -44,6 +45,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddHostedService<NotificationReminderService>();
 builder.Services.AddSqlServer<DB>($@"
     Data Source=(LocalDB)\MSSQLLocalDB;
     AttachDbFilename={builder.Environment.ContentRootPath}\FMS_DB.mdf;

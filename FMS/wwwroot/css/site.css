@@ -160,6 +160,38 @@ h1, h2 { font-family: var(--display); }
 .site-footer > span { color: #a9bbb0; font-size: 9px; }
 .site-footer > span:last-child { margin-left: auto; }
 .visually-hidden { width: 1px; height: 1px; position: absolute; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.notification-bell { position: relative; z-index: 5; font-size: 12px; }
+.notification-bell > summary { min-height: 36px; display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none; white-space: nowrap; }
+.notification-bell > summary::-webkit-details-marker { display: none; }
+.notification-count { min-width: 19px; height: 19px; display: inline-grid; place-items: center; padding: 0 5px; border-radius: 12px; background: var(--coral); color: white; font-size: 10px; font-weight: 700; }
+.notification-popover { width: min(360px, calc(100vw - 32px)); position: absolute; top: calc(100% + 10px); right: 0; padding: 15px; border: 1px solid var(--line); background: white; box-shadow: 0 12px 32px rgba(29, 41, 37, .16); }
+.notification-popover-heading { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.notification-popover-heading a, .notification-mark-all, .notification-mark-one { color: var(--green); font-size: 11px; font-weight: 600; }
+.notification-popover ul, .notification-list { margin: 0; padding: 0; list-style: none; }
+.notification-popover li { border-bottom: 1px solid #edf0ea; }
+.notification-popover li a { padding: 11px 5px; display: flex; flex-direction: column; gap: 5px; }
+.notification-popover li.notification-unread, .notification-item.notification-unread { background: #f2f6ed; }
+.notification-popover li a > span, .notification-item > a > span:not(.notification-item-type) { color: var(--muted); line-height: 1.45; }
+.notification-popover time, .notification-item time { color: #858e87; font-size: 10px; }
+.notification-popover form { margin: 11px 0 0; text-align: right; }
+.notification-mark-all, .notification-mark-one { padding: 3px 0; border: 0; background: transparent; cursor: pointer; }
+.notification-empty { margin: 14px 0 5px; color: var(--muted); }
+.notification-page { max-width: 820px; margin: 0 auto; }
+.notification-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+.notification-page-heading h1 { margin-bottom: 8px; }
+.notification-page-heading p:last-child { color: var(--muted); }
+.notification-filters { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 18px; }
+.notification-filters a { padding: 7px 11px; border: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.notification-filters a.selected { border-color: var(--green); background: var(--green); color: white; }
+.notification-item { position: relative; padding: 15px; border: 1px solid var(--line); border-bottom: 0; background: white; }
+.notification-item:last-child { border-bottom: 1px solid var(--line); }
+.notification-item > a { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-right: 90px; }
+.notification-item-type { color: var(--green); font-size: 9px; font-weight: 700; text-transform: uppercase; }
+.notification-mark-one { position: absolute; top: 17px; right: 15px; }
+.notification-item form { margin: 0; }
+.milestone-review-actions { display: grid; gap: 12px; margin-top: 16px; }
+.milestone-revision-form { display: grid; gap: 8px; }
+.milestone-revision-form textarea { width: 100%; padding: 10px; border: 1px solid var(--line); font: inherit; }
 @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (min-width: 1500px) {

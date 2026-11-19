@@ -31,6 +31,10 @@
                     <a class="sell-link" href="/Admin">Admin</a>
                 }
                 <a class="sell-link" href="/Account/Dashboard">My workspace</a>
+                @if (User.IsInRole(nameof(FMS.Models.UserRole.Customer)) || User.IsInRole(nameof(FMS.Models.UserRole.Freelancer)))
+                {
+                    @await Component.InvokeAsync("NotificationBell")
+                }
                 <form class="header-logout" method="post" action="/Account/Logout">
                     @Html.AntiForgeryToken()
                     <button class="login-link" type="submit">Log out</button>

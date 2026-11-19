@@ -24,6 +24,7 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<JobRequest> JobRequests { get; set; } = null!;
     public DbSet<JobProposal> JobProposals { get; set; } = null!;
     public DbSet<ProjectMilestone> ProjectMilestones { get; set; } = null!;
+    public DbSet<ProjectPayment> ProjectPayments { get; set; } = null!;
     public DbSet<CustomerEnquiry> CustomerEnquiries { get; set; } = null!;
     public DbSet<EnquiryReply> EnquiryReplies { get; set; } = null!;
 
@@ -160,7 +161,7 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(payment => payment.Amount).HasPrecision(18, 2);
             entity.Property(payment => payment.PaymentMethod).HasConversion<int>();
             entity.Property(payment => payment.PaymentStatus).HasConversion<int>().HasDefaultValue(PaymentStatus.Pending);
-            entity.Property(payment => payment.TransactionReference).HasMaxLength(200);
+            entity.Property(payment => payment.TransactionReference).HasMaxLength(200).IsRequired();
             entity.HasIndex(payment => payment.TransactionReference)
                 .IsUnique()
                 .HasFilter("[TransactionReference] IS NOT NULL");
@@ -233,11 +234,23 @@ public class DB(DbContextOptions options) : DbContext(options)
         modelBuilder.Entity<Notification>(entity =>
         {
             entity.Property(notification => notification.NotificationType).HasConversion<int>();
-            entity.Property(notification => notification.Content).HasMaxLength(2000).IsRequired();
+            entity.Property(notification => notification.Title).HasMaxLength(200).IsRequired();
+            entity.Property(notification => notification.Content).HasMaxLength(4000).IsRequired();
+            entity.Property(notification => notification.EventKey).HasMaxLength(200).IsRequired();
+            entity.HasIndex(notification => notification.EventKey).IsUnique();
+            entity.HasIndex(notification => new { notification.UserId, notification.IsRead, notification.CreatedDate });
             entity.HasOne(notification => notification.User)
                 .WithMany(user => user.Notifications)
                 .HasForeignKey(notification => notification.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(notification => notification.RelatedProject)
+                .WithMany()
+                .HasForeignKey(notification => notification.RelatedProjectId)
+                .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(notification => notification.RelatedOrder)
+                .WithMany()
+                .HasForeignKey(notification => notification.RelatedOrderId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<Skill>(entity =>
@@ -295,6 +308,8 @@ public class DB(DbContextOptions options) : DbContext(options)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.ToTable(table => table.HasCheckConstraint(
                 "CK_JobRequests_Budget", "[Budget] IS NULL OR [Budget] >= 0"));
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_JobRequests_PaymentPlan", "[PaymentPlan] IS NULL OR [PaymentPlan] IN (1, 2)"));
         });
 
         modelBuilder.Entity<JobProposal>(entity =>
@@ -321,6 +336,7 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(milestone => milestone.Title).HasMaxLength(200).IsRequired();
             entity.Property(milestone => milestone.Description).HasMaxLength(2000);
             entity.Property(milestone => milestone.ProgressUpdate).HasMaxLength(2000);
+            entity.Property(milestone => milestone.PaymentAmount).HasPrecision(18, 2);
             entity.Property(milestone => milestone.Status).HasConversion<int>()
                 .HasDefaultValue(MilestoneStatus.Pending);
             entity.HasOne(milestone => milestone.JobRequest)
@@ -328,7 +344,49 @@ public class DB(DbContextOptions options) : DbContext(options)
                 .HasForeignKey(milestone => milestone.JobRequestId)
                 .OnDelete(DeleteBehavior.Cascade);
             entity.ToTable(table => table.HasCheckConstraint(
-                "CK_ProjectMilestones_Status", "[Status] IN (1, 2, 3, 4)"));
+                "CK_ProjectMilestones_Status", "[Status] IN (1, 2, 3, 4, 5, 6)"));
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_ProjectMilestones_PaymentAmount", "[PaymentAmount] IS NULL OR [PaymentAmount] > 0"));
+        });
+
+        modelBuilder.Entity<ProjectPayment>(entity =>
+        {
+            entity.Property(payment => payment.Amount).HasPrecision(18, 2);
+            entity.Property(payment => payment.PaymentMethod).HasConversion<int>();
+            entity.Property(payment => payment.PaymentStatus).HasConversion<int>()
+                .HasDefaultValue(PaymentStatus.Pending);
+            entity.Property(payment => payment.TransactionReference).HasMaxLength(200);
+            entity.HasIndex(payment => payment.ProjectMilestoneId)
+                .IsUnique()
+                .HasFilter("[ProjectMilestoneId] IS NOT NULL");
+            entity.HasIndex(payment => payment.JobRequestId)
+                .IsUnique()
+                .HasDatabaseName("IX_ProjectPayments_JobRequestId_FullProject")
+                .HasFilter("[ProjectMilestoneId] IS NULL");
+            entity.HasOne(payment => payment.JobRequest)
+                .WithMany(job => job.ProjectPayments)
+                .HasForeignKey(payment => payment.JobRequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(payment => payment.CustomerProfile)
+                .WithMany()
+                .HasForeignKey(payment => payment.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(payment => payment.FreelancerProfile)
+                .WithMany()
+                .HasForeignKey(payment => payment.FreelancerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(payment => payment.VerifiedByAdminId)
+                .OnDelete(DeleteBehavior.SetNull);
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_ProjectPayments_Amount", "[Amount] > 0");
+                table.HasCheckConstraint("CK_ProjectPayments_AttemptNumber", "[AttemptNumber] > 0");
+                table.HasCheckConstraint(
+                    "CK_ProjectPayments_SuccessVerified",
+                    "[PaymentStatus] <> 2 OR ([VerifiedAtUtc] IS NOT NULL AND [VerifiedByAdminId] IS NOT NULL)");
+            });
         });
     }
 }
@@ -473,7 +531,7 @@ public class Payment
     public decimal Amount { get; set; }
     public PaymentMethod PaymentMethod { get; set; }
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending;
-    public string? TransactionReference { get; set; }
+    public required string TransactionReference { get; set; }
 
     public Order Order { get; set; } = null!;
 }
@@ -545,18 +603,28 @@ public class Notification
     public int NotificationId { get; set; }
     public int UserId { get; set; }
     public NotificationType NotificationType { get; set; }
+    public required string Title { get; set; }
     public required string Content { get; set; }
+    public int? RelatedProjectId { get; set; }
+    public int? RelatedOrderId { get; set; }
+    public required string EventKey { get; set; }
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
     public bool IsRead { get; set; }
 
     public User User { get; set; } = null!;
+    public JobRequest? RelatedProject { get; set; }
+    public Order? RelatedOrder { get; set; }
 }
 
 public enum NotificationType
 {
     Order = 1,
     Payment = 2,
-    Message = 3
+    Message = 3,
+    ProjectRequest = 4,
+    ProjectProgress = 5,
+    Deadline = 6,
+    ProjectStatus = 7
 }
 
 public class FreelancerSkill
@@ -613,10 +681,12 @@ public class JobRequest
     public JobRequestStatus Status { get; set; } = JobRequestStatus.Open;
     public int? HiredFreelancerId { get; set; }
     public DateTime? HiredAtUtc { get; set; }
+    public ProjectPaymentPlan? PaymentPlan { get; set; }
 
     public CustomerProfile CustomerProfile { get; set; } = null!;
     public ICollection<JobProposal> Proposals { get; set; } = new List<JobProposal>();
     public ICollection<ProjectMilestone> Milestones { get; set; } = new List<ProjectMilestone>();
+    public ICollection<ProjectPayment> ProjectPayments { get; set; } = new List<ProjectPayment>();
 }
 
 public class JobProposal
@@ -638,7 +708,15 @@ public enum MilestoneStatus
     Pending = 1,
     InProgress = 2,
     Completed = 3,
-    Cancelled = 4
+    Cancelled = 4,
+    Approved = 5,
+    RevisionRequested = 6
+}
+
+public enum ProjectPaymentPlan
+{
+    FullProject = 1,
+    PerMilestone = 2
 }
 
 public class ProjectMilestone
@@ -650,10 +728,32 @@ public class ProjectMilestone
     public DateTime? DueDateUtc { get; set; }
     public MilestoneStatus Status { get; set; } = MilestoneStatus.Pending;
     public string? ProgressUpdate { get; set; }
+    public decimal? PaymentAmount { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 
     public JobRequest JobRequest { get; set; } = null!;
+}
+
+public class ProjectPayment
+{
+    public int ProjectPaymentId { get; set; }
+    public int JobRequestId { get; set; }
+    public int? ProjectMilestoneId { get; set; }
+    public int CustomerId { get; set; }
+    public int FreelancerId { get; set; }
+    public decimal Amount { get; set; }
+    public PaymentMethod PaymentMethod { get; set; }
+    public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending;
+    public int AttemptNumber { get; set; } = 1;
+    public string? TransactionReference { get; set; }
+    public DateTime PaymentDateUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? VerifiedAtUtc { get; set; }
+    public int? VerifiedByAdminId { get; set; }
+
+    public JobRequest JobRequest { get; set; } = null!;
+    public CustomerProfile CustomerProfile { get; set; } = null!;
+    public FreelancerProfile FreelancerProfile { get; set; } = null!;
 }
 
 public class JobRequestFormModel
@@ -697,6 +797,17 @@ public class ProjectMilestoneFormModel
 
     [DataType(DataType.Date)]
     public DateTime? DueDateUtc { get; set; }
+
+    [Range(typeof(decimal), "0.01", "9999999999999999")]
+    public decimal? PaymentAmount { get; set; }
+}
+
+public class MilestonePaymentAmountFormModel
+{
+    public int ProjectMilestoneId { get; set; }
+
+    [Range(typeof(decimal), "0.01", "9999999999999999")]
+    public decimal? PaymentAmount { get; set; }
 }
 
 public class MilestoneProgressFormModel
@@ -708,6 +819,14 @@ public class MilestoneProgressFormModel
 
     [EnumDataType(typeof(MilestoneStatus))]
     public MilestoneStatus Status { get; set; }
+}
+
+public class MilestoneRevisionFormModel
+{
+    public int ProjectMilestoneId { get; set; }
+
+    [Required, StringLength(2000)]
+    public string Description { get; set; } = "";
 }
 
 public class JobBoardViewModel
@@ -726,4 +845,8 @@ public class JobRequestDetailsViewModel
     public bool IsHiredFreelancer { get; set; }
     public IReadOnlyList<ProjectMilestone> Milestones { get; set; } = [];
     public ProjectMilestoneFormModel MilestoneForm { get; set; } = new();
+    public decimal? AcceptedBidAmount { get; set; }
+    public ProjectPaymentPlan? PaymentPlan { get; set; }
+    public bool CanEditMilestoneAmounts { get; set; }
+    public IReadOnlyList<ProjectPayment> ProjectPayments { get; set; } = [];
 }

@@ -1,0 +1,58 @@
+@model FMS.Models.NotificationListViewModel
+@{
+    Layout = "~/Views/Shared/_ReviewLayout.cshtml";
+    ViewData["Title"] = "Notifications";
+}
+<section class="notification-page">
+    <div class="notification-page-heading">
+        <div>
+            <p class="eyebrow">YOUR ACTIVITY</p>
+            <h1>Notifications</h1>
+            <p>You have @Model.UnreadCount unread notification(s).</p>
+        </div>
+        @if (Model.UnreadCount > 0)
+        {
+            <form method="post" action="/Notifications/MarkAllRead">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                <button class="jobs-button jobs-button-secondary" type="submit">Mark all as read</button>
+            </form>
+        }
+    </div>
+    <nav class="notification-filters" aria-label="Notification categories">
+        <a class="@(Model.SelectedType is null ? "selected" : "")" href="/Notifications">All</a>
+        @foreach (var type in Enum.GetValues<FMS.Models.NotificationType>())
+        {
+            <a class="@(Model.SelectedType == type ? "selected" : "")" href="/Notifications?type=@type">@type</a>
+        }
+    </nav>
+    @if (Model.Notifications.Count == 0)
+    {
+        <div class="jobs-empty"><p>No notifications in this category.</p></div>
+    }
+    else
+    {
+        <ul class="notification-list">
+            @foreach (var notification in Model.Notifications)
+            {
+                <li class="notification-item @(notification.IsRead ? "" : "notification-unread")">
+                    <a href="/Notifications/Open/@notification.NotificationId">
+                        <span class="notification-item-type">@notification.NotificationType</span>
+                        <strong>@notification.Title</strong>
+                        <span>@notification.Content</span>
+                        <time datetime="@notification.CreatedDate.ToString("O")">@notification.CreatedDate.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</time>
+                    </a>
+                    @if (!notification.IsRead)
+                    {
+                        <form method="post" action="/Notifications/MarkRead">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@notification.NotificationId" />
+                            <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                            <button type="submit" class="notification-mark-one">Mark read</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>

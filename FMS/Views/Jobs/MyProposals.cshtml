@@ -17,6 +17,7 @@
         <a class="wordmark" href="/">fms<span>.</span></a>
         <div class="workspace-user"><span class="role-marker">FREELANCER</span><span>@User.Identity?.Name</span></div>
         <a class="jobs-nav-link" href="/Jobs">Open jobs</a>
+        @await Component.InvokeAsync("NotificationBell")
     </header>
     <main class="jobs-main">
         <p class="eyebrow">YOUR BIDS</p>

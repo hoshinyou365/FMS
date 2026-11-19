@@ -44,3 +44,16 @@
 .role-locked { color: #8a928b; font-size: 9px; }
 .no-accounts { height: 90px; color: #879088 !important; text-align: center; }
 .admin-footnote { margin: 14px 0 0; color: #848e86; font-size: 9px; }
+.admin-project-payments { display: grid; gap: 12px; }
+.admin-project-payment { padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 22px; border: 1px solid #e1e6de; background: #fff; }
+.admin-project-payment h2 { margin: 8px 0; font-size: 17px; }
+.admin-project-payment p { margin: 5px 0; color: #68716b; font-size: 11px; }
+.admin-payment-status { color: #8a6532; font-size: 8px; font-weight: 700; letter-spacing: .08em; }
+.admin-payment-actions { display: flex; flex-direction: column; gap: 8px; flex: 0 0 150px; }
+.admin-payment-actions form { margin: 0; }
+.admin-payment-actions button { width: 100%; padding: 10px 12px; border: 0; background: #214e3f; color: #fff; font: 600 10px var(--body); cursor: pointer; }
+.admin-payment-actions .admin-payment-reject { border: 1px solid #b75f4e; background: #fff; color: #9a4f40; }
+@media (max-width: 700px) {
+    .admin-project-payment { align-items: stretch; flex-direction: column; }
+    .admin-payment-actions { flex-basis: auto; }
+}
