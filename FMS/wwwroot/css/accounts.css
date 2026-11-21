@@ -1,53 +1,312 @@
-.account-page { min-height: 100vh; background: #f7f8f3; }
-.account-header, .workspace-header { min-height: 78px; padding: 0 7.1%; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e2e6df; }
-.account-header p { margin: 0; color: #68716b; font-size: 12px; }
-.account-header p a, .account-switch a { margin-left: 6px; color: #214e3f; font-weight: 700; }
-.account-main { max-width: 1180px; min-height: calc(100vh - 78px); margin: 0 auto; padding: 54px 7.1% 72px; display: grid; grid-template-columns: 1fr 440px; align-items: center; gap: 90px; }
-.account-intro { max-width: 510px; padding-bottom: 8px; }
-.account-intro h1 { margin: 0; font-size: 55px; line-height: 1.1; font-weight: 600; }
-.account-intro h1 em { color: #214e3f; font-style: normal; }
-.account-intro > p:not(.eyebrow) { max-width: 360px; margin: 17px 0 26px; color: #68716b; font-size: 13px; line-height: 1.7; }
-.account-art { width: 100%; max-width: 410px; height: 190px; border: 1px solid #214e3f; background: #d3ddce url("https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=82") center 48% / cover; }
-.account-form-panel { padding: 35px 34px 30px; border: 1px solid #e1e5de; background: #fff; box-shadow: 0 15px 40px rgba(34, 52, 42, .06); }
-.account-form-panel > .eyebrow { margin-bottom: 11px; color: #78827b; }
-.account-form-panel h2 { margin: 0; font-size: 25px; line-height: 1.3; font-weight: 600; }
-.form-subtitle { margin: 8px 0 24px; color: #68716b; font-size: 11px; }
-.account-form { display: flex; flex-direction: column; }
-.account-form > label:not(.remember-option) { margin: 0 0 7px; color: #3a453e; font-size: 10px; font-weight: 600; }
-.account-form > label span { float: right; color: #929a93; font-size: 9px; font-weight: 400; }
-.account-form input:not([type="checkbox"]), .account-form select { width: 100%; height: 42px; margin: 0 0 17px; padding: 0 11px; border: 1px solid #dfe4dd; border-radius: 2px; outline: none; background: #fff; color: #1d2925; font: 12px "DM Sans", sans-serif; }
-.account-form input:focus, .account-form select:focus { border-color: #214e3f; box-shadow: 0 0 0 2px rgba(33, 78, 63, .1); }
-.account-form select { appearance: auto; }
-.remember-option { margin: 0 0 19px; display: flex; align-items: center; gap: 8px; color: #68716b; font-size: 10px; }
-.remember-option input { accent-color: #214e3f; }
-.account-submit { width: 100%; height: 46px; margin-top: 3px; display: flex; align-items: center; justify-content: center; gap: 11px; border: 0; border-radius: 2px; background: #214e3f; color: white; font: 600 12px "DM Sans", sans-serif; cursor: pointer; transition: background .2s; }
-.account-submit:hover { background: #16392e; }
-.account-submit span { color: #c4ee76; font-size: 16px; }
-.account-terms, .account-switch { margin: 17px 0 0; color: #858e87; font-size: 9px; line-height: 1.6; }
-.account-switch { font-size: 10px; }
-.account-switch a { margin-left: 2px; }
-.form-validation { margin: 0 0 16px; padding: 10px 12px; border-left: 2px solid #e7795d; background: #fff4f0; color: #803e2c; font-size: 10px; line-height: 1.55; }
-.form-validation ul { margin: 0; padding-left: 14px; }
-.login-main { grid-template-columns: 1fr 410px; }
-.login-panel { padding-top: 39px; padding-bottom: 35px; }
-.workspace-page { min-height: 100vh; background: #f7f8f3; }
-.workspace-header { background: #fff; }
-.workspace-user { margin-left: auto; margin-right: 26px; display: flex; align-items: center; gap: 12px; color: #465149; font-size: 11px; }
-.role-marker { padding: 6px 8px; background: #edf2e8; color: #214e3f; font-size: 8px; font-weight: 700; }
-.workspace-header form { margin: 0; }
-.workspace-logout { padding: 9px 14px; border: 1px solid #dce2da; border-radius: 2px; background: white; color: #36433b; font: 500 10px "DM Sans", sans-serif; cursor: pointer; }
-.denied-logout { margin-top: 16px; }
-.workspace-main { max-width: 990px; margin: 0 auto; padding: 88px 50px; }
-.workspace-main > .eyebrow { color: #78827b; }
-.workspace-main h1 { max-width: 700px; margin: 0; font-size: 48px; line-height: 1.15; font-weight: 600; }
-.workspace-intro { max-width: 550px; margin: 18px 0 37px; color: #68716b; font-size: 14px; line-height: 1.7; }
-.workspace-next { min-height: 135px; padding: 24px 27px; display: grid; grid-template-columns: 34px 1fr 24px; align-items: center; gap: 18px; border-top: 1px solid #dfe4dd; border-bottom: 1px solid #dfe4dd; background: white; }
-.next-number { align-self: start; padding-top: 4px; color: #e7795d; font-size: 10px; font-weight: 700; }
-.workspace-next h2 { margin: 0 0 7px; font-size: 18px; font-weight: 600; }
-.workspace-next p { margin: 0; color: #68716b; font-size: 11px; }
-.next-arrow { color: #214e3f; font-size: 21px; }
-.back-home { margin-top: 27px; display: inline-block; color: #214e3f; font-size: 11px; font-weight: 700; }
-.back-home span { margin-left: 8px; }
-@media (min-width: 1500px) {
-    .account-header, .workspace-header { padding-right: max(7.1%, calc((100% - 1220px) / 2)); padding-left: max(7.1%, calc((100% - 1220px) / 2)); }
+
+/* =========================================
+   FREELANCER DASHBOARD LAYOUT
+========================================= */
+
+.freelancer-dashboard .workspace-main {
+    width: calc(100% - 80px);
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 65px 0 75px;
+    box-sizing: border-box;
+}
+
+.freelancer-dashboard-content {
+    width: 100%;
+}
+
+.freelancer-welcome {
+    margin-bottom: 42px;
+}
+
+    .freelancer-welcome .eyebrow {
+        margin-bottom: 18px;
+        color: #78827b;
+        font-size: 10px;
+        letter-spacing: 1px;
+        font-weight: 600;
+    }
+
+    .freelancer-welcome h1 {
+        max-width: 750px;
+        margin: 0;
+        color: #172b24;
+        font-family: "Manrope", sans-serif;
+        font-size: 46px;
+        line-height: 1.2;
+        font-weight: 600;
+    }
+
+    .freelancer-welcome .workspace-intro {
+        max-width: 550px;
+        margin: 15px 0 25px;
+        color: #68716b;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+/* Welcome Buttons */
+
+.freelancer-welcome-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.freelancer-primary-btn,
+.freelancer-secondary-btn {
+    min-height: 43px;
+    padding: 0 19px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 600;
+    transition: .2s ease;
+}
+
+.freelancer-primary-btn {
+    background: #214e3f;
+    color: white;
+}
+
+    .freelancer-primary-btn:hover {
+        background: #16392e;
+    }
+
+.freelancer-secondary-btn {
+    border: 1px solid #dce2da;
+    background: white;
+    color: #214e3f;
+}
+
+    .freelancer-secondary-btn:hover {
+        border-color: #214e3f;
+    }
+
+/* Statistics Cards */
+
+.freelancer-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 55px;
+}
+
+.freelancer-stat-card {
+    min-width: 0;
+    min-height: 145px;
+    padding: 23px 21px;
+    display: block;
+    border: 1px solid #e1e5de;
+    background: #fff;
+    color: #1d2925;
+    text-decoration: none;
+    transition: .2s ease;
+}
+
+    .freelancer-stat-card:hover {
+        border-color: #214e3f;
+        transform: translateY(-3px);
+    }
+
+    .freelancer-stat-card > span {
+        color: #68716b;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .freelancer-stat-card h2 {
+        margin: 15px 0 7px;
+        color: #214e3f;
+        font-family: "Manrope", sans-serif;
+        font-size: 32px;
+        font-weight: 700;
+    }
+
+    .freelancer-stat-card p {
+        margin: 0;
+        color: #89918a;
+        font-size: 10px;
+        line-height: 1.5;
+    }
+
+/* Quick Access Section */
+
+.freelancer-quick-section {
+    margin-bottom: 35px;
+}
+
+.freelancer-section-heading {
+    margin-bottom: 23px;
+}
+
+    .freelancer-section-heading .eyebrow {
+        margin-bottom: 8px;
+        color: #78827b;
+        font-size: 10px;
+        letter-spacing: 1px;
+        font-weight: 600;
+    }
+
+    .freelancer-section-heading h2 {
+        margin: 0;
+        color: #172b24;
+        font-family: "Manrope", sans-serif;
+        font-size: 25px;
+        font-weight: 600;
+    }
+
+/* Quick Access Cards */
+
+.freelancer-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.freelancer-quick-card {
+    min-width: 0;
+    min-height: 190px;
+    padding: 23px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    border: 1px solid #e1e5de;
+    background: #fff;
+    color: #1d2925;
+    text-decoration: none;
+    transition: .2s ease;
+}
+
+    .freelancer-quick-card:hover {
+        border-color: #214e3f;
+        transform: translateY(-3px);
+    }
+
+    .freelancer-quick-card > span {
+        color: #e7795d;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .freelancer-quick-card h3 {
+        margin: 18px 0 8px;
+        color: #172b24;
+        font-family: "Manrope", sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .freelancer-quick-card p {
+        margin: 0 0 18px;
+        color: #68716b;
+        font-size: 11px;
+        line-height: 1.7;
+    }
+
+    .freelancer-quick-card strong {
+        margin-top: auto;
+        color: #214e3f;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+/* =========================================
+   FREELANCER HEADER
+========================================= */
+
+.freelancer-dashboard .workspace-header {
+    width: 100%;
+    min-height: 78px;
+    padding: 0 7.1%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    background: #fff;
+    border-bottom: 1px solid #e2e6df;
+    box-sizing: border-box;
+}
+
+    .freelancer-dashboard .workspace-header .wordmark {
+        flex-shrink: 0;
+        margin-right: auto;
+    }
+
+    .freelancer-dashboard .workspace-header .workspace-user {
+        margin: 0;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+        white-space: nowrap;
+    }
+
+    .freelancer-dashboard .workspace-header .profile-header-link {
+        white-space: nowrap;
+        text-decoration: none;
+    }
+
+    .freelancer-dashboard .workspace-header form {
+        margin: 0;
+        flex-shrink: 0;
+    }
+
+    .freelancer-dashboard .workspace-header .workspace-logout {
+        white-space: nowrap;
+    }
+
+/* Responsive Design */
+
+@media (max-width: 900px) {
+    .freelancer-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .freelancer-quick-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .freelancer-dashboard .workspace-header {
+        padding: 12px 18px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+        .freelancer-dashboard .workspace-header .workspace-user {
+            margin-left: auto;
+        }
+}
+
+@media (max-width: 600px) {
+    .freelancer-dashboard .workspace-main {
+        width: calc(100% - 36px);
+        padding: 45px 0;
+    }
+
+    .freelancer-welcome h1 {
+        font-size: 34px;
+    }
+
+    .freelancer-stats {
+        gap: 10px;
+    }
+
+    .freelancer-stat-card {
+        padding: 16px;
+    }
+
+    .freelancer-quick-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .freelancer-section-heading h2 {
+        font-size: 21px;
+    }
 }

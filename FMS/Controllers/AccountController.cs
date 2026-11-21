@@ -245,12 +245,39 @@ public sealed class AccountController(
         return View("Dashboard", UserRole.Customer);
     }
 
+
     [Authorize(Roles = nameof(UserRole.Freelancer))]
     [HttpGet]
-    public IActionResult FreelancerDashboard()
+    public async Task<IActionResult> FreelancerDashboard()
     {
+        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdClaim, out var userId))
+        {
+            return Forbid();
+        }
+
+        // Count active services
+        ViewBag.ActiveServiceCount = await db.Services
+            .CountAsync(s => s.FreelancerId == userId &&
+                             s.ServiceStatus == ServiceStatus.Active);
+
+        // Count available open jobs
+        ViewBag.OpenJobCount = await db.JobRequests
+            .CountAsync(j => j.Status == JobRequestStatus.Open &&
+                             j.HiredFreelancerId == null);
+
+        // Count freelancer proposals
+        ViewBag.ProposalCount = await db.JobProposals
+            .CountAsync(p => p.FreelancerId == userId);
+
+        // Count unread notifications
+        ViewBag.UnreadNotificationCount = await db.Notifications
+            .CountAsync(n => n.UserId == userId && !n.IsRead);
+
         return View("Dashboard", UserRole.Freelancer);
     }
+
 
     private async Task<User?> GetCurrentUserAsync()
     {
