@@ -1,24 +1,10 @@
 @model IReadOnlyList<FMS.Models.JobProposal>
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "My proposals";
+    ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css" };
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My proposals — FMS</title>
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-    <link rel="stylesheet" href="/css/jobs.css" />
-</head>
-<body class="workspace-page">
-    <header class="workspace-header">
-        <a class="wordmark" href="/">fms<span>.</span></a>
-        <div class="workspace-user"><span class="role-marker">FREELANCER</span><span>@User.Identity?.Name</span></div>
-        <a class="jobs-nav-link" href="/Jobs">Open jobs</a>
-        @await Component.InvokeAsync("NotificationBell")
-    </header>
     <main class="jobs-main">
         <p class="eyebrow">YOUR BIDS</p>
         <h1>My proposals</h1>
@@ -52,5 +38,3 @@
             </section>
         }
     </main>
-</body>
-</html>

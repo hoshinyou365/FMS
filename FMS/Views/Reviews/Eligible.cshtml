@@ -1,5 +1,5 @@
 @model FMS.Models.EligibleReviewPage
-@{ Layout = "~/Views/Shared/_ReviewLayout.cshtml"; ViewData["Title"] = "Review a completed order"; }
+@{ Layout = "~/Views/Shared/_Layout.cshtml"; ViewData["LayoutVariant"] = "review"; ViewData["Title"] = "Review a completed order"; }
 <a class="jobs-back-link" href="/Reviews">&#8592; My reviews</a><h1>How did it go?</h1>
 <p class="jobs-lead">Choose a service from a completed purchase. Each order can have one active review, even when it contains several services.</p>
 @foreach (var order in Model.Orders)

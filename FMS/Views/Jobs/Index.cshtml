@@ -1,25 +1,11 @@
 @model FMS.Models.JobBoardViewModel
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = Model.IsCustomer ? "My job requests" : "Open marketing jobs";
+    ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css" };
     var title = Model.IsCustomer ? "My job requests" : "Open marketing jobs";
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@title — FMS</title>
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-    <link rel="stylesheet" href="/css/jobs.css" />
-</head>
-<body class="workspace-page">
-    <header class="workspace-header">
-        <a class="wordmark" href="/">fms<span>.</span></a>
-        <div class="workspace-user"><span class="role-marker">@(Model.IsCustomer ? "CUSTOMER" : "FREELANCER")</span><span>@User.Identity?.Name</span></div>
-        <a class="jobs-nav-link" href="/Account/Dashboard">Dashboard</a>
-        @await Component.InvokeAsync("NotificationBell")
-    </header>
     <main class="jobs-main">
         <p class="eyebrow">@(Model.IsCustomer ? "YOUR PROJECTS" : "FIND YOUR NEXT PROJECT")</p>
         <div class="jobs-heading">
@@ -89,5 +75,3 @@
             </section>
         }
     </main>
-</body>
-</html>

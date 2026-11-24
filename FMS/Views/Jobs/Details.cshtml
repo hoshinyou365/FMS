@@ -1,26 +1,11 @@
 @model FMS.Models.JobRequestDetailsViewModel
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = Model.Job.Title;
+    ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/payments.css" };
     var job = Model.Job;
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@job.Title — FMS</title>
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-    <link rel="stylesheet" href="/css/jobs.css" />
-    <link rel="stylesheet" href="/css/payments.css" />
-</head>
-<body class="workspace-page">
-    <header class="workspace-header">
-        <a class="wordmark" href="/">fms<span>.</span></a>
-        <div class="workspace-user"><span class="role-marker">@(Model.IsOwner ? "CUSTOMER" : "FREELANCER")</span><span>@User.Identity?.Name</span></div>
-        <a class="jobs-nav-link" href="/Jobs">@(Model.IsOwner ? "My job requests" : "Open jobs")</a>
-        @await Component.InvokeAsync("NotificationBell")
-    </header>
     <main class="jobs-main">
         <a class="jobs-back-link" href="/Jobs">← Back to jobs</a>
         @if (TempData["PaymentNotice"] is string paymentNotice)
@@ -322,5 +307,3 @@
             </section>
         }
     </main>
-</body>
-</html>

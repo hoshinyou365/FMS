@@ -1,6 +1,7 @@
 @model EnquiryDetailsViewModel
 @{
-    Layout = "_Layout";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["LayoutVariant"] = "enquiry";
     ViewData["Title"] = "Delete enquiry";
 }
 <a class="jobs-back-link" href="/Enquiries/Details/@Model.Enquiry.CustomerEnquiryId">&#8592; Back to conversation</a>

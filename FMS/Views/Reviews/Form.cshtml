@@ -1,5 +1,5 @@
 @model FMS.Models.ReviewFormPage
-@{ Layout = "~/Views/Shared/_ReviewLayout.cshtml"; ViewData["Title"] = Model.Id.HasValue ? "Edit review" : "Write a review"; }
+@{ Layout = "~/Views/Shared/_Layout.cshtml"; ViewData["LayoutVariant"] = "review"; ViewData["Title"] = Model.Id.HasValue ? "Edit review" : "Write a review"; }
 <a class="jobs-back-link" href="/Reviews">&#8592; My reviews</a><p class="eyebrow">YOUR EXPERIENCE, IN YOUR WORDS</p><h1>@ViewData["Title"]</h1>
 <p class="jobs-lead">@Model.Item.Service.ServiceTitle &middot; Order #@Model.Item.OrderId</p>
 <form class="jobs-form review-form" method="post" action="@(Model.Id.HasValue ? $"/Reviews/Edit/{Model.Id}" : $"/Reviews/Create?orderItemId={Model.Item.OrderItemId}")">

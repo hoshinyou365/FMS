@@ -1,0 +1,257 @@
+﻿
+/* =========================================
+   FREELANCER DASHBOARD LAYOUT
+========================================= */
+
+.freelancer-dashboard .workspace-main {
+    width: calc(100% - 80px);
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 65px 0 75px;
+    box-sizing: border-box;
+}
+
+.freelancer-dashboard-content {
+    width: 100%;
+}
+
+.freelancer-welcome {
+    margin-bottom: 42px;
+}
+
+    .freelancer-welcome .eyebrow {
+        margin-bottom: 18px;
+        color: #78827b;
+        font-size: 10px;
+        letter-spacing: 1px;
+        font-weight: 600;
+    }
+
+    .freelancer-welcome h1 {
+        max-width: 750px;
+        margin: 0;
+        color: #172b24;
+        font-family: "Manrope", sans-serif;
+        font-size: 46px;
+        line-height: 1.2;
+        font-weight: 600;
+    }
+
+    .freelancer-welcome .workspace-intro {
+        max-width: 550px;
+        margin: 15px 0 25px;
+        color: #68716b;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+/* Welcome Buttons */
+
+.freelancer-welcome-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.freelancer-primary-btn,
+.freelancer-secondary-btn {
+    min-height: 43px;
+    padding: 0 19px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 600;
+    transition: .2s ease;
+}
+
+.freelancer-primary-btn {
+    background: #214e3f;
+    color: white;
+}
+
+    .freelancer-primary-btn:hover {
+        background: #16392e;
+    }
+
+.freelancer-secondary-btn {
+    border: 1px solid #dce2da;
+    background: white;
+    color: #214e3f;
+}
+
+    .freelancer-secondary-btn:hover {
+        border-color: #214e3f;
+    }
+
+/* Statistics Cards */
+
+.freelancer-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 55px;
+}
+
+.freelancer-stat-card {
+    min-width: 0;
+    min-height: 145px;
+    padding: 23px 21px;
+    display: block;
+    border: 1px solid #e1e5de;
+    background: #fff;
+    color: #1d2925;
+    text-decoration: none;
+    transition: .2s ease;
+}
+
+    .freelancer-stat-card:hover {
+        border-color: #214e3f;
+        transform: translateY(-3px);
+    }
+
+    .freelancer-stat-card > span {
+        color: #68716b;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .freelancer-stat-card h2 {
+        margin: 15px 0 7px;
+        color: #214e3f;
+        font-family: "Manrope", sans-serif;
+        font-size: 32px;
+        font-weight: 700;
+    }
+
+    .freelancer-stat-card p {
+        margin: 0;
+        color: #89918a;
+        font-size: 10px;
+        line-height: 1.5;
+    }
+
+/* Quick Access Section */
+
+.freelancer-quick-section {
+    margin-bottom: 35px;
+}
+
+.freelancer-section-heading {
+    margin-bottom: 23px;
+}
+
+    .freelancer-section-heading .eyebrow {
+        margin-bottom: 8px;
+        color: #78827b;
+        font-size: 10px;
+        letter-spacing: 1px;
+        font-weight: 600;
+    }
+
+    .freelancer-section-heading h2 {
+        margin: 0;
+        color: #172b24;
+        font-family: "Manrope", sans-serif;
+        font-size: 25px;
+        font-weight: 600;
+    }
+
+/* Quick Access Cards */
+
+.freelancer-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.freelancer-quick-card {
+    min-width: 0;
+    min-height: 190px;
+    padding: 23px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    border: 1px solid #e1e5de;
+    background: #fff;
+    color: #1d2925;
+    text-decoration: none;
+    transition: .2s ease;
+}
+
+    .freelancer-quick-card:hover {
+        border-color: #214e3f;
+        transform: translateY(-3px);
+    }
+
+    .freelancer-quick-card > span {
+        color: #e7795d;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .freelancer-quick-card h3 {
+        margin: 18px 0 8px;
+        color: #172b24;
+        font-family: "Manrope", sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .freelancer-quick-card p {
+        margin: 0 0 18px;
+        color: #68716b;
+        font-size: 11px;
+        line-height: 1.7;
+    }
+
+    .freelancer-quick-card strong {
+        margin-top: auto;
+        color: #214e3f;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+/* Responsive Design */
+
+@media (max-width: 900px) {
+    .freelancer-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .freelancer-quick-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+}
+
+@media (max-width: 600px) {
+    .freelancer-dashboard .workspace-main {
+        width: calc(100% - 36px);
+        padding: 45px 0;
+    }
+
+    .freelancer-welcome h1 {
+        font-size: 34px;
+    }
+
+    .freelancer-stats {
+        gap: 10px;
+    }
+
+    .freelancer-stat-card {
+        padding: 16px;
+    }
+
+    .freelancer-quick-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .freelancer-section-heading h2 {
+        font-size: 21px;
+    }
+}

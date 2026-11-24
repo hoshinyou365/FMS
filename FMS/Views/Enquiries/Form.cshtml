@@ -1,6 +1,7 @@
 @model EnquiryFormPageViewModel
 @{
-    Layout = "_Layout";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["LayoutVariant"] = "enquiry";
     ViewData["Title"] = Model.IsEditing ? "Edit enquiry" : "New enquiry";
     var backUrl = Model.IsEditing ? $"/Enquiries/Details/{Model.Id}" : "/Enquiries";
 }

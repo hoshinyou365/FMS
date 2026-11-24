@@ -1,64 +1,14 @@
 @model FMS.Models.UserRole
 
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
     var isFreelancer = Model == FMS.Models.UserRole.Freelancer;
+    ViewData["Title"] = isFreelancer ? "Freelancer workspace" : "Customer workspace";
+    ViewData["BodyClass"] = $"workspace-page {(isFreelancer ? "freelancer-dashboard" : "customer-dashboard")}";
+    ViewData["PageStyles"] = isFreelancer
+        ? new[] { "/css/freelancer-dashboard.css" }
+        : new[] { "/css/customer-dashboard.css" };
 }
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-
-    <title>@(isFreelancer ? "Freelancer" : "Customer") workspace — FMS</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet" />
-
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-
-    @if (!isFreelancer)
-    {
-        <link rel="stylesheet" href="/css/customer-dashboard.css" />
-    }
-</head>
-
-<body class="workspace-page @(isFreelancer ? "freelancer-dashboard" : "customer-dashboard")">
-
-    <!-- Header -->
-    <header class="workspace-header">
-
-        <a class="wordmark" href="/" aria-label="FMS home">
-            fms<span>.</span>
-        </a>
-
-        <div class="workspace-user">
-            <span class="role-marker">
-                @(isFreelancer ? "FREELANCER" : "CUSTOMER")
-            </span>
-            <span>@User.Identity?.Name</span>
-        </div>
-
-        @await Component.InvokeAsync("NotificationBell")
-
-        <a class="profile-header-link" href="/Account/EditProfile">
-            Edit profile
-        </a>
-
-        <form method="post" action="/Account/Logout">
-            @Html.AntiForgeryToken()
-
-            <button type="submit" class="workspace-logout">
-                Log out
-            </button>
-        </form>
-
-    </header>
 
     <main class="@(isFreelancer ? "workspace-main" : "customer-workspace-shell")">
 
@@ -559,5 +509,3 @@
 
     </main>
 
-</body>
-</html>

@@ -1,78 +1,253 @@
 @model FMS.Models.ServiceFormPageViewModel
+
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = Model.IsEditing ? "Edit your service" : "Create a service";
+    ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/services.css" };
     var title = Model.IsEditing ? "Edit your service" : "Create a service";
     var action = Model.IsEditing ? "/Services/Edit" : "/Services/Create";
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@title — FMS</title>
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-    <link rel="stylesheet" href="/css/jobs.css" />
-    <link rel="stylesheet" href="/css/services.css" />
-</head>
-<body class="workspace-page">
-    <header class="workspace-header">
-        <a class="wordmark" href="/">fms<span>.</span></a>
-        <div class="workspace-user"><span class="role-marker">FREELANCER</span><span>@User.Identity?.Name</span></div>
-        <a class="jobs-nav-link" href="/Services/MyServices">My services</a>
-        @await Component.InvokeAsync("NotificationBell")
-    </header>
-    <main class="jobs-main jobs-form-main">
+
+    <!-- Main Form -->
+    <main class="jobs-main jobs-form-main service-form-main">
+
         <p class="eyebrow">YOUR WORK, DISCOVERED</p>
+
         <h1>@title</h1>
-        <p class="jobs-lead">Describe what you offer so customers can find the right service for their project.</p>
+
+        <p class="jobs-lead">
+            Describe what you offer so customers can find the right service for their project.
+        </p>
+
+        <!-- Validation Summary -->
         @if (!ViewData.ModelState.IsValid)
         {
             @Html.ValidationSummary(false, "", new { @class = "form-validation" })
         }
-        <form class="jobs-form" method="post" action="@action">
+
+        <form class="jobs-form service-form"
+              method="post"
+              action="@action">
+
             @Html.AntiForgeryToken()
+
             @if (Model.IsEditing)
             {
-                <input type="hidden" name="ServiceId" value="@Model.Form.ServiceId" />
+                <input type="hidden"
+                       name="ServiceId"
+                       value="@Model.Form.ServiceId" />
             }
-            <label for="ServiceTitle">Service title</label>
-            <input id="ServiceTitle" name="ServiceTitle" value="@Model.Form.ServiceTitle" maxlength="200" placeholder="e.g. I will design a memorable brand identity" required />
 
-            <label for="Description">Description</label>
-            <textarea id="Description" name="Description" maxlength="5000" rows="8" placeholder="Explain what is included and what the customer will receive." required>@Model.Form.Description</textarea>
+            <!-- Service Title -->
+            <div class="service-form-field">
 
+                <label for="ServiceTitle">Service title</label>
+
+                <input id="ServiceTitle"
+                       name="ServiceTitle"
+                       type="text"
+                       value="@Model.Form.ServiceTitle"
+                       maxlength="200"
+                       placeholder="e.g. I will design a memorable brand identity"
+                       autocomplete="off"
+                       required />
+
+                <small>Use a clear title to describe your service.</small>
+
+            </div>
+
+            <!-- Description -->
+            <div class="service-form-field">
+
+                <label for="Description">Description</label>
+
+                <textarea id="Description"
+                          name="Description"
+                          maxlength="5000"
+                          rows="7"
+                          placeholder="Explain what is included and what the customer will receive."
+                          required>@Model.Form.Description</textarea>
+
+                <small>
+                    Provide details about your service and what customers will receive.
+                </small>
+
+            </div>
+
+            <!-- Category and Price -->
             <div class="jobs-form-row">
-                <div>
+
+                <div class="service-form-field">
+
                     <label for="CategoryId">Category</label>
-                    <select id="CategoryId" name="CategoryId" required>
+
+                    <select id="CategoryId"
+                            name="CategoryId"
+                            required>
+
                         <option value="">Choose a category</option>
+
                         @foreach (var category in Model.Categories)
                         {
-                            <option value="@category.CategoryId" selected="@(Model.Form.CategoryId == category.CategoryId)">@category.CategoryName</option>
+                            <option value="@category.CategoryId"
+                                    selected="@(Model.Form.CategoryId == category.CategoryId ? "selected" : null)">
+                                @category.CategoryName
+                            </option>
                         }
+
                     </select>
+
+                    <small>Select the category that matches your service.</small>
+
                 </div>
-                <div>
-                    <label for="Price">Starting price</label>
-                    <input id="Price" name="Price" type="number" min="0" max="9999999999999999" step="0.01" value="@Model.Form.Price" required />
+
+                <div class="service-form-field">
+
+                    <label for="Price">Starting price (RM)</label>
+
+                    <input id="Price"
+                           name="Price"
+                           type="number"
+                           min="0.01"
+                           max="100000"
+                           step="0.01"
+                           value="@Model.Form.Price"
+                           placeholder="e.g. 150.00"
+                           inputmode="decimal"
+                           required />
+
+                    <small>Enter an amount between RM0.01 and RM100,000.</small>
+
                 </div>
+
             </div>
+
+            <!-- Delivery and Revisions -->
             <div class="jobs-form-row">
-                <div>
+
+                <div class="service-form-field">
+
                     <label for="DeliveryDays">Delivery time (days)</label>
-                    <input id="DeliveryDays" name="DeliveryDays" type="number" min="1" max="3650" value="@Model.Form.DeliveryDays" required />
+
+                    <input id="DeliveryDays"
+                           name="DeliveryDays"
+                           type="number"
+                           min="1"
+                           max="3650"
+                           step="1"
+                           value="@Model.Form.DeliveryDays"
+                           required />
+
+                    <small>Minimum 1 day, maximum 3650 days.</small>
+
                 </div>
-                <div>
+
+                <div class="service-form-field">
+
                     <label for="RevisionLimit">Included revisions</label>
-                    <input id="RevisionLimit" name="RevisionLimit" type="number" min="0" max="100" value="@Model.Form.RevisionLimit" required />
+
+                    <input id="RevisionLimit"
+                           name="RevisionLimit"
+                           type="number"
+                           min="0"
+                           max="100"
+                           step="1"
+                           value="@Model.Form.RevisionLimit"
+                           required />
+
+                    <small>Enter 0 if no revisions are included.</small>
+
                 </div>
+
             </div>
-            <div class="jobs-form-actions">
-                <button class="jobs-button" type="submit">@(Model.IsEditing ? "Save changes" : "Publish service") <span aria-hidden="true">→</span></button>
-                <a class="jobs-text-link" href="/Services/MyServices">Cancel</a>
+
+            <!-- Form Buttons -->
+            <div class="jobs-form-actions service-form-actions">
+
+                <button class="jobs-button" type="submit">
+                    @(Model.IsEditing ? "Save changes" : "Publish service")
+                    <span aria-hidden="true">→</span>
+                </button>
+
+                <a class="jobs-text-link"
+                   href="/Services/MyServices">
+                    Cancel
+                </a>
+
             </div>
+
         </form>
+
     </main>
-</body>
-</html>
+
+    <!-- Form Validation -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const serviceForm = document.querySelector(".service-form");
+
+            if (!(serviceForm instanceof HTMLFormElement)) {
+                return;
+            }
+
+            const title = document.getElementById("ServiceTitle");
+            const description = document.getElementById("Description");
+            const price = document.getElementById("Price");
+
+            // Check form elements
+            if (
+                !(title instanceof HTMLInputElement) ||
+                !(description instanceof HTMLTextAreaElement) ||
+                !(price instanceof HTMLInputElement)
+            ) {
+                return;
+            }
+
+            serviceForm.addEventListener("submit", function (event) {
+
+                // Reset previous validation messages
+                title.setCustomValidity("");
+                description.setCustomValidity("");
+                price.setCustomValidity("");
+
+                // Validate service title
+                if (!title.value.trim()) {
+                    title.setCustomValidity(
+                        "Please enter a service title."
+                    );
+                }
+
+                // Validate service description
+                if (!description.value.trim()) {
+                    description.setCustomValidity(
+                        "Please enter a service description."
+                    );
+                }
+
+                // Validate service price
+                const priceValue = price.valueAsNumber;
+
+                if (
+                    !Number.isFinite(priceValue) ||
+                    priceValue < 0.01 ||
+                    priceValue > 100000
+                ) {
+                    price.setCustomValidity(
+                        "Please enter a price between RM0.01 and RM100,000."
+                    );
+                }
+
+                // Display validation messages
+                if (!serviceForm.checkValidity()) {
+
+                    event.preventDefault();
+
+                    serviceForm.reportValidity();
+                }
+
+            });
+
+        });
+    </script>
+

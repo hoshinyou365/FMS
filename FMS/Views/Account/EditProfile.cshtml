@@ -1,6 +1,9 @@
 @model FMS.Models.EditProfileViewModel
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Edit profile";
+    ViewData["BodyClass"] = "workspace-page profile-page";
+    ViewData["PageStyles"] = new[] { "/css/profile.css" };
     var initials = string.Join("", Model.FullName
         .Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Take(2)
@@ -16,30 +19,6 @@
         _ => "Member"
     };
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f8f3" />
-    <title>Edit profile — FMS</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-    <link rel="stylesheet" href="/css/profile.css" />
-</head>
-<body class="workspace-page profile-page">
-    <header class="workspace-header">
-        <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
-        @await Component.InvokeAsync("NotificationBell")
-        <a class="profile-header-link" href="/Account/Dashboard">Back to workspace <span aria-hidden="true">&#8594;</span></a>
-        <form method="post" action="/Account/Logout">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="workspace-logout">Log out</button>
-        </form>
-    </header>
     <main class="profile-main">
         <div class="profile-heading">
             <div>
@@ -137,5 +116,3 @@
         </div>
     </main>
     <script src="/js/profile.js" defer></script>
-</body>
-</html>

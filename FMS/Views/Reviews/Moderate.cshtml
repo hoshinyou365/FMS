@@ -1,5 +1,5 @@
 @model FMS.Models.ReviewModerationPage
-@{ Layout = "~/Views/Shared/_ReviewLayout.cshtml"; ViewData["Title"] = "Moderate review"; }
+@{ Layout = "~/Views/Shared/_Layout.cshtml"; ViewData["LayoutVariant"] = "review"; ViewData["Title"] = "Moderate review"; }
 <a class="jobs-back-link" href="/Reviews/Moderation">&#8592; Review moderation</a><h1>@(Model.Review.IsHidden ? "Restore a review" : "Hide a review")</h1>
 <article class="review-card"><p>@Model.Review.CustomerProfile.User.FullName &middot; @Model.Review.Rating out of 5 stars &middot; @Model.Review.ReviewDate.ToString("dd MMM yyyy") UTC</p><h2>@Model.Review.Title</h2><p class="review-content">@Model.Review.Comment</p><p class="review-date">@Model.Review.OrderItem.Service.ServiceTitle &middot; @(Model.Review.IsHidden ? "Hidden" : "Visible")</p></article>
 <form class="jobs-form review-form" method="post" action="/Reviews/Moderate/@Model.Review.ReviewId">

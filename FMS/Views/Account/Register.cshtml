@@ -1,24 +1,13 @@
 @model FMS.Models.RegisterViewModel
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Create your account";
+    ViewData["BodyClass"] = "account-page";
+    ViewData["HeaderVariant"] = "account";
+    ViewData["AccountHeaderPrompt"] = "Already have an account?";
+    ViewData["AccountHeaderUrl"] = "/Account/Login";
+    ViewData["AccountHeaderLink"] = "Log in";
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Create your account — FMS</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-</head>
-<body class="account-page">
-    <header class="account-header">
-        <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
-        <p>Already have an account? <a href="/Account/Login">Log in</a></p>
-    </header>
     <main class="account-main">
         <section class="account-intro">
             <p class="eyebrow">A GOOD PLACE TO BEGIN</p>
@@ -60,5 +49,3 @@
             <p class="account-terms">By joining, you agree to use FMS respectfully and professionally.</p>
         </section>
     </main>
-</body>
-</html>

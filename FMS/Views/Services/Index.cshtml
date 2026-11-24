@@ -1,35 +1,10 @@
 @model FMS.Models.ServiceCatalogViewModel
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Explore services";
+    ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/services.css" };
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Explore services — FMS</title>
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-    <link rel="stylesheet" href="/css/jobs.css" />
-    <link rel="stylesheet" href="/css/services.css" />
-</head>
-<body class="workspace-page">
-    <header class="workspace-header">
-        <a class="wordmark" href="/">fms<span>.</span></a>
-        <nav class="service-header-nav" aria-label="Main navigation">
-            <a href="/Services">Explore services</a>
-            <a href="/Jobs">Browse jobs</a>
-        </nav>
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <a class="jobs-nav-link" href="/Account/Dashboard">My workspace</a>
-            @await Component.InvokeAsync("NotificationBell")
-        }
-        else
-        {
-            <a class="jobs-nav-link" href="/Account/Login">Log in</a>
-        }
-    </header>
     <main class="jobs-main service-main">
         <p class="eyebrow">FIND YOUR NEXT GREAT COLLABORATION</p>
         <div class="jobs-heading">
@@ -106,5 +81,3 @@
             </section>
         }
     </main>
-</body>
-</html>

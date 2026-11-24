@@ -1,30 +1,10 @@
 @model FMS.Models.AdminProjectPaymentsViewModel
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Payment verification";
+    ViewData["BodyClass"] = "admin-page";
+    ViewData["PageStyles"] = new[] { "/css/admin.css" };
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Payment verification — FMS</title>
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-    <link rel="stylesheet" href="/css/admin.css" />
-</head>
-<body class="admin-page">
-    <header class="workspace-header">
-        <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
-        <span class="admin-header-label">PAYMENT VERIFICATION</span>
-        <div class="admin-header-actions">
-            <a href="/Admin">Accounts</a>
-            <span>@User.Identity?.Name</span>
-            <form method="post" action="/Account/Logout">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="workspace-logout">Log out</button>
-            </form>
-        </div>
-    </header>
     <main class="admin-main">
         <div class="admin-title-row">
             <div>
@@ -76,5 +56,3 @@
             </section>
         }
     </main>
-</body>
-</html>

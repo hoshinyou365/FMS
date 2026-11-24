@@ -1,28 +1,13 @@
 @model FMS.Models.ProjectPaymentPageViewModel
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Project payment";
+    ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/payments.css" };
     var milestoneTotal = Model.Job.Milestones
         .Where(milestone => milestone.Status != FMS.Models.MilestoneStatus.Cancelled)
         .Sum(milestone => milestone.PaymentAmount ?? 0m);
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Project payment — FMS</title>
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-    <link rel="stylesheet" href="/css/jobs.css" />
-    <link rel="stylesheet" href="/css/payments.css" />
-</head>
-<body class="workspace-page">
-    <header class="workspace-header">
-        <a class="wordmark" href="/">fms<span>.</span></a>
-        <div class="workspace-user"><span class="role-marker">CUSTOMER</span><span>@User.Identity?.Name</span></div>
-        <a class="jobs-nav-link" href="/Jobs/Details/@Model.Job.JobRequestId">Back to project</a>
-        @await Component.InvokeAsync("NotificationBell")
-    </header>
     <main class="jobs-main payment-main">
         <a class="jobs-back-link" href="/Jobs/Details/@Model.Job.JobRequestId">← Back to project</a>
         <p class="eyebrow">PAY FOR COMPLETED WORK</p>
@@ -150,5 +135,3 @@
             <p class="payment-success-note">Verified payments are ready to approve on the project page.</p>
         }
     </main>
-</body>
-</html>

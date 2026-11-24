@@ -1,10 +1,4 @@
 .customer-dashboard { background: #f7f8f3; }
-.customer-dashboard .workspace-header { min-height: 76px; }
-.customer-dashboard .workspace-user { margin-right: 22px; }
-.customer-dashboard .profile-header-link { margin-right: 18px; color: #214e3f; font-size: 11px; font-weight: 600; }
-.customer-dashboard .profile-header-link:hover { color: #e7795d; }
-.customer-dashboard .workspace-logout { transition: border-color .18s, background .18s; }
-.customer-dashboard .workspace-logout:hover { border-color: #214e3f; background: #f7f8f3; }
 .customer-workspace-shell { margin: 0; padding: 0; }
 .customer-main { width: min(100% - 64px, 1120px); margin: 0 auto; padding: 54px 0 46px; }
 .customer-welcome { min-height: 325px; padding: 43px 49px; position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); align-items: center; gap: 20px; overflow: hidden; border: 1px solid #dfe5dc; background: #eef2e9; }
@@ -72,11 +66,6 @@
 }
 
 @media (max-width: 620px) {
-    .customer-dashboard .workspace-header { min-height: 66px; padding: 0 18px; }
-    .customer-dashboard .workspace-user { margin-right: 10px; gap: 7px; font-size: 10px; }
-    .customer-dashboard .role-marker { padding: 5px 6px; font-size: 7px; }
-    .customer-dashboard .profile-header-link { margin-right: 10px; font-size: 10px; }
-    .customer-dashboard .workspace-logout { padding: 8px 10px; font-size: 9px; }
     .customer-main { width: min(100% - 32px, 480px); padding: 25px 0 36px; }
     .customer-welcome { min-height: 0; padding: 27px 22px 22px; grid-template-columns: 1fr; gap: 0; }
     .customer-welcome .eyebrow { margin-bottom: 12px; font-size: 9px; }
@@ -109,10 +98,6 @@
 }
 
 @media (max-width: 380px) {
-    .customer-dashboard .workspace-header { padding: 0 12px; }
-    .customer-dashboard .workspace-user { margin-right: 7px; }
-    .customer-dashboard .profile-header-link { margin-right: 7px; }
-    .customer-dashboard .workspace-logout { padding: 7px; }
     .customer-welcome { padding-right: 17px; padding-left: 17px; }
     .customer-section-heading { flex-direction: column; gap: 4px; }
     .customer-all-projects { margin-top: 0; }

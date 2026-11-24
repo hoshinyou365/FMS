@@ -1,69 +1,57 @@
 @model IReadOnlyList<FMS.Models.Service>
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "My services";
+    ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/my-services.css" };
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My services — FMS</title>
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-    <link rel="stylesheet" href="/css/jobs.css" />
-    <link rel="stylesheet" href="/css/services.css" />
-</head>
-<body class="workspace-page">
-    <header class="workspace-header">
-        <a class="wordmark" href="/">fms<span>.</span></a>
-        <div class="workspace-user"><span class="role-marker">FREELANCER</span><span>@User.Identity?.Name</span></div>
-        <a class="jobs-nav-link" href="/Account/Dashboard">Dashboard</a>
-        @await Component.InvokeAsync("NotificationBell")
-    </header>
-    <main class="jobs-main service-main">
-        <p class="eyebrow">YOUR FREELANCER CATALOG</p>
-        <div class="jobs-heading">
-            <div>
-                <h1>My services</h1>
-                <p>Create and manage the services customers can discover in the marketplace.</p>
-            </div>
-            <a class="jobs-button" href="/Services/Create">Create a service <span aria-hidden="true">+</span></a>
+<main class="jobs-main service-main">
+    <p class="eyebrow">YOUR SERVICE LISTINGS</p>
+    <div class="jobs-heading">
+        <div>
+            <h1>My services</h1>
+            <p>Manage the services you offer to customers.</p>
         </div>
-        @if (Model.Count == 0)
-        {
-            <section class="jobs-empty">
-                <h2>Your catalog is ready for its first service.</h2>
-                <p>Publish a service with its category, price, delivery time, and included revisions.</p>
-                <a class="jobs-text-link" href="/Services/Create">Create your first service <span aria-hidden="true">→</span></a>
-            </section>
-        }
-        else
-        {
-            <section class="service-manage-list" aria-label="Your services">
-                @foreach (var service in Model)
-                {
-                    <article class="service-manage-card">
-                        <div class="service-manage-copy">
-                            <div class="service-card-top">
-                                <span class="service-category">@service.Category.CategoryName</span>
-                                <span class="service-state @(service.ServiceStatus == FMS.Models.ServiceStatus.Active ? "is-active" : "is-inactive")">@service.ServiceStatus</span>
-                            </div>
-                            <h2><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h2>
-                            <p>@service.Price.ToString("C") · @service.DeliveryDays day@(service.DeliveryDays == 1 ? "" : "s") · @service.RevisionLimit revision@(service.RevisionLimit == 1 ? "" : "s")</p>
+        <a class="jobs-button" href="/Services/Create">Create a service <span aria-hidden="true">+</span></a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <section class="jobs-empty">
+            <h2>No services yet.</h2>
+            <p>Create a listing to show customers what you offer.</p>
+            <a class="jobs-text-link" href="/Services/Create">Create your first service <span aria-hidden="true">→</span></a>
+        </section>
+    }
+    else
+    {
+        <section class="service-manage-list" aria-label="Your services">
+            @foreach (var service in Model)
+            {
+                var isActive = service.ServiceStatus == FMS.Models.ServiceStatus.Active;
+                <article class="service-manage-card">
+                    <div class="service-manage-copy">
+                        <div class="service-card-top">
+                            <span class="service-category">@service.Category.CategoryName</span>
+                            <span class="service-state @(isActive ? "is-active" : "is-inactive")">
+                                @(isActive ? "Active" : "Inactive")
+                            </span>
                         </div>
-                        <div class="service-manage-actions">
-                            <a class="jobs-text-link" href="/Services/Edit/@service.ServiceId">Edit</a>
-                            <form method="post" action="/Services/UpdateStatus">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@service.ServiceId" />
-                                <input type="hidden" name="status" value="@(service.ServiceStatus == FMS.Models.ServiceStatus.Active ? "Inactive" : "Active")" />
-                                <button class="jobs-inline-button" type="submit">@(service.ServiceStatus == FMS.Models.ServiceStatus.Active ? "Deactivate" : "Publish")</button>
-                            </form>
-                        </div>
-                    </article>
-                }
-            </section>
-        }
-    </main>
-</body>
-</html>
+                        <h2><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h2>
+                        <p>@service.Description</p>
+                        <p>@service.Price.ToString("C") · @service.DeliveryDays day@(service.DeliveryDays == 1 ? "" : "s") delivery · @service.RevisionLimit revision@(service.RevisionLimit == 1 ? "" : "s")</p>
+                    </div>
+                    <div class="service-manage-actions">
+                        <a class="jobs-inline-button" href="/Services/Edit/@service.ServiceId">Edit</a>
+                        <form method="post" action="/Services/UpdateStatus">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@service.ServiceId" />
+                            <input type="hidden" name="status" value="@(isActive ? "Inactive" : "Active")" />
+                            <button class="jobs-inline-button" type="submit">@(isActive ? "Deactivate" : "Publish")</button>
+                        </form>
+                    </div>
+                </article>
+            }
+        </section>
+    }
+</main>

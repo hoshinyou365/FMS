@@ -1,53 +1,13 @@
 ﻿@model IReadOnlyList<FMS.Models.Service>
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Find the people behind your next big idea";
+    ViewData["DocumentTitle"] = "FMS — Find the people behind your next big idea";
+    ViewData["Description"] = "Discover independent creatives and expert freelancers for your next project.";
+    ViewData["ThemeColor"] = "#f7f8f3";
+    ViewData["BodyClass"] = "";
+    ViewData["HeaderVariant"] = "landing";
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f8f3" />
-    <title>FMS — Find the people behind your next big idea</title>
-    <meta name="description" content="Discover independent creatives and expert freelancers for your next project." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/site.css" />
-</head>
-<body>
-    <header class="site-header">
-        <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
-        <nav class="main-nav" aria-label="Main navigation">
-            <a href="#explore">Explore</a>
-            <a href="/Services">Browse services</a>
-            <a href="#how-it-works">How it works</a>
-        </nav>
-        <div class="header-actions">
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                @if (User.IsInRole(nameof(FMS.Models.UserRole.Admin)))
-                {
-                    <a class="sell-link" href="/Admin">Admin</a>
-                }
-                <a class="sell-link" href="/Account/Dashboard">My workspace</a>
-                @if (User.IsInRole(nameof(FMS.Models.UserRole.Customer)) || User.IsInRole(nameof(FMS.Models.UserRole.Freelancer)))
-                {
-                    @await Component.InvokeAsync("NotificationBell")
-                }
-                <form class="header-logout" method="post" action="/Account/Logout">
-                    @Html.AntiForgeryToken()
-                    <button class="login-link" type="submit">Log out</button>
-                </form>
-            }
-            else
-            {
-                <a class="sell-link" href="/Account/Register?role=Freelancer">Become a seller</a>
-                <a class="login-link" href="/Account/Login">Log in</a>
-                <a class="join-button" href="/Account/Register">Join</a>
-            }
-        </div>
-    </header>
 
     <main>
         <section class="hero" aria-labelledby="hero-title">
@@ -133,5 +93,3 @@
 
     <footer class="site-footer" id="join"><a class="wordmark footer-wordmark" href="/">fms<span>.</span></a><span>Good work happens together.</span><span>© 2026 FMS Marketplace</span></footer>
     <script src="/js/site.js"></script>
-</body>
-</html>

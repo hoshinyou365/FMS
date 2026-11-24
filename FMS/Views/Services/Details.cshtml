@@ -1,40 +1,11 @@
 @model FMS.Models.ServiceDetailsViewModel
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = Model.Service.ServiceTitle;
+    ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/services.css", "/css/reviews.css" };
     var service = Model.Service;
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@service.ServiceTitle — FMS</title>
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-    <link rel="stylesheet" href="/css/jobs.css" />
-    <link rel="stylesheet" href="/css/services.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/reviews.css" />
-</head>
-<body class="workspace-page">
-    <header class="workspace-header">
-        <a class="wordmark" href="/">fms<span>.</span></a>
-        <div class="workspace-user"><span class="role-marker">SERVICE</span><span>@service.Category.CategoryName</span></div>
-        @if (Model.IsOwner)
-        {
-            <a class="jobs-nav-link" href="/Services/MyServices">My services</a>
-        }
-        else
-        {
-            <a class="jobs-nav-link" href="/Services">Explore services</a>
-        }
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            @await Component.InvokeAsync("NotificationBell")
-        }
-    </header>
     <main class="jobs-main service-detail-main">
         <a class="jobs-back-link" href="@(Model.IsOwner ? "/Services/MyServices" : "/Services")">← Back to services</a>
         <article class="service-detail-card">
@@ -87,5 +58,3 @@
         </article>
         @await Html.PartialAsync("~/Views/Shared/_ReviewList.cshtml", Model.Reviews)
     </main>
-</body>
-</html>

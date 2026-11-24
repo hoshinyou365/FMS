@@ -1,6 +1,7 @@
 @model EnquiryListViewModel
 @{
-    Layout = "_Layout";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["LayoutVariant"] = "enquiry";
     ViewData["Title"] = Model.IsAdmin ? "Customer enquiries" : "My enquiries";
     var hasFilters = !string.IsNullOrEmpty(Model.Search) || Model.Status.HasValue || Model.Priority.HasValue;
 }

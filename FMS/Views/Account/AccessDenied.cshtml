@@ -1,17 +1,8 @@
 @{
-    Layout = null;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Access denied";
+    ViewData["BodyClass"] = "workspace-page";
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Access denied — FMS</title>
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
-</head>
-<body class="workspace-page">
-    <header class="workspace-header"><a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a></header>
     <main class="workspace-main">
         <p class="eyebrow">THIS WORKSPACE ISN’T AVAILABLE</p>
         <h1>Your account has a different role.</h1>
@@ -22,5 +13,3 @@
             <button type="submit" class="workspace-logout">Sign out and switch accounts</button>
         </form>
     </main>
-</body>
-</html>

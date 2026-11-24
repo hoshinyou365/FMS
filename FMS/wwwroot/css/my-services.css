@@ -1,0 +1,522 @@
+/* =========================================
+FMS SERVICES - SHARED PAGE STYLING
+========================================= */
+
+.workspace-page {
+min-height: 100vh;
+margin: 0;
+background: #f7f8f3;
+color: #172b24;
+font-family: "DM Sans", sans-serif;
+}
+
+/* =========================================
+MY SERVICES PAGE
+========================================= */
+
+.service-main {
+width: calc(100% - 80px);
+max-width: 1180px;
+min-height: calc(100vh - 78px);
+margin: 0 auto;
+padding: 65px 0 80px;
+box-sizing: border-box;
+}
+
+.service-main > .eyebrow {
+margin-bottom: 12px;
+color: #78827b;
+font-size: 10px;
+font-weight: 700;
+letter-spacing: 1px;
+}
+
+/* Page Heading */
+
+.service-main .jobs-heading {
+margin-bottom: 30px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 25px;
+}
+
+.service-main .jobs-heading h1 {
+margin: 0 0 10px;
+color: #172b24;
+font-family: "Manrope", sans-serif;
+font-size: 42px;
+font-weight: 700;
+line-height: 1.2;
+}
+
+.service-main .jobs-heading p {
+margin: 0;
+color: #68716b;
+font-size: 13px;
+line-height: 1.7;
+}
+
+/* Create Service Button */
+
+.service-main .jobs-button {
+min-height: 44px;
+padding: 0 19px;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 12px;
+border: none;
+background: #214e3f;
+color: #fff;
+font-family: "DM Sans", sans-serif;
+font-size: 11px;
+font-weight: 600;
+text-decoration: none;
+white-space: nowrap;
+cursor: pointer;
+transition: .2s ease;
+}
+
+.service-main .jobs-button:hover {
+background: #16392e;
+transform: translateY(-2px);
+}
+
+.service-main .jobs-button span {
+color: #c4ee76;
+font-size: 17px;
+}
+
+/* Empty Catalog */
+
+.service-main .jobs-empty {
+min-height: 170px;
+padding: 32px;
+display: flex;
+flex-direction: column;
+justify-content: center;
+border: 1px solid #e1e5de;
+background: #fff;
+box-sizing: border-box;
+}
+
+.service-main .jobs-empty h2 {
+margin: 0 0 10px;
+color: #172b24;
+font-family: "Manrope", sans-serif;
+font-size: 19px;
+font-weight: 600;
+}
+
+.service-main .jobs-empty p {
+margin: 0 0 18px;
+color: #68716b;
+font-size: 12px;
+line-height: 1.7;
+}
+
+.service-main .jobs-text-link {
+color: #214e3f;
+font-size: 11px;
+font-weight: 700;
+text-decoration: none;
+}
+
+.service-main .jobs-text-link:hover {
+color: #e7795d;
+}
+
+/* =========================================
+SERVICE LISTING CARDS
+========================================= */
+
+.service-manage-list {
+display: grid;
+grid-template-columns: 1fr;
+gap: 16px;
+}
+
+.service-manage-card {
+min-width: 0;
+padding: 25px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 25px;
+border: 1px solid #e1e5de;
+background: #fff;
+box-sizing: border-box;
+transition: .2s ease;
+}
+
+.service-manage-card:hover {
+border-color: #214e3f;
+transform: translateY(-2px);
+}
+
+.service-manage-copy {
+min-width: 0;
+}
+
+.service-card-top {
+margin-bottom: 12px;
+display: flex;
+align-items: center;
+flex-wrap: wrap;
+gap: 12px;
+}
+
+.service-category {
+color: #68716b;
+font-size: 10px;
+font-weight: 600;
+}
+
+.service-state {
+padding: 5px 9px;
+font-size: 9px;
+font-weight: 700;
+}
+
+.service-state.is-active {
+background: #edf4eb;
+color: #214e3f;
+}
+
+.service-state.is-inactive {
+background: #f5eee8;
+color: #a05b3e;
+}
+
+.service-manage-card h2 {
+margin: 0 0 9px;
+font-family: "Manrope", sans-serif;
+font-size: 19px;
+font-weight: 600;
+}
+
+.service-manage-card h2 a {
+color: #172b24;
+text-decoration: none;
+}
+
+.service-manage-card h2 a:hover {
+color: #214e3f;
+}
+
+.service-manage-card p {
+margin: 0;
+color: #68716b;
+font-size: 11px;
+line-height: 1.7;
+}
+
+/* Service Actions */
+
+.service-manage-actions {
+display: flex;
+align-items: center;
+gap: 18px;
+flex-shrink: 0;
+}
+
+.service-manage-actions form {
+margin: 0;
+}
+
+.jobs-inline-button {
+padding: 9px 13px;
+border: 1px solid #dce2da;
+background: #fff;
+color: #214e3f;
+font-family: inherit;
+font-size: 10px;
+font-weight: 600;
+cursor: pointer;
+transition: .2s ease;
+}
+
+.jobs-inline-button:hover {
+border-color: #214e3f;
+background: #214e3f;
+color: #fff;
+}
+
+/* =========================================
+CREATE / EDIT SERVICE FORM
+========================================= */
+
+.service-form-main {
+width: calc(100% - 80px);
+max-width: 1180px;
+margin: 0 auto;
+padding: 65px 0 85px;
+box-sizing: border-box;
+}
+
+/* Form Heading */
+
+.service-form-main > .eyebrow {
+margin-bottom: 12px;
+color: #78827b;
+font-size: 10px;
+font-weight: 700;
+letter-spacing: 1px;
+}
+
+.service-form-main > h1 {
+margin: 0 0 12px;
+color: #172b24;
+font-family: "Manrope", sans-serif;
+font-size: 42px;
+font-weight: 700;
+line-height: 1.2;
+}
+
+.service-form-main > .jobs-lead {
+max-width: 600px;
+margin: 0 0 30px;
+color: #68716b;
+font-size: 13px;
+line-height: 1.7;
+}
+
+/* Form Container */
+
+.service-form {
+width: 100%;
+max-width: 760px;
+padding: 35px;
+border: 1px solid #e1e5de;
+background: #fff;
+box-sizing: border-box;
+}
+
+/* Form Fields */
+
+.service-form-field {
+min-width: 0;
+margin-bottom: 23px;
+}
+
+.service-form-field label {
+display: block;
+margin-bottom: 9px;
+color: #172b24;
+font-size: 12px;
+font-weight: 700;
+}
+
+.service-form-field input,
+.service-form-field textarea,
+.service-form-field select {
+width: 100%;
+min-height: 46px;
+padding: 12px 14px;
+border: 1px solid #dce2da;
+border-radius: 0;
+outline: none;
+background: #fff;
+color: #172b24;
+font-family: "DM Sans", sans-serif;
+font-size: 12px;
+box-sizing: border-box;
+transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.service-form-field textarea {
+min-height: 165px;
+resize: vertical;
+line-height: 1.7;
+}
+
+.service-form-field input:focus,
+.service-form-field textarea:focus,
+.service-form-field select:focus {
+border-color: #214e3f;
+box-shadow: 0 0 0 3px rgba(33, 78, 63, .08);
+}
+
+.service-form-field input::placeholder,
+.service-form-field textarea::placeholder {
+color: #a0a8a1;
+}
+
+.service-form-field small {
+display: block;
+margin-top: 7px;
+color: #89918a;
+font-size: 10px;
+line-height: 1.6;
+}
+
+/* Two Column Fields */
+
+.service-form .jobs-form-row {
+display: grid;
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 18px;
+}
+
+.service-form .jobs-form-row > div {
+min-width: 0;
+}
+
+/* Number Input */
+
+.service-form input[type="number"] {
+appearance: textfield;
+-moz-appearance: textfield;
+}
+
+.service-form input[type="number"]::-webkit-inner-spin-button,
+.service-form input[type="number"]::-webkit-outer-spin-button {
+-webkit-appearance: none;
+margin: 0;
+}
+
+/* Validation */
+
+.service-form-field input:invalid:not(:placeholder-shown),
+.service-form-field textarea:invalid:not(:placeholder-shown) {
+border-color: #c66b55;
+}
+
+.service-form :focus-visible {
+outline: 2px solid #214e3f;
+outline-offset: 2px;
+}
+
+.service-form-main .form-validation {
+max-width: 760px;
+margin: 0 0 20px;
+padding: 15px 18px;
+border: 1px solid #e8c4b9;
+background: #fff5f1;
+color: #a34e3d;
+font-size: 12px;
+line-height: 1.7;
+box-sizing: border-box;
+}
+
+/* Form Actions */
+
+.service-form .jobs-form-actions {
+margin-top: 12px;
+padding-top: 23px;
+display: flex;
+align-items: center;
+gap: 22px;
+border-top: 1px solid #edf0eb;
+}
+
+.service-form .jobs-button {
+min-height: 46px;
+padding: 0 22px;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 12px;
+border: none;
+background: #214e3f;
+color: #fff;
+font-family: "DM Sans", sans-serif;
+font-size: 11px;
+font-weight: 700;
+cursor: pointer;
+transition: .2s ease;
+}
+
+.service-form .jobs-button:hover {
+background: #16392e;
+transform: translateY(-2px);
+}
+
+.service-form .jobs-button span {
+color: #c4ee76;
+font-size: 16px;
+}
+
+.service-form .jobs-text-link {
+color: #68716b;
+font-size: 11px;
+font-weight: 600;
+text-decoration: none;
+}
+
+.service-form .jobs-text-link:hover {
+color: #e7795d;
+}
+
+/* =========================================
+RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 800px) {
+
+.service-main,
+.service-form-main {
+width: calc(100% - 50px);
+padding-top: 45px;
+}
+
+.service-main .jobs-heading h1,
+.service-form-main > h1 {
+font-size: 36px;
+}
+
+.service-form {
+padding: 28px;
+}
+
+}
+
+@media (max-width: 600px) {
+
+.service-main,
+.service-form-main {
+width: calc(100% - 36px);
+padding: 35px 0 55px;
+}
+
+.service-main .jobs-heading {
+align-items: flex-start;
+flex-direction: column;
+}
+
+.service-main .jobs-heading h1,
+.service-form-main > h1 {
+font-size: 30px;
+}
+
+.service-manage-card {
+align-items: flex-start;
+flex-direction: column;
+}
+
+.service-manage-actions {
+width: 100%;
+flex-wrap: wrap;
+}
+
+.service-form {
+padding: 22px 18px;
+}
+
+.service-form .jobs-form-row {
+grid-template-columns: 1fr;
+gap: 0;
+}
+
+.service-form .jobs-form-actions {
+align-items: flex-start;
+flex-direction: column;
+gap: 18px;
+}
+
+.service-form .jobs-button {
+width: 100%;
+}
+
+}

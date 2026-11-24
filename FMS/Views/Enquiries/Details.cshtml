@@ -1,6 +1,7 @@
 @model EnquiryDetailsViewModel
 @{
-    Layout = "_Layout";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["LayoutVariant"] = "enquiry";
     var enquiry = Model.Enquiry;
     var version = Convert.ToBase64String(enquiry.RowVersion);
     ViewData["Title"] = enquiry.Reference;
