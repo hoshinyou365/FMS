@@ -2,16 +2,27 @@
     var headerVariant = ViewData["HeaderVariant"] as string ?? "workspace";
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var isAdmin = User.IsInRole("Admin");
+
+    var currentPath = Context.Request.Path.Value?.TrimEnd('/') ?? "";
+
+    bool IsActive(string path)
+    {
+        return currentPath.Equals(path, StringComparison.OrdinalIgnoreCase)
+            || currentPath.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase);
+    }
 }
+
 @if (headerVariant == "landing")
 {
     <header class="site-header menu-bar">
         <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
+
         <nav class="main-nav" aria-label="Main navigation">
             <a href="#explore">Explore</a>
             <a href="/Services">Browse services</a>
             <a href="#how-it-works">How it works</a>
         </nav>
+
         <div class="header-actions">
             @if (isAuthenticated)
             {
@@ -19,11 +30,15 @@
                 {
                     <a class="sell-link" href="/Admin">Admin</a>
                 }
+
                 <a class="sell-link" href="/Account/Dashboard">My workspace</a>
-                @if (User.IsInRole(nameof(FMS.Models.UserRole.Customer)) || User.IsInRole(nameof(FMS.Models.UserRole.Freelancer)))
+
+                @if (User.IsInRole(nameof(FMS.Models.UserRole.Customer)) ||
+                     User.IsInRole(nameof(FMS.Models.UserRole.Freelancer)))
                 {
                     @await Component.InvokeAsync("NotificationBell")
                 }
+
                 <form class="header-logout" method="post" action="/Account/Logout">
                     @Html.AntiForgeryToken()
                     <button class="login-link" type="submit">Log out</button>
@@ -42,28 +57,74 @@ else if (headerVariant == "account")
 {
     <header class="account-header menu-bar">
         <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
-        <p>@ViewData["AccountHeaderPrompt"] <a href="@ViewData["AccountHeaderUrl"]">@ViewData["AccountHeaderLink"]</a></p>
+
+        <p>
+            @ViewData["AccountHeaderPrompt"]
+            <a href="@ViewData["AccountHeaderUrl"]">
+                @ViewData["AccountHeaderLink"]
+            </a>
+        </p>
     </header>
 }
 else
 {
     <header class="workspace-header menu-bar">
-        <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
+
+        <a class="wordmark" href="/" aria-label="FMS home">
+            fms<span>.</span>
+        </a>
+
         <nav class="workspace-nav" aria-label="Main navigation">
+
             @if (isAdmin)
             {
-                <a href="/Admin">Accounts</a>
-                <a href="/Enquiries">Enquiries</a>
-                <a href="/Admin/Payments">Payments</a>
-                <a href="/Reviews/Moderation">Reviews</a>
+                <a href="/Admin"
+                   class="@(IsActive("/Admin") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Admin") ? "page" : null)">
+                    Accounts
+                </a>
+
+                <a href="/Enquiries"
+                   class="@(IsActive("/Enquiries") ? "is-active" : "")">
+                    Enquiries
+                </a>
+
+                <a href="/Admin/Payments"
+                   class="@(IsActive("/Admin/Payments") ? "is-active" : "")">
+                    Payments
+                </a>
+
+                <a href="/Reviews/Moderation"
+                   class="@(IsActive("/Reviews/Moderation") ? "is-active" : "")">
+                    Reviews
+                </a>
             }
             else if (isAuthenticated)
             {
-                <a href="/Account/Dashboard">Dashboard</a>
-                <a href="/Jobs">Jobs</a>
-                <a href="/Services">Services</a>
-                <a href="/Enquiries">Enquiries</a>
-                <a href="/Reviews">Reviews</a>
+                <a href="/Account/Dashboard"
+                   class="@(IsActive("/Account/Dashboard") ? "is-active" : "")">
+                    Dashboard
+                </a>
+
+                <a href="/Jobs"
+                   class="@(IsActive("/Jobs") ? "is-active" : "")">
+                    Jobs
+                </a>
+
+                <a href="/Services"
+                   class="@(IsActive("/Services") ? "is-active" : "")">
+                    Services
+                </a>
+
+                <a href="/Enquiries"
+                   class="@(IsActive("/Enquiries") ? "is-active" : "")">
+                    Enquiries
+                </a>
+
+                <a href="/Reviews"
+                   class="@(IsActive("/Reviews") ? "is-active" : "")">
+                    Reviews
+                </a>
             }
             else
             {
@@ -71,24 +132,41 @@ else
                 <a href="/Jobs">Jobs</a>
                 <a href="/Account/Login">Log in</a>
             }
+
         </nav>
+
         <div class="workspace-header-tools">
+
             @if (isAuthenticated)
             {
                 <span class="workspace-user">
-                    <span class="role-marker">@(isAdmin ? "ADMIN" : User.IsInRole("Freelancer") ? "FREELANCER" : "CUSTOMER")</span>
+                    <span class="role-marker">
+                        @(isAdmin ? "ADMIN" :
+                          User.IsInRole("Freelancer") ? "FREELANCER" : "CUSTOMER")
+                    </span>
+
                     <span>@User.Identity?.Name</span>
                 </span>
+
                 @if (!isAdmin)
                 {
                     @await Component.InvokeAsync("NotificationBell")
                 }
-                <a class="profile-header-link" href="/Account/EditProfile">Profile</a>
+
+                <a class="profile-header-link" href="/Account/EditProfile">
+                    Profile
+                </a>
+
                 <form method="post" action="/Account/Logout">
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="workspace-logout">Log out</button>
+
+                    <button type="submit" class="workspace-logout">
+                        Log out
+                    </button>
                 </form>
             }
+
         </div>
+
     </header>
 }
