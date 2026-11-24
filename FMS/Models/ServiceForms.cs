@@ -1,4 +1,6 @@
+
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace FMS.Models;
 
@@ -23,6 +25,12 @@ public sealed class ServiceFormModel
 
     [Range(0, 100)]
     public int RevisionLimit { get; set; }
+
+    // New: Upload up to 5 service images
+    public List<IFormFile> Images { get; set; } = [];
+
+    // New: IDs of existing images selected for removal
+    public List<int> RemoveImageIds { get; set; } = [];
 }
 
 public sealed class ServiceFormPageViewModel
@@ -30,6 +38,9 @@ public sealed class ServiceFormPageViewModel
     public ServiceFormModel Form { get; set; } = new();
     public IReadOnlyList<Category> Categories { get; set; } = [];
     public bool IsEditing { get; set; }
+
+    // New: Display images already uploaded
+    public IReadOnlyList<ServiceImage> ExistingImages { get; set; } = [];
 }
 
 public sealed class ServiceCatalogViewModel

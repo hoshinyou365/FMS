@@ -2,14 +2,40 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Access denied";
     ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/access-denied.css" };
 }
-    <main class="workspace-main">
-        <p class="eyebrow">THIS WORKSPACE ISN’T AVAILABLE</p>
+
+<main class="workspace-main access-denied-main">
+    <section class="access-denied-card">
+        <div class="access-denied-icon" aria-hidden="true">!</div>
+
+        <p class="eyebrow">ACCESS RESTRICTED</p>
+
         <h1>Your account has a different role.</h1>
-        <p class="workspace-intro">Sign in with the account type assigned to this workspace.</p>
-        <a class="back-home" href="/Account/Dashboard">Go to your workspace <span aria-hidden="true">&#8594;</span></a>
-        <form class="denied-logout" method="post" action="/Account/Logout">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="workspace-logout">Sign out and switch accounts</button>
-        </form>
-    </main>
+
+        <p class="access-denied-description">
+            Sorry, you don't have permission to access this workspace.
+            Please sign in with an account that has the required access.
+        </p>
+
+        <div class="access-denied-actions">
+            <a class="access-denied-primary" href="/Account/Dashboard">
+                Go to my workspace
+                <span aria-hidden="true">→</span>
+            </a>
+
+            <form method="post" action="/Account/Logout">
+                @Html.AntiForgeryToken()
+
+                <button type="submit" class="access-denied-secondary">
+                    Sign out and switch accounts
+                </button>
+            </form>
+        </div>
+
+        <div class="access-denied-footer">
+            <span>FMS SUPPORT</span>
+            <p>If you believe this is a mistake, please contact the administrator.</p>
+        </div>
+    </section>
+</main>

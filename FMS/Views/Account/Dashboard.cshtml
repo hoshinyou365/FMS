@@ -246,266 +246,362 @@
             </a>
 
         }
-        else
-        {
-            <!-- CUSTOMER DASHBOARD -->
+        
+    else
+    {
+        <!-- CUSTOMER DASHBOARD -->
 
-            <div class="customer-main">
+        <div class="customer-main customer-dashboard-redesign">
 
-                <section class="customer-welcome"
-                         aria-labelledby="customer-welcome-title">
+            <!-- WELCOME HERO -->
+            <section class="customer-hero"
+                     aria-labelledby="customer-welcome-title">
 
-                    <div class="customer-welcome-copy">
+                <div class="customer-hero-copy">
 
-                        <p class="eyebrow">
-                            <span class="customer-eyebrow-dot"></span>
-                            YOUR PROJECT WORKSPACE
+                    <p class="customer-hero-eyebrow">
+                        <span></span>
+                        YOUR PROJECT WORKSPACE
+                    </p>
+
+                    <h1 id="customer-welcome-title">
+                        Welcome, @User.Identity?.Name.
+                        <br />
+                        Let's make something <em>great.</em>
+                    </h1>
+
+                    <p>
+                        Turn your ideas into reality. Post a project,
+                        connect with talented freelancers and manage
+                        your projects in one place.
+                    </p>
+
+                    <div class="customer-hero-actions">
+
+                        <a href="/Jobs/Create" class="customer-btn-primary">
+                            Post a project brief →
+                        </a>
+
+                        <a href="/Services" class="customer-btn-secondary">
+                            Explore services →
+                        </a>
+
+                    </div>
+                </div>
+
+                <div class="customer-hero-visual" aria-hidden="true">
+
+                    <span class="customer-hero-circle"></span>
+                    <span class="customer-hero-spark">✳</span>
+
+                    <div class="customer-hero-card">
+
+                        <span>YOUR NEXT PROJECT</span>
+
+                        <strong>✦</strong>
+
+                        <p>
+                            Big ideas<br />
+                            start here.
                         </p>
 
-                        <h1 id="customer-welcome-title">
-                            Good things start<br />
-                            with a <em>great idea.</em>
-                        </h1>
+                    </div>
 
-                        <p class="customer-welcome-text">
-                            Bring your next project to life with the right
-                            creative talent. Start with a brief, then choose
-                            the freelancer who fits.
+                </div>
+
+            </section>
+
+
+            <!-- PROJECT OVERVIEW -->
+            <section class="customer-overview-section">
+
+                <div class="customer-v2-heading">
+
+                    <div>
+                        <p class="customer-v2-eyebrow">
+                            YOUR WORKSPACE
                         </p>
 
-                        <div class="customer-welcome-actions">
+                        <h2>Everything in one place.</h2>
 
-                            <a class="customer-primary-action"
-                               href="/Jobs/Create">
-                                Post a project brief
-                                <span aria-hidden="true">↗</span>
-                            </a>
-
-                            <a class="customer-secondary-action"
-                               href="/#explore">
-                                Explore services
-                                <span aria-hidden="true">→</span>
-                            </a>
-
-                        </div>
-
+                        <p>Quick access to your FMS activities.</p>
                     </div>
 
+                </div>
 
-                    <div class="customer-welcome-art" aria-hidden="true">
 
-                        <span class="customer-art-spark customer-art-spark-one">
-                            ✳
+                <div class="customer-overview-grid">
+
+                    <a href="/Jobs" class="customer-overview-card">
+
+                        <span class="customer-overview-icon">▤</span>
+
+                        <span class="customer-overview-label">
+                            Projects
                         </span>
 
-                        <span class="customer-art-spark customer-art-spark-two">
-                            ✳
+                        <strong>My projects</strong>
+
+                        <small>Manage your project requests →</small>
+
+                    </a>
+
+
+                    <a href="/Enquiries" class="customer-overview-card">
+
+                        <span class="customer-overview-icon orange">✉</span>
+
+                        <span class="customer-overview-label">
+                            Communication
                         </span>
 
-                        <div class="customer-art-card">
+                        <strong>Enquiries</strong>
 
-                            <span class="customer-art-label">
-                                YOUR NEXT PROJECT
-                            </span>
+                        <small>Contact and communicate with FMS →</small>
 
-                            <span class="customer-art-symbol">
-                                ✦
-                            </span>
+                    </a>
 
-                            <span class="customer-art-caption">
-                                A good idea<br />
-                                is a great start.
-                            </span>
+
+                    <a href="/Services" class="customer-overview-card">
+
+                        <span class="customer-overview-icon">◇</span>
+
+                        <span class="customer-overview-label">
+                            Discover
+                        </span>
+
+                        <strong>Services</strong>
+
+                        <small>Find freelancers and services →</small>
+
+                    </a>
+
+
+                    <a href="/Reviews" class="customer-overview-card">
+
+                        <span class="customer-overview-icon orange">☆</span>
+
+                        <span class="customer-overview-label">
+                            Feedback
+                        </span>
+
+                        <strong>My reviews</strong>
+
+                        <small>Manage your feedback →</small>
+
+                    </a>
+
+                </div>
+
+            </section>
+
+
+            <!-- RECENT PROJECTS -->
+            <section class="customer-project-section">
+
+                <div class="customer-v2-heading">
+
+                    <div>
+                        <p class="customer-v2-eyebrow">
+                            PROJECT MANAGEMENT
+                        </p>
+
+                        <h2>Your recent projects.</h2>
+
+                        <p>Keep track of the work you have started.</p>
+                    </div>
+
+                    <a href="/Jobs" class="customer-v2-view-link">
+                        View all projects →
+                    </a>
+
+                </div>
+
+
+                <div class="customer-project-empty">
+
+                    <span class="customer-empty-icon">＋</span>
+
+                    <h3>Ready for your next project?</h3>
+
+                    <p>
+                        Start by sharing your project requirements.
+                        Freelancers can review your brief and submit
+                        proposals that match your needs.
+                    </p>
+
+                    <a href="/Jobs/Create" class="customer-btn-primary">
+                        Create a project →
+                    </a>
+
+                </div>
+
+            </section>
+
+
+            <!-- DISCOVER SERVICES -->
+            <section class="customer-discover-section">
+
+                <div class="customer-v2-heading">
+
+                    <div>
+                        <p class="customer-v2-eyebrow">
+                            FIND THE RIGHT TALENT
+                        </p>
+
+                        <h2>Explore what you can create.</h2>
+
+                        <p>
+                            Discover services to help bring your ideas to life.
+                        </p>
+                    </div>
+
+                    <a href="/Services" class="customer-v2-view-link">
+                        Browse all services →
+                    </a>
+
+                </div>
+
+
+                <div class="customer-discover-grid">
+
+                    <a href="/Services" class="customer-discover-card">
+
+                        <div class="customer-discover-art">
+                            <span>✦</span>
+                        </div>
+
+                        <div class="customer-discover-info">
+
+                            <span>CREATIVE SERVICES</span>
+
+                            <h3>Design and Branding</h3>
+
+                            <p>
+                                Find creative talent for your brand,
+                                graphics and visual content.
+                            </p>
+
+                            <strong>Explore services →</strong>
 
                         </div>
 
-                        <span class="customer-art-orbit"></span>
-
-                    </div>
-
-                </section>
+                    </a>
 
 
-                <!-- Customer Actions -->
-                <section class="customer-actions-section"
-                         aria-labelledby="customer-actions-title">
+                    <a href="/Services" class="customer-discover-card">
 
-                    <div class="customer-section-heading">
+                        <div class="customer-discover-art design-art">
+                            <span>✧</span>
+                        </div>
 
-                        <div>
+                        <div class="customer-discover-info">
 
-                            <p class="eyebrow">
-                                MAKE YOUR NEXT MOVE
+                            <span>MARKETING SERVICES</span>
+
+                            <h3>Digital Marketing</h3>
+
+                            <p>
+                                Discover freelancers to support your
+                                marketing and online presence.
                             </p>
 
-                            <h2 id="customer-actions-title">
-                                Your project, your pace.
-                            </h2>
+                            <strong>Explore services →</strong>
 
                         </div>
 
-                        <a class="customer-all-projects" href="/Jobs">
-                            Go to my projects
-                            <span aria-hidden="true">→</span>
-                        </a>
+                    </a>
 
+                </div>
+
+            </section>
+
+
+            <!-- QUICK LINKS -->
+            <section class="customer-activity-section">
+
+                <div class="customer-v2-heading">
+
+                    <div>
+                        <p class="customer-v2-eyebrow">
+                            ACCOUNT AND SUPPORT
+                        </p>
+
+                        <h2>Stay connected.</h2>
                     </div>
 
-
-                    <div class="customer-action-grid">
-
-                        <a class="customer-action-card customer-action-featured"
-                           href="/Jobs/Create">
-
-                            <span class="customer-action-number">
-                                01 / START
-                            </span>
-
-                            <span class="customer-action-icon"
-                                  aria-hidden="true">+</span>
-
-                            <h3>Post a project</h3>
-
-                            <p>
-                                Share your goals, budget, and what you need.
-                                Freelancers can respond with proposals.
-                            </p>
-
-                            <span class="customer-card-link">
-                                Create a brief
-                                <span aria-hidden="true">↗</span>
-                            </span>
-
-                        </a>
+                </div>
 
 
-                        <a class="customer-action-card" href="/Jobs">
+                <div class="customer-activity-list">
 
-                            <span class="customer-action-number">
-                                02 / MANAGE
-                            </span>
+                    <a href="/Account/EditProfile"
+                       class="customer-activity-item">
 
-                            <span class="customer-action-icon customer-icon-outline"
-                                  aria-hidden="true">☷</span>
+                        <span class="customer-activity-icon">✓</span>
 
-                            <h3>Track your projects</h3>
+                        <span class="customer-activity-copy">
 
-                            <p>
-                                See your requests, review incoming proposals,
-                                and keep everything moving.
-                            </p>
+                            <strong>Keep your profile updated</strong>
 
-                            <span class="customer-card-link">
-                                View my projects
-                                <span aria-hidden="true">→</span>
-                            </span>
+                            <small>
+                                Make sure your contact information is correct.
+                            </small>
 
-                        </a>
+                        </span>
 
+                        <span class="customer-activity-arrow">→</span>
 
-                        <a class="customer-action-card" href="/#explore">
-
-                            <span class="customer-action-number">
-                                03 / DISCOVER
-                            </span>
-
-                            <span class="customer-action-icon customer-icon-spark"
-                                  aria-hidden="true">✧</span>
-
-                            <h3>Find inspiration</h3>
-
-                            <p>
-                                Explore creative services and discover the
-                                talent that can make your idea happen.
-                            </p>
-
-                            <span class="customer-card-link">
-                                Explore services
-                                <span aria-hidden="true">→</span>
-                            </span>
-
-                        </a>
-
-                    </div>
-
-                </section>
-
-
-                <!-- Customer Profile -->
-                <section class="customer-profile-note"
-                         aria-label="Profile settings">
-
-                    <span class="customer-profile-note-icon"
-                          aria-hidden="true">✓</span>
-
-                    <p>
-                        <strong>
-                            A polished profile makes collaboration easier.
-                        </strong>
-                        Keep your contact details up to date so freelancers
-                        know how to reach you.
-                    </p>
-
-                    <a href="/Account/EditProfile">
-                        Review profile
-                        <span aria-hidden="true">↗</span>
                     </a>
 
-                </section>
 
+                    <a href="/Enquiries"
+                       class="customer-activity-item">
 
-                <!-- Customer Support -->
-                <section class="customer-profile-note"
-                         aria-label="Customer support">
+                        <span class="customer-activity-icon">✉</span>
 
-                    <span class="customer-profile-note-icon"
-                          aria-hidden="true">?</span>
+                        <span class="customer-activity-copy">
 
-                    <p>
-                        <strong>
-                            A question along the way?
-                        </strong>
-                        Get help with your account, projects, or payments
-                        and follow every reply in one place.
-                    </p>
+                            <strong>Need help? Visit your enquiries.</strong>
 
-                    <a href="/Enquiries">
-                        My enquiries
-                        <span aria-hidden="true">↗</span>
+                            <small>
+                                Contact the team and follow up on your questions.
+                            </small>
+
+                        </span>
+
+                        <span class="customer-activity-arrow">→</span>
+
                     </a>
 
-                </section>
 
+                    <a href="/Reviews"
+                       class="customer-activity-item">
 
-                <!-- Customer Reviews -->
-                <section class="customer-profile-note"
-                         aria-label="Customer reviews">
+                        <span class="customer-activity-icon">☆</span>
 
-                    <span class="customer-profile-note-icon"
-                          aria-hidden="true">★</span>
+                        <span class="customer-activity-copy">
 
-                    <p>
-                        <strong>
-                            How was your last collaboration?
-                        </strong>
-                        Review completed purchases and manage the feedback
-                        you have shared.
-                    </p>
+                            <strong>Share your experience</strong>
 
-                    <a href="/Reviews">
-                        My reviews
-                        <span aria-hidden="true">↗</span>
+                            <small>
+                                View and manage your customer reviews.
+                            </small>
+
+                        </span>
+
+                        <span class="customer-activity-arrow">→</span>
+
                     </a>
 
-                </section>
+                </div>
+
+            </section>
 
 
-                <a class="customer-home-link" href="/">
-                    Back to FMS home
-                </a>
+            <a class="customer-home-link" href="/">
+                ← Back to FMS home
+            </a>
 
-            </div>
-        }
-
-    </main>
-
+        </div>
+    }

@@ -26,9 +26,10 @@
             @Html.ValidationSummary(false, "", new { @class = "form-validation" })
         }
 
-        <form class="jobs-form service-form"
-              method="post"
-              action="@action">
+    <form class="jobs-form service-form"
+          method="post"
+          action="@action"
+          enctype="multipart/form-data">
 
             @Html.AntiForgeryToken()
 
@@ -161,6 +162,62 @@
                 </div>
 
             </div>
+
+            
+        <!-- Service Images -->
+        <div class="service-form-field service-image-upload">
+
+            <label for="Images">Service images</label>
+
+            <p class="image-upload-description">
+                Upload up to 5 images to showcase your service.
+                The first image will be used as your cover image.
+            </p>
+
+            <input id="Images"
+                   name="Images"
+                   type="file"
+                   accept="image/jpeg,image/png,image/webp"
+                   multiple />
+
+            <small>Supported formats: JPG, PNG and WEBP. Maximum 5 images.</small>
+
+            @if (Model.IsEditing && Model.ExistingImages.Any())
+            {
+                <div class="existing-service-images">
+
+                    <p><strong>Currently uploaded images</strong></p>
+
+                    <div class="service-image-preview-grid">
+
+                        @foreach (var image in Model.ExistingImages.OrderBy(image => image.DisplayOrder))
+                        {
+                            <div class="service-image-preview">
+
+                                <img src="@image.ImagePath"
+                                     alt="Service image" />
+
+                                <label>
+                                    <input type="checkbox"
+                                           name="RemoveImageIds"
+                                           value="@image.ServiceImageId" />
+                                    Remove image
+                                </label>
+
+                            </div>
+                        }
+
+                    </div>
+
+                </div>
+            }
+
+            <div id="selectedImagePreview"
+                 class="service-image-preview-grid">
+            </div>
+
+        </div>
+
 
             <!-- Form Buttons -->
             <div class="jobs-form-actions service-form-actions">

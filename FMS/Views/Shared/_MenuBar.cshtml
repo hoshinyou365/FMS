@@ -2,20 +2,25 @@
     var headerVariant = ViewData["HeaderVariant"] as string ?? "workspace";
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var isAdmin = User.IsInRole("Admin");
+    var isFreelancer = User.IsInRole("Freelancer");
+    var isCustomer = User.IsInRole("Customer");
 
     var currentPath = Context.Request.Path.Value?.TrimEnd('/') ?? "";
 
-    bool IsActive(string path)
+    bool IsActive(string path, bool includeChildren = true)
     {
         return currentPath.Equals(path, StringComparison.OrdinalIgnoreCase)
-            || currentPath.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase);
+            || (includeChildren &&
+                currentPath.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase));
     }
 }
 
 @if (headerVariant == "landing")
 {
     <header class="site-header menu-bar">
-        <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
+        <a class="wordmark" href="/" aria-label="FMS home">
+            fms<span>.</span>
+        </a>
 
         <nav class="main-nav" aria-label="Main navigation">
             <a href="#explore">Explore</a>
@@ -33,8 +38,7 @@
 
                 <a class="sell-link" href="/Account/Dashboard">My workspace</a>
 
-                @if (User.IsInRole(nameof(FMS.Models.UserRole.Customer)) ||
-                     User.IsInRole(nameof(FMS.Models.UserRole.Freelancer)))
+                @if (isCustomer || isFreelancer)
                 {
                     @await Component.InvokeAsync("NotificationBell")
                 }
@@ -56,7 +60,9 @@
 else if (headerVariant == "account")
 {
     <header class="account-header menu-bar">
-        <a class="wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
+        <a class="wordmark" href="/" aria-label="FMS home">
+            fms<span>.</span>
+        </a>
 
         <p>
             @ViewData["AccountHeaderPrompt"]
@@ -68,105 +74,159 @@ else if (headerVariant == "account")
 }
 else
 {
-    <header class="workspace-header menu-bar">
+    <aside class="workspace-sidebar">
 
-        <a class="wordmark" href="/" aria-label="FMS home">
+        <a class="sidebar-brand" href="/" aria-label="FMS home">
             fms<span>.</span>
         </a>
 
-        <nav class="workspace-nav" aria-label="Main navigation">
+        @if (isAuthenticated)
+        {
+            <div class="sidebar-profile">
+                <div class="sidebar-avatar" aria-hidden="true">
+                    @((User.Identity?.Name ?? "U").Substring(0, 1).ToUpper())
+                </div>
+
+                <div class="sidebar-profile-info">
+                    <strong>@User.Identity?.Name</strong>
+                    <span>
+                        @(isAdmin ? "Administrator" :
+                          isFreelancer ? "Freelancer" :
+                          isCustomer ? "Customer" : "Member")
+                    </span>
+                </div>
+            </div>
+        }
+
+        <nav class="sidebar-navigation" aria-label="Workspace navigation">
+
+            <span class="sidebar-section-label">WORKSPACE</span>
 
             @if (isAdmin)
             {
                 <a href="/Admin"
-                   class="@(IsActive("/Admin") ? "is-active" : "")"
-                   aria-current="@(IsActive("/Admin") ? "page" : null)">
-                    Accounts
+                   class="sidebar-link @(IsActive("/Admin", false) ? "is-active" : "")"
+                   aria-current="@(IsActive("/Admin", false) ? "page" : null)">
+                    <span class="sidebar-icon" aria-hidden="true">▦</span>
+                    <span>Accounts</span>
                 </a>
 
                 <a href="/Enquiries"
-                   class="@(IsActive("/Enquiries") ? "is-active" : "")">
-                    Enquiries
+                   class="sidebar-link @(IsActive("/Enquiries") ? "is-active" : "")">
+                    <span class="sidebar-icon" aria-hidden="true">✉</span>
+                    <span>Enquiries</span>
                 </a>
 
                 <a href="/Admin/Payments"
-                   class="@(IsActive("/Admin/Payments") ? "is-active" : "")">
-                    Payments
+                   class="sidebar-link @(IsActive("/Admin/Payments") ? "is-active" : "")">
+                    <span class="sidebar-icon" aria-hidden="true">＄</span>
+                    <span>Payments</span>
                 </a>
 
                 <a href="/Reviews/Moderation"
-                   class="@(IsActive("/Reviews/Moderation") ? "is-active" : "")">
-                    Reviews
+                   class="sidebar-link @(IsActive("/Reviews/Moderation") ? "is-active" : "")">
+                    <span class="sidebar-icon" aria-hidden="true">☆</span>
+                    <span>Reviews</span>
                 </a>
             }
             else if (isAuthenticated)
             {
                 <a href="/Account/Dashboard"
-                   class="@(IsActive("/Account/Dashboard") ? "is-active" : "")">
-                    Dashboard
+                   class="sidebar-link @(IsActive("/Account/Dashboard") ? "is-active" : "")">
+                    <span class="sidebar-icon" aria-hidden="true">⌂</span>
+                    <span>Dashboard</span>
                 </a>
 
                 <a href="/Jobs"
-                   class="@(IsActive("/Jobs") ? "is-active" : "")">
-                    Jobs
+                   class="sidebar-link @(IsActive("/Jobs") ? "is-active" : "")">
+                    <span class="sidebar-icon" aria-hidden="true">▤</span>
+                    <span>Jobs</span>
                 </a>
 
                 <a href="/Services"
-                   class="@(IsActive("/Services") ? "is-active" : "")">
-                    Services
+                   class="sidebar-link @(IsActive("/Services") ? "is-active" : "")">
+                    <span class="sidebar-icon" aria-hidden="true">◇</span>
+                    <span>Services</span>
                 </a>
 
-                <a href="/Enquiries"
-                   class="@(IsActive("/Enquiries") ? "is-active" : "")">
-                    Enquiries
-                </a>
+                @if (isFreelancer)
+                {
+                    <a href="/Services/MyServices"
+                       class="sidebar-link @(IsActive("/Services/MyServices") ? "is-active" : "")">
+                        <span class="sidebar-icon" aria-hidden="true">▣</span>
+                        <span>My Services</span>
+                    </a>
+
+                    <a href="/Jobs/MyProposals"
+                       class="sidebar-link @(IsActive("/Jobs/MyProposals") ? "is-active" : "")">
+                        <span class="sidebar-icon" aria-hidden="true">▧</span>
+                        <span>My Proposals</span>
+                    </a>
+                }
+
+                @if (isCustomer)
+                {
+                    <a href="/Enquiries"
+                       class="sidebar-link @(IsActive("/Enquiries") ? "is-active" : "")">
+                        <span class="sidebar-icon" aria-hidden="true">✉</span>
+                        <span>Enquiries</span>
+                    </a>
+                }
 
                 <a href="/Reviews"
-                   class="@(IsActive("/Reviews") ? "is-active" : "")">
-                    Reviews
+                   class="sidebar-link @(IsActive("/Reviews") ? "is-active" : "")">
+                    <span class="sidebar-icon" aria-hidden="true">☆</span>
+                    <span>Reviews</span>
                 </a>
             }
             else
             {
-                <a href="/Services">Services</a>
-                <a href="/Jobs">Jobs</a>
-                <a href="/Account/Login">Log in</a>
+                <a href="/Services" class="sidebar-link">
+                    <span class="sidebar-icon" aria-hidden="true">◇</span>
+                    <span>Services</span>
+                </a>
+
+                <a href="/Jobs" class="sidebar-link">
+                    <span class="sidebar-icon" aria-hidden="true">▤</span>
+                    <span>Jobs</span>
+                </a>
+
+                <a href="/Account/Login" class="sidebar-link">
+                    <span class="sidebar-icon" aria-hidden="true">↪</span>
+                    <span>Log in</span>
+                </a>
             }
 
         </nav>
 
-        <div class="workspace-header-tools">
+        <div class="sidebar-bottom">
 
             @if (isAuthenticated)
             {
-                <span class="workspace-user">
-                    <span class="role-marker">
-                        @(isAdmin ? "ADMIN" :
-                          User.IsInRole("Freelancer") ? "FREELANCER" : "CUSTOMER")
-                    </span>
-
-                    <span>@User.Identity?.Name</span>
-                </span>
-
-                @if (!isAdmin)
-                {
+                <div class="sidebar-notification">
                     @await Component.InvokeAsync("NotificationBell")
-                }
+                </div>
 
-                <a class="profile-header-link" href="/Account/EditProfile">
-                    Profile
+                <a href="/Account/EditProfile" class="sidebar-link">
+                    <span class="sidebar-icon" aria-hidden="true">⚙</span>
+                    <span>Profile settings</span>
                 </a>
 
-                <form method="post" action="/Account/Logout">
+                <form method="post" action="/Account/Logout" class="sidebar-logout-form">
                     @Html.AntiForgeryToken()
 
-                    <button type="submit" class="workspace-logout">
-                        Log out
+                    <button type="submit" class="sidebar-link sidebar-logout">
+                        <span class="sidebar-icon" aria-hidden="true">↪</span>
+                        <span>Log out</span>
                     </button>
                 </form>
             }
 
+            <div class="sidebar-footer">
+                <span>FMS MARKETPLACE</span>
+                <small>Build your next opportunity.</small>
+            </div>
         </div>
 
-    </header>
+    </aside>
 }

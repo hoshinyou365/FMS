@@ -1,21 +1,28 @@
 @model FMS.Models.NotificationBellViewModel
-<details class="notification-bell">
+
+<details class="notification-bell" open>
     <summary aria-label="Notifications, @Model.UnreadCount unread">
         <span aria-hidden="true">&#128276;</span>
         <span>Notifications</span>
+
         @if (Model.UnreadCount > 0)
         {
             <span class="notification-count">@Model.UnreadCount</span>
         }
     </summary>
+
     <div class="notification-popover">
+
         <div class="notification-popover-heading">
             <strong>Notifications</strong>
             <a href="/Notifications">View all</a>
         </div>
+
         @if (Model.Notifications.Count == 0)
         {
-            <p class="notification-empty">You’re all caught up.</p>
+            <p class="notification-empty">
+                You’re all caught up.
+            </p>
         }
         else
         {
@@ -24,21 +31,37 @@
                 {
                     <li class="@(notification.IsRead ? "" : "notification-unread")">
                         <a href="/Notifications/Open/@notification.NotificationId">
+
                             <strong>@notification.Title</strong>
+
                             <span>@notification.Content</span>
-                            <time datetime="@notification.CreatedDate.ToString("O")">@notification.CreatedDate.ToLocalTime().ToString("MMM d, h:mm tt")</time>
+
+                            <time datetime="@notification.CreatedDate.ToString("O")">
+                                @notification.CreatedDate.ToLocalTime().ToString("MMM d, h:mm tt")
+                            </time>
+
                         </a>
                     </li>
                 }
             </ul>
         }
+
         @if (Model.UnreadCount > 0)
         {
             <form method="post" action="/Notifications/MarkAllRead">
+
                 @Html.AntiForgeryToken()
-                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
-                <button type="submit" class="notification-mark-all">Mark all as read</button>
+
+                <input type="hidden"
+                       name="returnUrl"
+                       value="@Context.Request.Path@Context.Request.QueryString" />
+
+                <button type="submit" class="notification-mark-all">
+                    Mark all as read
+                </button>
+
             </form>
         }
+
     </div>
 </details>

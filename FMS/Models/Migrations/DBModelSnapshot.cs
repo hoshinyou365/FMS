@@ -847,6 +847,32 @@ namespace FMS.Models.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FMS.Models.ServiceImage", b =>
+                {
+                    b.Property<int>("ServiceImageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ServiceImageId"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImagePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ServiceImageId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("ServiceImages");
+                });
+
             modelBuilder.Entity("FMS.Models.ServiceTag", b =>
                 {
                     b.Property<int>("ServiceId")
@@ -1281,6 +1307,17 @@ namespace FMS.Models.Migrations
                     b.Navigation("FreelancerProfile");
                 });
 
+            modelBuilder.Entity("FMS.Models.ServiceImage", b =>
+                {
+                    b.HasOne("FMS.Models.Service", "Service")
+                        .WithMany("Images")
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Service");
+                });
+
             modelBuilder.Entity("FMS.Models.ServiceTag", b =>
                 {
                     b.HasOne("FMS.Models.Service", "Service")
@@ -1358,6 +1395,8 @@ namespace FMS.Models.Migrations
 
             modelBuilder.Entity("FMS.Models.Service", b =>
                 {
+                    b.Navigation("Images");
+
                     b.Navigation("OrderItems");
 
                     b.Navigation("ServiceTags");

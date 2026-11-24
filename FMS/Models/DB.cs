@@ -9,6 +9,7 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<CustomerProfile> CustomerProfiles { get; set; } = null!;
     public DbSet<Category> Categories { get; set; } = null!;
     public DbSet<Service> Services { get; set; } = null!;
+    public DbSet<ServiceImage> ServiceImages { get; set; } = null!;
     public DbSet<Order> Orders { get; set; } = null!;
     public DbSet<OrderItem> OrderItems { get; set; } = null!;
     public DbSet<Payment> Payments { get; set; } = null!;
@@ -124,6 +125,18 @@ public class DB(DbContextOptions options) : DbContext(options)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.ToTable(table => table.HasCheckConstraint(
                 "CK_Services_Price", "[Price] >= 0"));
+        });
+
+        modelBuilder.Entity<ServiceImage>(entity =>
+        {
+            entity.Property(image => image.ImagePath)
+                .HasMaxLength(500)
+                .IsRequired();
+
+            entity.HasOne(image => image.Service)
+                .WithMany(service => service.Images)
+                .HasForeignKey(image => image.ServiceId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Order>(entity =>
@@ -479,6 +492,17 @@ public class Service
     public Category Category { get; set; } = null!;
     public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
     public ICollection<ServiceTag> ServiceTags { get; set; } = new List<ServiceTag>();
+    public ICollection<ServiceImage> Images { get; set; } = new List<ServiceImage>();
+}
+
+public class ServiceImage
+{
+    public int ServiceImageId { get; set; }
+    public int ServiceId { get; set; }
+    public required string ImagePath { get; set; }
+    public int DisplayOrder { get; set; }
+
+    public Service Service { get; set; } = null!;
 }
 
 public enum ServiceStatus

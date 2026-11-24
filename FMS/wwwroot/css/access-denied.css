@@ -1,0 +1,151 @@
+﻿
+/* =========================================
+   ACCESS DENIED PAGE
+========================================= */
+
+.access-denied-main {
+    min-height: 100vh;
+    padding: 70px 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.access-denied-card {
+    width: 100%;
+    max-width: 560px;
+    padding: 55px 50px;
+    border: 1px solid #e1e5de;
+    background: #fff;
+    text-align: center;
+    box-sizing: border-box;
+    box-shadow: 0 12px 35px rgba(29, 41, 37, .04);
+}
+
+.access-denied-icon {
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fff2ed;
+    color: #e7795d;
+    font-family: "Manrope", sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+}
+
+.access-denied-card .eyebrow {
+    margin: 0 0 13px;
+    color: #e7795d;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+}
+
+.access-denied-card h1 {
+    margin: 0 0 15px;
+    color: #172b24;
+    font-family: "Manrope", sans-serif;
+    font-size: 30px;
+    line-height: 1.35;
+}
+
+.access-denied-description {
+    max-width: 420px;
+    margin: 0 auto 30px;
+    color: #68716b;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* Actions */
+
+.access-denied-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.access-denied-primary {
+    width: 100%;
+    max-width: 270px;
+    min-height: 46px;
+    padding: 0 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #214e3f;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background .2s ease, transform .2s ease;
+}
+
+    .access-denied-primary:hover {
+        background: #16392e;
+        transform: translateY(-2px);
+    }
+
+.access-denied-actions form {
+    margin: 0;
+}
+
+.access-denied-secondary {
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    color: #68716b;
+    font-family: "DM Sans", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+    .access-denied-secondary:hover {
+        color: #e7795d;
+    }
+
+/* Footer */
+
+.access-denied-footer {
+    margin-top: 35px;
+    padding-top: 22px;
+    border-top: 1px solid #edf0eb;
+}
+
+    .access-denied-footer span {
+        color: #214e3f;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+
+    .access-denied-footer p {
+        margin: 8px 0 0;
+        color: #89918a;
+        font-size: 10px;
+        line-height: 1.6;
+    }
+
+/* Responsive */
+
+@media (max-width: 600px) {
+    .access-denied-main {
+        padding: 35px 18px;
+    }
+
+    .access-denied-card {
+        padding: 40px 22px;
+    }
+
+        .access-denied-card h1 {
+            font-size: 25px;
+        }
+}
