@@ -47,6 +47,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddSingleton<PrivateFileStorage>();
 builder.Services.AddHostedService<NotificationReminderService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddMemoryCache(options => options.SizeLimit = 2000);

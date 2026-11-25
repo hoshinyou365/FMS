@@ -8,21 +8,121 @@ using System.Security.Claims;
 namespace FMS.Controllers;
 
 [TypeFilter(typeof(ReviewErrorFilter))]
-public sealed class FreelancersController(DB db) : Controller
+public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles) : Controller
 {
     [Authorize(Roles = nameof(UserRole.Freelancer)), HttpGet]
     public async Task<IActionResult> MatchingProfile(CancellationToken token)
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Forbid();
         var profile = await db.FreelancerProfiles.AsNoTracking().Include(item => item.FreelancerSkills).ThenInclude(item => item.Skill)
+            .Include(item => item.ResumeFile).Include(item => item.PortfolioItems)
             .SingleOrDefaultAsync(item => item.FreelancerId == userId, token);
         return View(profile is null ? new FreelancerMatchingForm() : new FreelancerMatchingForm
         {
             Description = profile.Description, Experience = profile.Experience, HourlyRate = profile.HourlyRate,
             Availability = profile.Availability, ExperienceLevel = profile.ExperienceLevel,
             Languages = profile.Languages, TimeZoneId = profile.TimeZoneId,
-            Skills = string.Join(", ", profile.FreelancerSkills.Select(item => item.Skill.SkillName))
+            Skills = string.Join(", ", profile.FreelancerSkills.Select(item => item.Skill.SkillName)),
+            ResumeFile = profile.ResumeFile,
+            PortfolioItems = profile.PortfolioItems.OrderByDescending(item => item.CreatedDate).ToList()
         });
+    }
+
+    [Authorize(Roles = nameof(UserRole.Freelancer)), HttpPost, ValidateAntiForgeryToken]
+    [RequestSizeLimit(12 * 1024 * 1024)]
+    public async Task<IActionResult> UploadResume(IFormFile? file, CancellationToken token)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Forbid();
+        if (file is null)
+            return BadRequest("Choose a CV file to upload.");
+
+        PrivateFile storedFile;
+        try
+        {
+            storedFile = await privateFiles.SaveAsync(file, userId, 10L * 1024 * 1024, token);
+        }
+        catch (InvalidDataException exception)
+        {
+            return BadRequest(exception.Message);
+        }
+
+        var profile = await db.FreelancerProfiles.SingleOrDefaultAsync(item => item.FreelancerId == userId, token);
+        if (profile is null)
+        {
+            profile = new FreelancerProfile { FreelancerId = userId };
+            db.FreelancerProfiles.Add(profile);
+        }
+        db.PrivateFiles.Add(storedFile);
+        profile.ResumeFile = storedFile;
+        await db.SaveChangesAsync(token);
+        TempData["MatchingProfileNotice"] = "Your CV was uploaded privately.";
+        return RedirectToAction(nameof(MatchingProfile));
+    }
+
+    [Authorize(Roles = nameof(UserRole.Freelancer)), HttpPost, ValidateAntiForgeryToken]
+    [RequestSizeLimit(12 * 1024 * 1024)]
+    public async Task<IActionResult> SavePortfolio(PortfolioFormModel form, CancellationToken token)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Forbid();
+        var profile = await db.FreelancerProfiles
+            .Include(item => item.PortfolioItems)
+            .SingleOrDefaultAsync(item => item.FreelancerId == userId, token);
+        if (profile is null)
+            return BadRequest("Save your professional profile first.");
+        if (!ModelState.IsValid)
+            return RedirectToAction(nameof(MatchingProfile));
+
+        var portfolio = form.PortfolioId.HasValue
+            ? profile.PortfolioItems.SingleOrDefault(item => item.PortfolioId == form.PortfolioId.Value)
+            : null;
+        if (form.PortfolioId.HasValue && portfolio is null)
+            return NotFound();
+
+        PrivateFile? storedFile = null;
+        if (form.Attachment is { Length: > 0 } attachment)
+        {
+            try
+            {
+                storedFile = await privateFiles.SaveAsync(attachment, userId, 10L * 1024 * 1024, token);
+            }
+            catch (InvalidDataException exception)
+            {
+                TempData["MatchingProfileNotice"] = exception.Message;
+                return RedirectToAction(nameof(MatchingProfile));
+            }
+            db.PrivateFiles.Add(storedFile);
+        }
+
+        if (portfolio is null)
+        {
+            portfolio = new Portfolio { FreelancerId = userId, ProjectTitle = form.ProjectTitle.Trim() };
+            profile.PortfolioItems.Add(portfolio);
+        }
+        portfolio.ProjectTitle = form.ProjectTitle.Trim();
+        portfolio.Description = string.IsNullOrWhiteSpace(form.Description) ? null : form.Description.Trim();
+        portfolio.ProjectUrl = string.IsNullOrWhiteSpace(form.ProjectUrl) ? null : form.ProjectUrl.Trim();
+        if (storedFile is not null)
+            portfolio.AttachmentFile = storedFile;
+        await db.SaveChangesAsync(token);
+        TempData["MatchingProfileNotice"] = "Your portfolio item was saved.";
+        return RedirectToAction(nameof(MatchingProfile));
+    }
+
+    [Authorize(Roles = nameof(UserRole.Freelancer)), HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeletePortfolio(int id, CancellationToken token)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Forbid();
+        var item = await db.Portfolios.SingleOrDefaultAsync(portfolio =>
+            portfolio.PortfolioId == id && portfolio.FreelancerId == userId, token);
+        if (item is null)
+            return NotFound();
+        db.Portfolios.Remove(item);
+        await db.SaveChangesAsync(token);
+        TempData["MatchingProfileNotice"] = "The portfolio item was deleted.";
+        return RedirectToAction(nameof(MatchingProfile));
     }
 
     [Authorize(Roles = nameof(UserRole.Freelancer)), HttpPost, ValidateAntiForgeryToken]
@@ -71,7 +171,9 @@ public sealed class FreelancersController(DB db) : Controller
             Profile = profile,
             Services = await db.Services.AsNoTracking().Where(service => service.FreelancerId == id && service.ServiceStatus == ServiceStatus.Active)
                 .OrderByDescending(service => service.ServiceId).ToListAsync(),
-            Reviews = await ReviewQueries.PageAsync(ReviewQueries.Public(db.Reviews).Where(review => review.OrderItem.Service.FreelancerId == id), filter, $"/Freelancers/Details/{id}")
+            Reviews = await ReviewQueries.PageAsync(ReviewQueries.Public(db.Reviews).Where(review =>
+                (review.OrderItem != null && review.OrderItem.Service.FreelancerId == id)
+                || (review.JobRequest != null && review.JobRequest.HiredFreelancerId == id)), filter, $"/Freelancers/Details/{id}")
         });
     }
 }

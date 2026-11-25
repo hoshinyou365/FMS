@@ -19,22 +19,55 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
     {
         if (User.IsInRole("Admin")) return RedirectToAction(nameof(Moderation));
         var customer = User.IsInRole("Customer");
-        var query = customer ? db.Reviews.Where(review => review.CustomerId == UserId)
-            : ReviewQueries.Public(db.Reviews).Where(review => review.OrderItem.Service.FreelancerId == UserId);
-        return View(await ReviewQueries.PageAsync(query, filter, "/Reviews", customerActions: customer));
+        IQueryable<Review> query;
+        if (customer)
+        {
+            query = db.Reviews.Where(review => review.AuthorUserId == UserId && review.CustomerId == UserId);
+        }
+        else
+        {
+            var receivedReviews = ReviewQueries.Public(db.Reviews).Where(review =>
+                (review.OrderItem != null && review.OrderItem.Service.FreelancerId == UserId)
+                || (review.JobRequest != null && review.JobRequest.HiredFreelancerId == UserId));
+            var authoredProjectReviews = db.Reviews.Where(review =>
+                review.JobRequestId.HasValue && review.AuthorUserId == UserId);
+            query = receivedReviews.Concat(authoredProjectReviews);
+        }
+
+        var page = await ReviewQueries.PageAsync(query, filter, "/Reviews", customerActions: customer);
+        page.CurrentUserId = UserId;
+        return View(page);
     }
 
-    [Authorize(Roles = "Customer"), HttpGet]
+    [Authorize(Roles = "Customer,Freelancer"), HttpGet]
     public async Task<IActionResult> Eligible(int page = 1)
     {
-        var orders = db.Orders.AsNoTracking().Where(order => order.CustomerId == UserId && order.OrderStatus == OrderStatus.Completed
-            && order.OrderItems.Any(item => item.Service.FreelancerId != UserId)
-            && !db.Reviews.Any(review => review.OrderId == order.OrderId));
+        var isFreelancer = User.IsInRole("Freelancer");
+        var orders = isFreelancer
+            ? db.Orders.AsNoTracking().Where(_ => false)
+            : db.Orders.AsNoTracking().Where(order => order.CustomerId == UserId && order.OrderStatus == OrderStatus.Completed
+                && order.OrderItems.Any(item => item.Service.FreelancerId != UserId)
+                && !db.Reviews.Any(review => review.OrderId == order.OrderId));
         var pages = Math.Max(1, (int)Math.Ceiling(await orders.CountAsync() / 10d));
         page = Math.Clamp(page, 1, pages);
+        var candidates = await db.JobRequests.AsNoTracking()
+            .Where(job => (isFreelancer ? job.HiredFreelancerId == UserId : job.CustomerId == UserId)
+                && job.Status == JobRequestStatus.Closed
+                && !db.Reviews.Any(review => review.JobRequestId == job.JobRequestId && review.AuthorUserId == UserId))
+            .Include(job => job.CustomerProfile).ThenInclude(profile => profile.User)
+            .Include(job => job.HiredFreelancer).ThenInclude(profile => profile!.User)
+            .OrderByDescending(job => job.HiredAtUtc)
+            .Take(100)
+            .ToListAsync();
+        var completeProjects = new List<JobRequest>();
+        foreach (var project in candidates)
+            if (await ProjectCompletion.IsCompleteAsync(db, project.JobRequestId))
+                completeProjects.Add(project);
         return View(new EligibleReviewPage
         {
             Page = page, Pages = pages, CustomerId = UserId,
+            IsFreelancer = isFreelancer,
+            Projects = completeProjects,
             Orders = await orders.Include(order => order.OrderItems).ThenInclude(item => item.Service)
                 .OrderByDescending(order => order.OrderId).Skip((page - 1) * 10).Take(10).ToListAsync()
         });
@@ -63,7 +96,7 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
         if (!EligibleItem(item)) ModelState.AddModelError("", "This purchase is not eligible. Orders must be completed and cannot be your own service.");
         if (await db.Reviews.AnyAsync(review => review.OrderId == item.OrderId)) ModelState.AddModelError("", "This order already has a review.");
         if (!ModelState.IsValid) return View("Form", new ReviewFormPage { Item = item, Form = form });
-        db.Reviews.Add(new Review { OrderId = item.OrderId, OrderItemId = item.OrderItemId, CustomerId = UserId,
+        db.Reviews.Add(new Review { OrderId = item.OrderId, OrderItemId = item.OrderItemId, CustomerId = UserId, AuthorUserId = UserId,
             Rating = form.Rating!.Value, Title = form.Title.Trim(), Comment = form.Comment.Trim(), ReviewDate = DateTime.UtcNow });
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
@@ -73,28 +106,110 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
         return Success("Your review was saved. Thank you for sharing your experience.");
     }
 
-    private Task<Review?> OwnedReview(int id) => db.Reviews.Include(review => review.OrderItem).ThenInclude(item => item.Order)
-        .Include(review => review.OrderItem).ThenInclude(item => item.Service)
-        .SingleOrDefaultAsync(review => review.ReviewId == id && review.CustomerId == UserId && review.Order.CustomerId == UserId);
+    private Task<JobRequest?> ReviewJob(int id)
+    {
+        var isCustomer = User.IsInRole("Customer");
+        return db.JobRequests.AsNoTracking()
+            .Include(job => job.CustomerProfile).ThenInclude(profile => profile.User)
+            .Include(job => job.HiredFreelancer).ThenInclude(profile => profile!.User)
+            .SingleOrDefaultAsync(job => job.JobRequestId == id
+                && (isCustomer ? job.CustomerId == UserId : job.HiredFreelancerId == UserId));
+    }
 
-    [Authorize(Roles = "Customer"), HttpGet]
+    [Authorize(Roles = "Customer,Freelancer"), HttpGet]
+    public async Task<IActionResult> CreateProject(int jobRequestId)
+    {
+        var job = await ReviewJob(jobRequestId);
+        if (job is null || !await ProjectCompletion.IsCompleteAsync(db, jobRequestId))
+            return Unavailable("Only completed projects are eligible for a review.", 400);
+        if (await db.Reviews.AnyAsync(review => review.JobRequestId == jobRequestId && review.AuthorUserId == UserId))
+            return Notice("You already reviewed this project.");
+        return View("ProjectForm", new ProjectReviewFormPage { Job = job, IsFreelancerReview = User.IsInRole("Freelancer") });
+    }
+
+    [Authorize(Roles = "Customer,Freelancer"), HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateProject(int jobRequestId, ReviewInput form)
+    {
+        var job = await ReviewJob(jobRequestId);
+        if (job is null)
+            return Unavailable();
+        Validate(form);
+        if (!await ProjectCompletion.IsCompleteAsync(db, jobRequestId))
+            ModelState.AddModelError("", "This project is not complete and eligible for review.");
+        if (await db.Reviews.AnyAsync(review => review.JobRequestId == jobRequestId && review.AuthorUserId == UserId))
+            ModelState.AddModelError("", "You already reviewed this project.");
+        if (!ModelState.IsValid)
+            return View("ProjectForm", new ProjectReviewFormPage { Job = job, IsFreelancerReview = User.IsInRole("Freelancer"), Form = form });
+
+        db.Reviews.Add(new Review
+        {
+            JobRequestId = jobRequestId,
+            CustomerId = job.CustomerId,
+            AuthorUserId = UserId,
+            Rating = form.Rating!.Value,
+            Title = form.Title.Trim(),
+            Comment = form.Comment.Trim(),
+            ReviewDate = DateTime.UtcNow
+        });
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
+        { ModelState.AddModelError("", "You already reviewed this project."); }
+        catch (Exception exception) when (EnquiryErrorFilter.IsDatabaseError(exception)) { SaveError(exception); }
+        if (!ModelState.IsValid)
+            return View("ProjectForm", new ProjectReviewFormPage { Job = job, IsFreelancerReview = User.IsInRole("Freelancer"), Form = form });
+        return Success("Your project review was saved. Thank you for sharing your experience.");
+    }
+
+    private Task<Review?> OwnedReview(int id)
+    {
+        var isCustomer = User.IsInRole("Customer");
+        return db.Reviews.Include(review => review.Order).Include(review => review.JobRequest)
+            .Include(review => review.OrderItem).ThenInclude(item => item!.Order)
+            .Include(review => review.OrderItem).ThenInclude(item => item!.Service)
+            .SingleOrDefaultAsync(review => review.ReviewId == id && review.AuthorUserId == UserId
+                && ((review.Order != null && isCustomer && review.Order.CustomerId == UserId)
+                    || (review.JobRequest != null
+                        && (review.JobRequest.CustomerId == UserId || review.JobRequest.HiredFreelancerId == UserId))));
+    }
+
+    [Authorize(Roles = "Customer,Freelancer"), HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
         var review = await OwnedReview(id);
         if (review is null) return Unavailable();
-        if (!EligibleItem(review.OrderItem)) return Unavailable("This order is no longer eligible for review editing.", 400);
+        if (review.JobRequestId is int jobRequestId)
+        {
+            if (!await ProjectCompletion.IsCompleteAsync(db, jobRequestId)) return Unavailable("This project is no longer eligible for review editing.", 400);
+            var job = await ReviewJob(jobRequestId);
+            return View("ProjectForm", new ProjectReviewFormPage { Id = id, Job = job!,
+                IsFreelancerReview = review.AuthorUserId != review.CustomerId, Form = new ReviewInput
+            { Rating = review.Rating, Title = review.Title, Comment = review.Comment ?? "", RowVersion = Convert.ToBase64String(review.RowVersion) } });
+        }
+        if (!User.IsInRole("Customer"))
+            return Unavailable();
+        if (review.OrderItem is null || !EligibleItem(review.OrderItem)) return Unavailable("This order is no longer eligible for review editing.", 400);
         return View("Form", new ReviewFormPage { Id = id, Item = review.OrderItem, Form = new ReviewInput
         { Rating = review.Rating, Title = review.Title, Comment = review.Comment ?? "", RowVersion = Convert.ToBase64String(review.RowVersion) } });
     }
 
-    [Authorize(Roles = "Customer"), HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = "Customer,Freelancer"), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, ReviewInput form)
     {
         var review = await OwnedReview(id);
         if (review is null) return Unavailable();
         Validate(form);
         Version(review, form.RowVersion);
-        if (!EligibleItem(review.OrderItem)) ModelState.AddModelError("", "This order is no longer eligible for review editing.");
+        if (review.JobRequestId is int jobRequestId)
+        {
+            if (!await ProjectCompletion.IsCompleteAsync(db, jobRequestId))
+                ModelState.AddModelError("", "This project is no longer eligible for review editing.");
+        }
+        else if (!User.IsInRole("Customer"))
+        {
+            return Unavailable();
+        }
+        else if (review.OrderItem is null || !EligibleItem(review.OrderItem))
+            ModelState.AddModelError("", "This order is no longer eligible for review editing.");
         if (ModelState.IsValid)
         {
             review.Rating = form.Rating!.Value; review.Title = form.Title.Trim(); review.Comment = form.Comment.Trim();
@@ -103,18 +218,24 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
             catch (DbUpdateConcurrencyException) { ReviewConflict(); }
             catch (Exception exception) when (EnquiryErrorFilter.IsDatabaseError(exception)) { SaveError(exception); }
         }
-        if (!ModelState.IsValid) return View("Form", new ReviewFormPage { Id = id, Item = review.OrderItem, Form = form });
+        if (!ModelState.IsValid)
+        {
+            if (review.JobRequestId is int projectId)
+                return View("ProjectForm", new ProjectReviewFormPage { Id = id, Job = (await ReviewJob(projectId))!,
+                    IsFreelancerReview = review.AuthorUserId != review.CustomerId, Form = form });
+            return View("Form", new ReviewFormPage { Id = id, Item = review.OrderItem!, Form = form });
+        }
         return Success(review.IsHidden ? "Your review was updated. It remains hidden until an admin restores it." : "Your review was updated.");
     }
 
-    [Authorize(Roles = "Customer"), HttpGet]
+    [Authorize(Roles = "Customer,Freelancer"), HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
         var review = await OwnedReview(id);
         return review is null ? Unavailable() : View(review);
     }
 
-    [Authorize(Roles = "Customer"), HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
+    [Authorize(Roles = "Customer,Freelancer"), HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id, string? rowVersion)
     {
         var review = await OwnedReview(id);
@@ -134,8 +255,10 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
     public async Task<IActionResult> Moderation([FromQuery] ReviewFilter filter) => View("Index",
         await ReviewQueries.PageAsync(db.Reviews, filter, "/Reviews/Moderation", adminActions: true));
 
-    private Task<Review?> ForModeration(int id) => db.Reviews.Include(review => review.CustomerProfile).ThenInclude(profile => profile.User)
-        .Include(review => review.OrderItem).ThenInclude(item => item.Service)
+    private Task<Review?> ForModeration(int id) => db.Reviews.Include(review => review.Author)
+        .Include(review => review.CustomerProfile).ThenInclude(profile => profile.User)
+        .Include(review => review.OrderItem).ThenInclude(item => item!.Service)
+        .Include(review => review.JobRequest).ThenInclude(job => job!.HiredFreelancer).ThenInclude(profile => profile!.User)
         .Include(review => review.Moderations.OrderByDescending(entry => entry.ModeratedAtUtc).ThenByDescending(entry => entry.ReviewModerationId))
         .ThenInclude(entry => entry.Admin).SingleOrDefaultAsync(review => review.ReviewId == id);
 

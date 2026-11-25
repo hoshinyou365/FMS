@@ -31,12 +31,23 @@
     @foreach (var review in Model.Reviews)
     {
         <article class="review-card">
-            <div class="review-card-top"><strong>@review.CustomerProfile.User.FullName</strong><span class="review-stars" aria-label="@review.Rating out of 5 stars"><span aria-hidden="true">@(new string('\u2605', review.Rating))@(new string('\u2606', 5 - review.Rating))</span></span></div>
-            <p class="review-date"><time datetime="@review.ReviewDate.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@review.ReviewDate.ToString("dd MMM yyyy") UTC</time>@if (review.UpdatedAtUtc.HasValue) { <span> &middot; Edited @review.UpdatedAtUtc.Value.ToString("dd MMM yyyy") UTC</span> }</p>
+            <div class="review-card-top"><strong>@review.Author.FullName</strong><span class="review-stars" aria-label="@review.Rating out of 5 stars"><span aria-hidden="true">@(new string('\u2605', review.Rating))@(new string('\u2606', 5 - review.Rating))</span></span></div>
+            <p class="review-date">
+                @if (review.JobRequest is not null) { <span>@(review.AuthorUserId == review.CustomerId ? "Customer reviewed freelancer" : "Freelancer reviewed customer") &middot; </span> }
+                <time datetime="@review.ReviewDate.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@review.ReviewDate.ToString("dd MMM yyyy") UTC</time>
+                @if (review.UpdatedAtUtc.HasValue) { <span> &middot; Edited @review.UpdatedAtUtc.Value.ToString("dd MMM yyyy") UTC</span> }
+            </p>
             <h3>@review.Title</h3><p class="review-content">@(review.Comment ?? "No written feedback was supplied.")</p>
-            <a class="jobs-text-link" href="/Services/Details/@review.OrderItem.ServiceId">@review.OrderItem.Service.ServiceTitle</a>
+            @if (review.OrderItem is not null)
+            {
+                <a class="jobs-text-link" href="/Services/Details/@review.OrderItem.ServiceId">@review.OrderItem.Service.ServiceTitle</a>
+            }
+            else if (review.JobRequest is not null)
+            {
+                <a class="jobs-text-link" href="/Jobs/Details/@review.JobRequestId">Project: @review.JobRequest.Title</a>
+            }
             @if (review.IsHidden) { <p class="review-hidden">Hidden by moderation. This review does not affect public ratings.</p> }
-            @if (Model.CustomerActions) { <div class="review-actions"><a class="jobs-text-link" href="/Reviews/Edit/@review.ReviewId">Edit review</a><a class="review-danger-link" href="/Reviews/Delete/@review.ReviewId">Delete review</a></div> }
+            @if (review.AuthorUserId == Model.CurrentUserId) { <div class="review-actions"><a class="jobs-text-link" href="/Reviews/Edit/@review.ReviewId">Edit review</a><a class="review-danger-link" href="/Reviews/Delete/@review.ReviewId">Delete review</a></div> }
             @if (Model.AdminActions) { <div class="review-actions"><a class="jobs-text-link" href="/Reviews/Moderate/@review.ReviewId">@(review.IsHidden ? "Restore / view history" : "Moderate / view history") &#8599;</a></div> }
         </article>
     }

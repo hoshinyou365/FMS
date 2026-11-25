@@ -35,9 +35,14 @@ public sealed class FreelancerRecommendationService(DB db, ISemanticMatcher sema
             && notification.EventKey.StartsWith("recommendation:invite:"))
             .Select(notification => notification.UserId).ToListAsync(token);
         var ratings = await ReviewQueries.Public(db.Reviews)
-            .Where(review => review.Order.OrderStatus == OrderStatus.Completed
-                && review.Order.Payments.Any(payment => payment.PaymentStatus == PaymentStatus.Successful))
-            .GroupBy(review => review.OrderItem.Service.FreelancerId)
+            .Where(review =>
+                (review.OrderItem != null
+                    && review.Order!.OrderStatus == OrderStatus.Completed
+                    && review.Order.Payments.Any(payment => payment.PaymentStatus == PaymentStatus.Successful))
+                || (review.JobRequest != null && review.JobRequest.HiredFreelancerId.HasValue))
+            .GroupBy(review => review.OrderItem != null
+                ? review.OrderItem.Service.FreelancerId
+                : review.JobRequest!.HiredFreelancerId!.Value)
             .Select(group => new { Id = group.Key, Count = group.Count(), Average = group.Average(review => (double)review.Rating) })
             .ToDictionaryAsync(item => item.Id, token);
         var completedOrders = await db.OrderItems.Where(item => item.Order.OrderStatus == OrderStatus.Completed)
@@ -45,8 +50,17 @@ public sealed class FreelancerRecommendationService(DB db, ISemanticMatcher sema
             .Select(group => new { Id = group.Key, Count = group.Select(item => item.OrderId).Distinct().Count() })
             .ToDictionaryAsync(item => item.Id, item => item.Count, token);
         var completedJobs = await db.JobRequests.Where(job => job.HiredFreelancerId.HasValue
-            && job.Status != JobRequestStatus.Cancelled && job.Milestones.Any(milestone => milestone.Status != MilestoneStatus.Cancelled)
-            && job.Milestones.All(milestone => milestone.Status == MilestoneStatus.Approved || milestone.Status == MilestoneStatus.Cancelled))
+            && job.Status == JobRequestStatus.Closed
+            && job.FinalSubmittedAtUtc.HasValue
+            && job.Milestones.Any(milestone => milestone.Status != MilestoneStatus.Cancelled)
+            && job.Milestones.All(milestone => milestone.Status == MilestoneStatus.Approved || milestone.Status == MilestoneStatus.Cancelled)
+            && ((job.PaymentPlan == ProjectPaymentPlan.FullProject
+                    && job.ProjectPayments.Any(payment => payment.ProjectMilestoneId == null && payment.PaymentStatus == PaymentStatus.Successful))
+                || (job.PaymentPlan == ProjectPaymentPlan.PerMilestone
+                    && job.Milestones.Where(milestone => milestone.Status != MilestoneStatus.Cancelled)
+                        .All(milestone => job.ProjectPayments.Any(payment =>
+                            payment.ProjectMilestoneId == milestone.ProjectMilestoneId
+                            && payment.PaymentStatus == PaymentStatus.Successful)))))
             .GroupBy(job => job.HiredFreelancerId!.Value)
             .Select(group => new { Id = group.Key, Count = group.Count() }).ToDictionaryAsync(item => item.Id, item => item.Count, token);
         return profiles.Select(profile =>

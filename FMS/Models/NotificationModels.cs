@@ -9,6 +9,5 @@ public sealed class NotificationListViewModel
 
 public sealed class NotificationBellViewModel
 {
-    public IReadOnlyList<Notification> Notifications { get; init; } = [];
     public int UnreadCount { get; init; }
 }

@@ -160,6 +160,9 @@ h1, h2 { font-family: var(--display); }
 .site-footer > span:last-child { margin-left: auto; }
 .visually-hidden { width: 1px; height: 1px; position: absolute; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .notification-bell { position: relative; z-index: 5; font-size: 12px; }
+.notification-bell-link { min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--green); font-size: 11px; text-decoration: none; transition: background .2s, border-color .2s; }
+.notification-bell-link:hover, .notification-bell-link:focus-visible { border-color: #b7c8ba; background: #f2f6ed; }
+.notification-bell-link:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 .notification-bell > summary { min-height: 36px; display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none; white-space: nowrap; }
 .notification-bell > summary::-webkit-details-marker { display: none; }
 .notification-count { min-width: 19px; height: 19px; display: inline-grid; place-items: center; padding: 0 5px; border-radius: 12px; background: var(--coral); color: white; font-size: 10px; font-weight: 700; }

@@ -46,6 +46,7 @@ public sealed class ReviewPage
     public string Path { get; set; } = "/Reviews";
     public bool CustomerActions { get; set; }
     public bool AdminActions { get; set; }
+    public int CurrentUserId { get; set; }
     public int Total { get; set; }
     public int Pages => Math.Max(1, (int)Math.Ceiling(Total / 10d));
     public int PublicCount { get; set; }
@@ -66,6 +67,14 @@ public sealed class ReviewFormPage
     public ReviewInput Form { get; set; } = new();
 }
 
+public sealed class ProjectReviewFormPage
+{
+    public required JobRequest Job { get; set; }
+    public int? Id { get; set; }
+    public bool IsFreelancerReview { get; set; }
+    public ReviewInput Form { get; set; } = new();
+}
+
 public sealed class ReviewModerationPage
 {
     public required Review Review { get; set; }
@@ -75,9 +84,11 @@ public sealed class ReviewModerationPage
 public sealed class EligibleReviewPage
 {
     public IReadOnlyList<Order> Orders { get; set; } = [];
+    public IReadOnlyList<JobRequest> Projects { get; set; } = [];
     public int Page { get; set; }
     public int Pages { get; set; }
     public int CustomerId { get; set; }
+    public bool IsFreelancer { get; set; }
 }
 
 public sealed class FreelancerDetailsPage

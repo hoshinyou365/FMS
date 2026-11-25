@@ -1,7 +1,7 @@
 @model FMS.Models.EligibleReviewPage
-@{ Layout = "~/Views/Shared/_Layout.cshtml"; ViewData["LayoutVariant"] = "review"; ViewData["Title"] = "Review a completed order"; }
+@{ Layout = "~/Views/Shared/_Layout.cshtml"; ViewData["LayoutVariant"] = "review"; ViewData["Title"] = Model.IsFreelancer ? "Review completed projects" : "Review completed work"; }
 <a class="jobs-back-link" href="/Reviews">&#8592; My reviews</a><h1>How did it go?</h1>
-<p class="jobs-lead">Choose a service from a completed purchase. Each order can have one active review, even when it contains several services.</p>
+<p class="jobs-lead">@(Model.IsFreelancer ? "Share feedback about customers after their projects are fully approved and paid." : "Review services from completed purchases or projects that are fully approved and paid.")</p>
 @foreach (var order in Model.Orders)
 {
     <section class="review-card"><h2>Order #@order.OrderId</h2><p class="review-date">Purchased @order.OrderDate.ToString("dd MMM yyyy") UTC &middot; Completed</p>
@@ -9,5 +9,11 @@
         { <div class="review-order-item"><span>@item.Service.ServiceTitle</span><a class="jobs-button jobs-button-small" href="/Reviews/Create?orderItemId=@item.OrderItemId">Review this service</a></div> }
     </section>
 }
-@if (Model.Orders.Count == 0) { <section class="jobs-empty"><h2>No orders ready for review.</h2><p>Completed orders you purchased from another freelancer appear here once they are eligible. Orders with an existing review are listed under My reviews.</p></section> }
+@foreach (var project in Model.Projects)
+{
+    <section class="review-card"><h2>@project.Title</h2><p class="review-date">Completed project with @(Model.IsFreelancer ? project.CustomerProfile.User.FullName : project.HiredFreelancer?.User.FullName)</p>
+        <a class="jobs-button jobs-button-small" href="/Reviews/CreateProject?jobRequestId=@project.JobRequestId">@(Model.IsFreelancer ? "Review this customer" : "Review this freelancer")</a>
+    </section>
+}
+@if (Model.Orders.Count == 0 && Model.Projects.Count == 0) { <section class="jobs-empty"><h2>No completed work ready for review.</h2><p>Completed work appears here once all milestones are approved, payment is verified, and the freelancer submits the project. Reviews you have already written are listed under My reviews.</p></section> }
 <nav class="review-pagination" aria-label="Completed order pages">@if (Model.Page > 1) { <a href="/Reviews/Eligible?page=@(Model.Page - 1)">Previous</a> }<span>Page @Model.Page of @Model.Pages</span>@if (Model.Page < Model.Pages) { <a href="/Reviews/Eligible?page=@(Model.Page + 1)">Next</a> }</nav>

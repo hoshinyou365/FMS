@@ -1,0 +1,43 @@
+@model FMS.Models.AdminProjectDetailsViewModel
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = $"Monitor — {Model.Job.Title}";
+    ViewData["BodyClass"] = "admin-page";
+    ViewData["PageStyles"] = new[] { "/css/admin.css", "/css/jobs.css" };
+}
+<main class="admin-main">
+    <a class="jobs-back-link" href="/Admin/Projects">&#8592; Project monitoring</a>
+    <p class="eyebrow">ADMIN PROJECT RECORD</p>
+    <h1>@Model.Job.Title</h1>
+    <p>@Model.Job.Status · Customer: @Model.Job.CustomerProfile.User.FullName · Freelancer: @(Model.Job.HiredFreelancer?.User.FullName ?? "Not hired")</p>
+    <p class="job-detail-description">@Model.Job.Description</p>
+
+    <section class="jobs-section">
+        <h2>Applications (@Model.Applications.Count)</h2>
+        @foreach (var application in Model.Applications)
+        {
+            <article class="job-card">
+                <h3>@application.FreelancerProfile.User.FullName · @application.Status</h3>
+                <p>Fee: @application.BidAmount.ToString("C") · @application.EstimatedDays days</p>
+                <p>@application.CoverLetter</p>
+                @if (application.ResumeFile is not null) { <a href="/Files/Download/@application.ResumeFile.PrivateFileId">Download application CV</a> }
+            </article>
+        }
+    </section>
+    <section class="jobs-section">
+        <h2>Milestones (@Model.Milestones.Count)</h2>
+        @foreach (var milestone in Model.Milestones) { <article class="job-card"><h3>@milestone.Title · @milestone.Status</h3><p>@milestone.Description</p><p>@milestone.ProgressUpdate</p></article> }
+    </section>
+    <section class="jobs-section">
+        <h2>Payment records (@Model.Payments.Count)</h2>
+        @foreach (var payment in Model.Payments) { <article class="job-card"><p>@payment.Amount.ToString("C") · @payment.PaymentStatus · @payment.PaymentMethod · @payment.TransactionReference</p></article> }
+    </section>
+    <section class="jobs-section">
+        <h2>Project updates (@Model.Updates.Count)</h2>
+        @foreach (var update in Model.Updates) { <article class="job-card"><strong>@update.Author.FullName</strong><p>@update.Content</p><span>@update.CreatedAtUtc.ToLocalTime()</span></article> }
+    </section>
+    <section class="jobs-section">
+        <h2>Private deliverables (@Model.Submissions.Count)</h2>
+        @foreach (var submission in Model.Submissions) { <article class="job-card"><p>@submission.FreelancerProfile.User.FullName · @submission.PrivateFile.OriginalFileName</p><a href="/Files/Download/@submission.PrivateFileId">Download securely</a></article> }
+    </section>
+</main>

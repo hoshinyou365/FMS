@@ -48,4 +48,59 @@
         </fieldset>
         <div class="jobs-form-actions"><button class="jobs-button" type="submit">Save professional profile</button></div>
     </form>
+
+    <section class="jobs-form" aria-labelledby="resume-heading">
+        <h2 id="resume-heading">Private CV</h2>
+        @if (Model.ResumeFile is not null)
+        {
+            <p>Current CV: <a href="/Files/Download/@Model.ResumeFile.PrivateFileId">@Model.ResumeFile.OriginalFileName</a></p>
+        }
+        <form method="post" action="/Freelancers/UploadResume" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <label for="resume-file">Upload or replace CV (PDF, image, DOCX, ZIP or MP4; max 10 MB)</label>
+            <input id="resume-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" required />
+            <button class="jobs-button" type="submit">Upload CV</button>
+        </form>
+    </section>
+
+    <section class="jobs-form" aria-labelledby="portfolio-heading">
+        <h2 id="portfolio-heading">Portfolio</h2>
+        @foreach (var item in Model.PortfolioItems)
+        {
+            <form method="post" action="/Freelancers/SavePortfolio" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="PortfolioId" value="@item.PortfolioId" />
+                <label>Project title</label>
+                <input name="ProjectTitle" maxlength="200" value="@item.ProjectTitle" required />
+                <label>Description</label>
+                <textarea name="Description" maxlength="2000" rows="3">@item.Description</textarea>
+                <label>Project URL</label>
+                <input name="ProjectUrl" type="url" maxlength="2048" value="@item.ProjectUrl" />
+                @if (item.AttachmentFileId.HasValue)
+                {
+                    <p><a href="/Files/Download/@item.AttachmentFileId">Download current attachment</a></p>
+                }
+                <label>Replace attachment (optional, max 10 MB)</label>
+                <input name="Attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
+                <button class="jobs-button" type="submit">Save portfolio item</button>
+            </form>
+            <form method="post" action="/Freelancers/DeletePortfolio">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@item.PortfolioId" />
+                <button class="jobs-button jobs-button-secondary" type="submit">Delete portfolio item</button>
+            </form>
+        }
+        <form method="post" action="/Freelancers/SavePortfolio" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <label for="new-portfolio-title">Add a project</label>
+            <input id="new-portfolio-title" name="ProjectTitle" maxlength="200" required />
+            <label for="new-portfolio-description">Description</label>
+            <textarea id="new-portfolio-description" name="Description" maxlength="2000" rows="3"></textarea>
+            <label for="new-portfolio-url">Project URL</label>
+            <input id="new-portfolio-url" name="ProjectUrl" type="url" maxlength="2048" />
+            <label for="new-portfolio-attachment">Attachment (optional, max 10 MB)</label>
+            <input id="new-portfolio-attachment" name="Attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
+            <button class="jobs-button" type="submit">Add portfolio item</button>
+        </form>
+    </section>
 </main>

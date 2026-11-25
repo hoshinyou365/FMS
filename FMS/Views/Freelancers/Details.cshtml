@@ -17,7 +17,14 @@
 {
     <section class="review-section"><h2>Portfolio</h2>
         @foreach (var item in Model.Profile.PortfolioItems.OrderByDescending(item => item.CreatedDate))
-        { <article class="review-card"><h3>@item.ProjectTitle</h3><p class="review-content">@item.Description</p></article> }
+        {
+            <article class="review-card">
+                <h3>@item.ProjectTitle</h3>
+                <p class="review-content">@item.Description</p>
+                @if (!string.IsNullOrWhiteSpace(item.ProjectUrl)) { <a class="jobs-text-link" href="@item.ProjectUrl" target="_blank" rel="noopener noreferrer">Visit project</a> }
+                @if (item.AttachmentFileId.HasValue) { <a class="jobs-text-link" href="/Files/Download/@item.AttachmentFileId">Download portfolio attachment</a> }
+            </article>
+        }
     </section>
 }
 <section class="review-section"><h2>Services</h2><div class="service-grid">@foreach (var service in Model.Services) {

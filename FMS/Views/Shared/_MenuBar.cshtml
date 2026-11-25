@@ -160,7 +160,7 @@ else
                     <a href="/Jobs/MyProposals"
                        class="sidebar-link @(IsActive("/Jobs/MyProposals") ? "is-active" : "")">
                         <span class="sidebar-icon" aria-hidden="true">▧</span>
-                        <span>My Proposals</span>
+                        <span>My Applications</span>
                     </a>
                 }
 
@@ -203,9 +203,12 @@ else
 
             @if (isAuthenticated)
             {
-                <div class="sidebar-notification">
-                    @await Component.InvokeAsync("NotificationBell")
-                </div>
+                @if (isCustomer || isFreelancer)
+                {
+                    <div class="sidebar-notification">
+                        @await Component.InvokeAsync("NotificationBell")
+                    </div>
+                }
 
                 <a href="/Account/EditProfile" class="sidebar-link">
                     <span class="sidebar-icon" aria-hidden="true">⚙</span>

@@ -198,11 +198,16 @@ namespace FMS.Models.Migrations
                         .HasColumnType("decimal(3,2)")
                         .HasDefaultValue(0m);
 
+                    b.Property<int?>("ResumeFileId")
+                        .HasColumnType("int");
+
                     b.Property<string>("TimeZoneId")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("FreelancerId");
+
+                    b.HasIndex("ResumeFileId");
 
                     b.ToTable("FreelancerProfiles", t =>
                         {
@@ -251,12 +256,22 @@ namespace FMS.Models.Migrations
                     b.Property<int>("JobRequestId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ResumeFileId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<DateTime>("SubmittedAtUtc")
                         .HasColumnType("datetime2");
 
                     b.HasKey("JobProposalId");
 
                     b.HasIndex("FreelancerId");
+
+                    b.HasIndex("ResumeFileId");
 
                     b.HasIndex("JobRequestId", "FreelancerId")
                         .IsUnique();
@@ -266,6 +281,8 @@ namespace FMS.Models.Migrations
                             t.HasCheckConstraint("CK_JobProposals_BidAmount", "[BidAmount] > 0");
 
                             t.HasCheckConstraint("CK_JobProposals_EstimatedDays", "[EstimatedDays] > 0");
+
+                            t.HasCheckConstraint("CK_JobProposals_Status", "[Status] IN (1, 2, 3, 4)");
                         });
                 });
 
@@ -300,6 +317,9 @@ namespace FMS.Models.Migrations
 
                     b.Property<int?>("ExpectedDays")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("FinalSubmittedAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("HiredAtUtc")
                         .HasColumnType("datetime2");
@@ -583,6 +603,9 @@ namespace FMS.Models.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PortfolioId"));
 
+                    b.Property<int?>("AttachmentFileId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
@@ -608,9 +631,53 @@ namespace FMS.Models.Migrations
 
                     b.HasKey("PortfolioId");
 
+                    b.HasIndex("AttachmentFileId");
+
                     b.HasIndex("FreelancerId");
 
                     b.ToTable("Portfolios");
+                });
+
+            modelBuilder.Entity("FMS.Models.PrivateFile", b =>
+                {
+                    b.Property<int>("PrivateFileId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PrivateFileId"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long>("Length")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("OwnerUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StorageName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("PrivateFileId");
+
+                    b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("StorageName")
+                        .IsUnique();
+
+                    b.ToTable("PrivateFiles");
                 });
 
             modelBuilder.Entity("FMS.Models.ProjectMilestone", b =>
@@ -742,6 +809,89 @@ namespace FMS.Models.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FMS.Models.ProjectSubmission", b =>
+                {
+                    b.Property<int>("ProjectSubmissionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProjectSubmissionId"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("FreelancerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("JobRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PrivateFileId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProjectMilestoneId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ProjectSubmissionId");
+
+                    b.HasIndex("FreelancerId");
+
+                    b.HasIndex("PrivateFileId");
+
+                    b.HasIndex("ProjectMilestoneId");
+
+                    b.HasIndex("JobRequestId", "UploadedAtUtc");
+
+                    b.ToTable("ProjectSubmissions");
+                });
+
+            modelBuilder.Entity("FMS.Models.ProjectUpdate", b =>
+                {
+                    b.Property<int>("ProjectUpdateId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProjectUpdateId"));
+
+                    b.Property<int>("AuthorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExternalUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<int>("JobRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProjectMilestoneId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProjectUpdateId");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("ProjectMilestoneId");
+
+                    b.HasIndex("JobRequestId", "CreatedAtUtc");
+
+                    b.ToTable("ProjectUpdates");
+                });
+
             modelBuilder.Entity("FMS.Models.Review", b =>
                 {
                     b.Property<int>("ReviewId")
@@ -749,6 +899,9 @@ namespace FMS.Models.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReviewId"));
+
+                    b.Property<int>("AuthorUserId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Comment")
                         .HasMaxLength(2000)
@@ -763,10 +916,13 @@ namespace FMS.Models.Migrations
                     b.Property<bool>("IsHidden")
                         .HasColumnType("bit");
 
-                    b.Property<int>("OrderId")
+                    b.Property<int?>("JobRequestId")
                         .HasColumnType("int");
 
-                    b.Property<int>("OrderItemId")
+                    b.Property<int?>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OrderItemId")
                         .HasColumnType("int");
 
                     b.Property<int>("Rating")
@@ -791,23 +947,31 @@ namespace FMS.Models.Migrations
 
                     b.HasKey("ReviewId");
 
+                    b.HasIndex("AuthorUserId");
+
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("OrderId")
                         .IsUnique()
-                        .HasFilter("[DeletedAtUtc] IS NULL");
+                        .HasFilter("[OrderId] IS NOT NULL AND [DeletedAtUtc] IS NULL");
 
                     b.HasIndex("OrderItemId")
                         .IsUnique()
-                        .HasFilter("[DeletedAtUtc] IS NULL");
+                        .HasFilter("[OrderItemId] IS NOT NULL AND [DeletedAtUtc] IS NULL");
+
+                    b.HasIndex("JobRequestId", "AuthorUserId")
+                        .IsUnique()
+                        .HasFilter("[JobRequestId] IS NOT NULL AND [DeletedAtUtc] IS NULL");
 
                     b.HasIndex("OrderItemId", "OrderId")
                         .IsUnique()
-                        .HasFilter("[DeletedAtUtc] IS NULL");
+                        .HasFilter("[OrderItemId] IS NOT NULL AND [OrderId] IS NOT NULL AND [DeletedAtUtc] IS NULL");
 
                     b.ToTable("Reviews", t =>
                         {
                             t.HasCheckConstraint("CK_Reviews_Rating", "[Rating] >= 1 AND [Rating] <= 5");
+
+                            t.HasCheckConstraint("CK_Reviews_Source", "(([OrderId] IS NOT NULL AND [OrderItemId] IS NOT NULL AND [JobRequestId] IS NULL) OR ([OrderId] IS NULL AND [OrderItemId] IS NULL AND [JobRequestId] IS NOT NULL))");
                         });
                 });
 
@@ -1094,6 +1258,13 @@ namespace FMS.Models.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("FMS.Models.PrivateFile", "ResumeFile")
+                        .WithMany()
+                        .HasForeignKey("ResumeFileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ResumeFile");
+
                     b.Navigation("User");
                 });
 
@@ -1130,9 +1301,16 @@ namespace FMS.Models.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("FMS.Models.PrivateFile", "ResumeFile")
+                        .WithMany()
+                        .HasForeignKey("ResumeFileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("FreelancerProfile");
 
                     b.Navigation("JobRequest");
+
+                    b.Navigation("ResumeFile");
                 });
 
             modelBuilder.Entity("FMS.Models.JobRequest", b =>
@@ -1148,7 +1326,7 @@ namespace FMS.Models.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FMS.Models.FreelancerProfile", null)
+                    b.HasOne("FMS.Models.FreelancerProfile", "HiredFreelancer")
                         .WithMany()
                         .HasForeignKey("HiredFreelancerId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -1156,6 +1334,8 @@ namespace FMS.Models.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("CustomerProfile");
+
+                    b.Navigation("HiredFreelancer");
                 });
 
             modelBuilder.Entity("FMS.Models.Message", b =>
@@ -1245,13 +1425,29 @@ namespace FMS.Models.Migrations
 
             modelBuilder.Entity("FMS.Models.Portfolio", b =>
                 {
+                    b.HasOne("FMS.Models.PrivateFile", "AttachmentFile")
+                        .WithMany()
+                        .HasForeignKey("AttachmentFileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("FMS.Models.FreelancerProfile", "FreelancerProfile")
                         .WithMany("PortfolioItems")
                         .HasForeignKey("FreelancerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("AttachmentFile");
+
                     b.Navigation("FreelancerProfile");
+                });
+
+            modelBuilder.Entity("FMS.Models.PrivateFile", b =>
+                {
+                    b.HasOne("FMS.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FMS.Models.ProjectMilestone", b =>
@@ -1297,28 +1493,101 @@ namespace FMS.Models.Migrations
                     b.Navigation("JobRequest");
                 });
 
+            modelBuilder.Entity("FMS.Models.ProjectSubmission", b =>
+                {
+                    b.HasOne("FMS.Models.FreelancerProfile", "FreelancerProfile")
+                        .WithMany()
+                        .HasForeignKey("FreelancerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.JobRequest", "JobRequest")
+                        .WithMany()
+                        .HasForeignKey("JobRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.PrivateFile", "PrivateFile")
+                        .WithMany()
+                        .HasForeignKey("PrivateFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.ProjectMilestone", "Milestone")
+                        .WithMany()
+                        .HasForeignKey("ProjectMilestoneId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("FreelancerProfile");
+
+                    b.Navigation("JobRequest");
+
+                    b.Navigation("Milestone");
+
+                    b.Navigation("PrivateFile");
+                });
+
+            modelBuilder.Entity("FMS.Models.ProjectUpdate", b =>
+                {
+                    b.HasOne("FMS.Models.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.JobRequest", "JobRequest")
+                        .WithMany()
+                        .HasForeignKey("JobRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.ProjectMilestone", "Milestone")
+                        .WithMany()
+                        .HasForeignKey("ProjectMilestoneId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Author");
+
+                    b.Navigation("JobRequest");
+
+                    b.Navigation("Milestone");
+                });
+
             modelBuilder.Entity("FMS.Models.Review", b =>
                 {
+                    b.HasOne("FMS.Models.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("FMS.Models.CustomerProfile", "CustomerProfile")
                         .WithMany("Reviews")
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("FMS.Models.JobRequest", "JobRequest")
+                        .WithMany()
+                        .HasForeignKey("JobRequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("FMS.Models.Order", "Order")
                         .WithMany()
                         .HasForeignKey("OrderId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("FMS.Models.OrderItem", "OrderItem")
                         .WithOne("Review")
                         .HasForeignKey("FMS.Models.Review", "OrderItemId", "OrderId")
                         .HasPrincipalKey("FMS.Models.OrderItem", "OrderItemId", "OrderId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Author");
 
                     b.Navigation("CustomerProfile");
+
+                    b.Navigation("JobRequest");
 
                     b.Navigation("Order");
 

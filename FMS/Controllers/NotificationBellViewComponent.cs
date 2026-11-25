@@ -19,13 +19,7 @@ public sealed class NotificationBellViewComponent(DB db, ILogger<NotificationBel
             return View(new NotificationBellViewModel
             {
                 UnreadCount = await db.Notifications.CountAsync(notification =>
-                    notification.UserId == userId && !notification.IsRead),
-                Notifications = await db.Notifications
-                    .AsNoTracking()
-                    .Where(notification => notification.UserId == userId)
-                    .OrderByDescending(notification => notification.CreatedDate)
-                    .Take(5)
-                    .ToListAsync()
+                    notification.UserId == userId && !notification.IsRead)
             });
         }
         catch (Exception exception) when (EnquiryErrorFilter.IsDatabaseError(exception))

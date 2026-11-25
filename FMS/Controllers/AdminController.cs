@@ -91,6 +91,66 @@ public sealed class AdminController(DB db, NotificationService notifications) : 
         });
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Projects(string? search, JobRequestStatus? status)
+    {
+        var jobs = db.JobRequests.AsNoTracking();
+        search = search?.Trim();
+        if (!string.IsNullOrWhiteSpace(search))
+            jobs = jobs.Where(job => job.Title.Contains(search) || job.Description.Contains(search));
+        if (status.HasValue && Enum.IsDefined(status.Value))
+            jobs = jobs.Where(job => job.Status == status.Value);
+        else
+            status = null;
+
+        ViewData["Search"] = search;
+        ViewData["Status"] = status;
+        return View(await jobs
+            .Include(job => job.CustomerProfile).ThenInclude(profile => profile.User)
+            .Include(job => job.HiredFreelancer).ThenInclude(profile => profile!.User)
+            .Include(job => job.Proposals)
+            .OrderByDescending(job => job.CreatedAtUtc)
+            .Take(100)
+            .ToListAsync());
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ProjectDetails(int id)
+    {
+        var job = await db.JobRequests.AsNoTracking()
+            .Include(item => item.CustomerProfile).ThenInclude(profile => profile.User)
+            .Include(item => item.HiredFreelancer).ThenInclude(profile => profile!.User)
+            .SingleOrDefaultAsync(item => item.JobRequestId == id);
+        if (job is null)
+            return NotFound();
+
+        return View(new AdminProjectDetailsViewModel
+        {
+            Job = job,
+            Applications = await db.JobProposals.AsNoTracking()
+                .Where(item => item.JobRequestId == id)
+                .Include(item => item.FreelancerProfile).ThenInclude(profile => profile.User)
+                .Include(item => item.ResumeFile)
+                .OrderByDescending(item => item.SubmittedAtUtc)
+                .ToListAsync(),
+            Milestones = await db.ProjectMilestones.AsNoTracking()
+                .Where(item => item.JobRequestId == id)
+                .OrderBy(item => item.CreatedAtUtc).ToListAsync(),
+            Payments = await db.ProjectPayments.AsNoTracking()
+                .Where(item => item.JobRequestId == id)
+                .OrderByDescending(item => item.PaymentDateUtc).ToListAsync(),
+            Updates = await db.ProjectUpdates.AsNoTracking()
+                .Where(item => item.JobRequestId == id)
+                .Include(item => item.Author).Include(item => item.Milestone)
+                .OrderByDescending(item => item.CreatedAtUtc).ToListAsync(),
+            Submissions = await db.ProjectSubmissions.AsNoTracking()
+                .Where(item => item.JobRequestId == id)
+                .Include(item => item.PrivateFile)
+                .Include(item => item.FreelancerProfile).ThenInclude(profile => profile.User)
+                .OrderByDescending(item => item.UploadedAtUtc).ToListAsync()
+        });
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> VerifyProjectPayment(int id)

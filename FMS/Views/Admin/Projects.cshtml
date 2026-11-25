@@ -1,0 +1,49 @@
+@model IReadOnlyList<FMS.Models.JobRequest>
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Project monitoring";
+    ViewData["BodyClass"] = "admin-page";
+    ViewData["PageStyles"] = new[] { "/css/admin.css" };
+    var status = ViewData["Status"] as FMS.Models.JobRequestStatus?;
+}
+<main class="admin-main">
+    <div class="admin-title-row">
+        <div><p class="eyebrow">MARKETPLACE OVERSIGHT</p><h1>Project monitoring</h1><p class="admin-subtitle">Review project requests, applications, milestones and private deliverables.</p></div>
+        <span class="admin-session"><span></span> ADMIN SESSION</span>
+    </div>
+    <p><a class="jobs-text-link" href="/Admin">Accounts</a> · <a class="jobs-text-link" href="/Admin/Payments">Payment verification</a></p>
+    <form class="admin-filters" method="get" action="/Admin/Projects">
+        <label for="project-search">Search projects</label>
+        <input id="project-search" type="search" name="search" value="@ViewData["Search"]" maxlength="200" />
+        <label for="project-status">Status</label>
+        <select id="project-status" name="status">
+            <option value="">All statuses</option>
+            @foreach (var value in Enum.GetValues<FMS.Models.JobRequestStatus>())
+            {
+                <option value="@value" selected="@(status == value)">@value</option>
+            }
+        </select>
+        <button type="submit">Filter</button>
+    </form>
+    <section class="account-table-section">
+        <div class="table-scroll">
+            <table class="account-table">
+                <thead><tr><th>PROJECT</th><th>CUSTOMER</th><th>FREELANCER</th><th>STATUS</th><th>APPLICATIONS</th><th>VIEW</th></tr></thead>
+                <tbody>
+                @foreach (var job in Model)
+                {
+                    <tr>
+                        <td><strong>@job.Title</strong><span>Created @job.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span></td>
+                        <td>@job.CustomerProfile.User.FullName</td>
+                        <td>@(job.HiredFreelancer?.User.FullName ?? "Not hired")</td>
+                        <td>@job.Status</td>
+                        <td>@job.Proposals.Count</td>
+                        <td><a class="jobs-text-link" href="/Admin/ProjectDetails/@job.JobRequestId">Monitor</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.Count == 0) { <section class="jobs-empty"><p>No matching project requests.</p></section> }
+    </section>
+</main>

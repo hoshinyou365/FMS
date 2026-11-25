@@ -1,0 +1,29 @@
+@model FMS.Models.ProjectReviewFormPage
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["LayoutVariant"] = "review";
+    ViewData["Title"] = Model.Id.HasValue ? "Edit project review" : "Review completed project";
+    var action = Model.Id.HasValue ? $"/Reviews/Edit/{Model.Id}" : $"/Reviews/CreateProject?jobRequestId={Model.Job.JobRequestId}";
+}
+<a class="jobs-back-link" href="/Jobs/Workspace/@Model.Job.JobRequestId">&#8592; Project workspace</a>
+<h1>@ViewData["Title"]</h1>
+<p class="jobs-lead">Share feedback about your completed project with @(Model.IsFreelancerReview ? Model.Job.CustomerProfile.User.FullName : Model.Job.HiredFreelancer?.User.FullName).</p>
+<article class="review-card"><h2>@Model.Job.Title</h2><p class="review-date">Completed project</p></article>
+<form class="jobs-form review-form" method="post" action="@action">
+    @Html.AntiForgeryToken()
+    @if (Model.Id.HasValue) { <input type="hidden" name="RowVersion" value="@Model.Form.RowVersion" /> }
+    @Html.ValidationSummary(false, "", new { @class = "form-validation" })
+    <label for="Rating">Rating</label>
+    <select id="Rating" name="Rating" required>
+        <option value="">Choose a rating</option>
+        @for (var rating = 5; rating >= 1; rating--)
+        {
+            <option value="@rating" selected="@(Model.Form.Rating == rating)">@rating star@(rating == 1 ? "" : "s")</option>
+        }
+    </select>
+    <label for="Title">Review title</label>
+    <input id="Title" name="Title" maxlength="120" minlength="3" value="@Model.Form.Title" required />
+    <label for="Comment">Your feedback</label>
+    <textarea id="Comment" name="Comment" maxlength="2000" minlength="10" rows="6" required>@Model.Form.Comment</textarea>
+    <div class="jobs-form-actions"><button type="submit" class="jobs-button">Save review</button><a class="jobs-text-link" href="/Reviews">Cancel</a></div>
+</form>

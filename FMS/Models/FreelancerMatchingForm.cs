@@ -12,6 +12,8 @@ public sealed class FreelancerMatchingForm : IValidatableObject
     [EnumDataType(typeof(ExperienceLevel))] public ExperienceLevel? ExperienceLevel { get; set; }
     [StringLength(300)] public string? Languages { get; set; }
     [StringLength(100)] public string? TimeZoneId { get; set; }
+    public PrivateFile? ResumeFile { get; set; }
+    public IReadOnlyList<Portfolio> PortfolioItems { get; set; } = [];
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -23,4 +25,17 @@ public sealed class FreelancerMatchingForm : IValidatableObject
         if (HourlyRate.HasValue && decimal.Round(HourlyRate.Value, 2) != HourlyRate)
             yield return new("Use no more than two decimal places.", [nameof(HourlyRate)]);
     }
+
+}
+
+public sealed class PortfolioFormModel
+{
+    public int? PortfolioId { get; set; }
+    [Required, StringLength(200)]
+    public string ProjectTitle { get; set; } = "";
+    [StringLength(2000)]
+    public string? Description { get; set; }
+    [StringLength(2048), Url]
+    public string? ProjectUrl { get; set; }
+    public IFormFile? Attachment { get; set; }
 }

@@ -19,7 +19,7 @@
             }
             else
             {
-                <a class="jobs-button jobs-button-secondary" href="/Jobs/MyProposals">My proposals</a>
+                <a class="jobs-button jobs-button-secondary" href="/Jobs/MyProposals">My applications</a>
             }
         </div>
 
@@ -55,7 +55,7 @@
                             <span>Deadline: @(job.DeadlineUtc.HasValue ? job.DeadlineUtc.Value.ToString("MMM d, yyyy") : "Flexible")</span>
                             @if (Model.IsCustomer)
                             {
-                                <span>@job.Proposals.Count proposal(s)</span>
+                                <span>@job.Proposals.Count application(s)</span>
                             }
                         </div>
                         <div class="job-card-actions">
