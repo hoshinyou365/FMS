@@ -1,0 +1,45 @@
+.recommendations-main { max-width: 1080px; }
+.recommendation-badge { flex-shrink: 0; padding: 10px 14px; background: #e9f1df; border: 1px solid #c9d8bb; color: #214e3f; font-size: 10px; letter-spacing: .1em; font-weight: 700; }
+.recommendation-refine { padding: 20px 24px; margin: 26px 0; background: #fff; border: 1px solid #dce2da; }
+.recommendation-refine > summary { cursor: pointer; color: #214e3f; font-weight: 700; font-size: 14px; }
+.recommendation-refine .jobs-form { padding: 0; border: 0; }
+.recommendation-constraints { margin: 14px 0 0; padding: 18px; border: 1px solid #dce2da; display: grid; gap: 12px; }
+.recommendation-constraints legend { color: #214e3f; font-size: 12px; font-weight: 700; padding: 0 5px; }
+.recommendation-constraints label { display: flex; align-items: flex-start; gap: 9px; line-height: 1.6; }
+.jobs-form .recommendation-constraints input { width: 16px; height: 16px; min-height: 16px; flex-shrink: 0; margin: 1px 0 0; accent-color: #214e3f; }
+.jobs-form select { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #dfe4dd; background: #fff; color: #1d2925; font: 12px "DM Sans", sans-serif; }
+.jobs-form small { color: #59665c; font-size: 11px; line-height: 1.7; }
+.recommendation-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+.recommendation-toolbar h2 { font-size: 21px; font-weight: 600; margin: 0; }
+.recommendation-score-help, .recommendation-status { color: #536057; font-size: 12px; line-height: 1.8; }
+.recommendation-status { padding: 12px 0; }
+.recommendation-list { display: grid; gap: 20px; }
+.recommendation-card { padding: 28px; background: #fff; border: 1px solid #dce2da; box-shadow: 0 8px 26px rgb(34 52 42 / 4%); }
+.recommendation-card-heading { display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+.recommendation-card-heading .eyebrow { color: #536a49; font-size: 9px; }
+.recommendation-card h3 { margin: 8px 0; font-size: 23px; color: #1d2925; overflow-wrap: anywhere; }
+.recommendation-score { min-width: 100px; text-align: center; padding: 12px; border-radius: 3px; color: #214e3f; background: #edf4e6; }
+.recommendation-score strong { display: block; font-size: 30px; line-height: 1.2; }
+.recommendation-score span { font-size: 10px; }
+.recommendation-summary, .recommendation-explanation { color: #536057; font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
+.recommendation-skills { display: flex; flex-wrap: wrap; padding: 0; list-style: none; gap: 7px; }
+.recommendation-skills li { padding: 6px 10px; background: #f1f5ed; color: #214e3f; font-size: 11px; }
+.recommendation-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 20px 0; gap: 17px; padding-top: 18px; border-top: 1px solid #edf0eb; }
+.recommendation-facts dt { color: #3a453e; font-size: 11px; font-weight: 700; }
+.recommendation-facts dd { margin: 5px 0 0; color: #59665c; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.recommendation-uncertainties { padding: 13px 15px; background: #fcf8ed; color: #6b5729; font-size: 12px; line-height: 1.8; }
+.recommendation-uncertainties summary { cursor: pointer; font-weight: 600; }
+.recommendation-notice, .recommendation-error { padding: 15px 18px; border: 1px solid #d4dfca; background: #eef5e8; color: #214e3f; font-size: 12px; line-height: 1.8; }
+.recommendation-error { background: #fff3ed; border-color: #ecc5b4; color: #893c26; margin: 15px 0; }
+.recommendation-error[hidden] { display: none; }
+.recommendations-main button:disabled { cursor: default; opacity: .65; }
+.recommendations-main :is(button, a, select, input, textarea, summary):focus-visible, .jobs-form select:focus-visible { outline: 3px solid #688c46; outline-offset: 3px; }
+@media (max-width: 640px) {
+    .recommendation-card, .recommendation-refine { padding: 20px; }
+    .recommendation-facts { grid-template-columns: 1fr; }
+    .recommendation-card-heading { align-items: flex-start; }
+    .recommendation-score { min-width: 83px; }
+    .recommendation-toolbar { align-items: flex-start; }
+    .recommendation-card .job-card-actions { align-items: stretch; }
+    .recommendation-card .job-card-actions > :is(a, button) { width: 100%; text-align: center; }
+}

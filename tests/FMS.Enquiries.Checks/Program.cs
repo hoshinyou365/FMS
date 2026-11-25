@@ -5,12 +5,14 @@ using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using FMS.Controllers;
 using FMS.Models;
+using FMS.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -21,6 +23,17 @@ using Microsoft.Extensions.Options;
 
 // A real HTTP/SQL Server check runner with no extra test packages.
 // Uses an isolated LocalDB database; never opens the application's FMS_DB database.
+if (args.Contains("--recommendation-unit", StringComparer.Ordinal))
+{
+    var unitAssertions = 0;
+    await RecommendationChecks.PureAsync((condition, message) =>
+    {
+        if (!condition) throw new InvalidOperationException("FAILED: " + message);
+        unitAssertions++; Console.WriteLine("PASS: " + message);
+    });
+    Console.WriteLine($"All {unitAssertions} recommendation unit checks passed.");
+    return;
+}
 var repository = AppContext.BaseDirectory;
 while (!File.Exists(Path.Combine(repository, "FMS/FMS.csproj")))
     repository = Directory.GetParent(repository)?.FullName ?? throw new InvalidOperationException("Cannot locate the FMS repository.");
@@ -72,10 +85,18 @@ try
     builder.Services.AddDbContext<DB>(configuration => configuration.UseSqlServer(connection).AddInterceptors(failures));
     builder.Services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("Test", _ => { });
     builder.Services.AddAuthorization();
+    builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddScoped<NotificationService>();
+    builder.Services.AddScoped<FreelancerRecommendationService>();
+    builder.Services.AddScoped<ISemanticMatcher, UnavailableSemanticMatcher>();
+    builder.Services.AddOptions<RecommendationOptions>();
+    builder.Services.AddRateLimiter(options => options.AddFixedWindowLimiter("recommendations", limiter =>
+    { limiter.PermitLimit = 1000; limiter.Window = TimeSpan.FromMinutes(1); }));
     app = builder.Build();
     app.UseStaticFiles();
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseRateLimiter();
     app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
     await app.StartAsync();
     var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
@@ -226,8 +247,15 @@ try
     Check((await Get(customer, "/css/enquiries.css")).Contains(".enquiry-stats"), "Enquiry stylesheet is served");
     Check((await Get(customer, "/js/enquiries.js")).Contains("data-enquiry-form"), "Enquiry interaction script is served");
     await ReviewChecks.RunAsync(customer, other, admin, freelancer, anonymous, options, failures, Check);
+    await RecommendationChecks.PureAsync(Check);
+    await RecommendationChecks.HttpAsync(customer, other, admin, freelancer, anonymous, options, failures, Check);
     Console.WriteLine($"\nAll {assertions} checks passed.");
     completed = true;
+}
+catch (Exception exception)
+{
+    Console.Error.WriteLine(exception);
+    Environment.ExitCode = 1;
 }
 finally
 {

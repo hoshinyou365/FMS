@@ -1,0 +1,51 @@
+@model FMS.Models.FreelancerMatchingForm
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Professional profile";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/recommendations.css" };
+}
+<main class="jobs-main jobs-form-main">
+    <a href="/Account/EditProfile" class="jobs-back-link">&#8592; Account profile</a>
+    <p class="eyebrow">GET DISCOVERED</p>
+    <h1>Your professional profile.</h1>
+    <p class="jobs-lead">Help clients understand your skills and working preferences. Your published services and portfolio are also used for project recommendations.</p>
+    @if (TempData["MatchingProfileNotice"] is string notice) { <p class="recommendation-notice" role="status">@notice</p> }
+    @if (!ViewData.ModelState.IsValid) { <div class="recommendation-error" role="alert">@Html.ValidationSummary(false)</div> }
+    <form class="jobs-form" method="post" action="/Freelancers/MatchingProfile">
+        @Html.AntiForgeryToken()
+        <label for="Description">Professional summary (optional)</label>
+        <textarea name="Description" id="Description" maxlength="4000" rows="4">@Model.Description</textarea>
+        <label for="Experience">Relevant experience (optional)</label>
+        <textarea name="Experience" id="Experience" maxlength="2000" rows="4">@Model.Experience</textarea>
+        <label for="Skills">Skills (optional, separate with commas)</label>
+        <input name="Skills" id="Skills" maxlength="1000" value="@Model.Skills" placeholder="SEO, copywriting, Google Ads" />
+        <div class="jobs-form-row">
+            <div>
+                <label for="ExperienceLevel">Experience level (optional)</label>
+                <select name="ExperienceLevel" id="ExperienceLevel">
+                    <option value="">Not specified</option>
+                    @foreach (var level in Enum.GetValues<FMS.Models.ExperienceLevel>())
+                    { <option value="@level" selected="@(Model.ExperienceLevel == level)">@level</option> }
+                </select>
+            </div>
+            <div>
+                <label for="HourlyRate">Hourly rate (optional)</label>
+                <input name="HourlyRate" id="HourlyRate" value="@Model.HourlyRate" type="number" min="0" step="0.01" />
+            </div>
+        </div>
+        <label for="Languages">Working languages (optional, separate with commas)</label>
+        <input name="Languages" id="Languages" maxlength="300" value="@Model.Languages" placeholder="English, Malay" />
+        <label for="TimeZoneId">Working time zone (optional)</label>
+        <select name="TimeZoneId" id="TimeZoneId">
+            <option value="">Not specified</option>
+            @foreach (var zone in TimeZoneInfo.GetSystemTimeZones())
+            { <option value="@zone.Id" selected="@(Model.TimeZoneId == zone.Id)">@zone.DisplayName</option> }
+        </select>
+        <fieldset class="recommendation-constraints">
+            <legend>Availability</legend>
+            <label><input name="Availability" type="checkbox" value="true" checked="@Model.Availability" /> Available for new projects</label>
+            <small>Clear this when you cannot take on new work. Clients will not see you in new project recommendations.</small>
+        </fieldset>
+        <div class="jobs-form-actions"><button class="jobs-button" type="submit">Save professional profile</button></div>
+    </form>
+</main>

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;//connect database, migration, and query data
 using System.Security.Claims;
 using FMS.Services;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);//used to configure the application, add services, and build the app
 builder.Services.AddControllersWithViews();
@@ -47,6 +48,23 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddHostedService<NotificationReminderService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddMemoryCache(options => options.SizeLimit = 2000);
+builder.Services.AddOptions<RecommendationOptions>().BindConfiguration("Recommendations")
+    .Validate(options => options.Weights.IsValid(), "Recommendation weights must be finite, non-negative, and include relevance or skills.")
+    .Validate(options => options.TimeoutSeconds is >= 1 and <= 30 && !string.IsNullOrWhiteSpace(options.EmbeddingModel), "Configure an embedding model and a timeout between 1 and 30 seconds.")
+    .ValidateOnStart();
+builder.Services.AddHttpClient("RecommendationEmbeddings", client => client.Timeout = TimeSpan.FromSeconds(35))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<ISemanticMatcher, OpenAiSemanticMatcher>();
+builder.Services.AddScoped<FreelancerRecommendationService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("recommendations", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
 builder.Services.AddSqlServer<DB>($@"
     Data Source=(LocalDB)\MSSQLLocalDB;
     AttachDbFilename={builder.Environment.ContentRootPath}\FMS_DB.mdf;
@@ -129,6 +147,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");

@@ -177,9 +177,16 @@ namespace FMS.Models.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<int?>("ExperienceLevel")
+                        .HasColumnType("int");
+
                     b.Property<decimal?>("HourlyRate")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Languages")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("PortfolioUrl")
                         .HasMaxLength(2048)
@@ -190,6 +197,10 @@ namespace FMS.Models.Migrations
                         .HasPrecision(3, 2)
                         .HasColumnType("decimal(3,2)")
                         .HasDefaultValue(0m);
+
+                    b.Property<string>("TimeZoneId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("FreelancerId");
 
@@ -270,6 +281,9 @@ namespace FMS.Models.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -284,19 +298,50 @@ namespace FMS.Models.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<int?>("ExpectedDays")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("HiredAtUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<int?>("HiredFreelancerId")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("MinimumBudget")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int?>("PaymentPlan")
                         .HasColumnType("int");
+
+                    b.Property<int?>("PreferredExperienceLevel")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("RequireAllSkills")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("RequiredLanguages")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("RequiredSkills")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("RequiredTimeZoneId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(1);
+
+                    b.Property<bool>("StrictBudget")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("StrictDeadline")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -304,6 +349,8 @@ namespace FMS.Models.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("JobRequestId");
+
+                    b.HasIndex("CategoryId");
 
                     b.HasIndex("CustomerId");
 
@@ -314,6 +361,8 @@ namespace FMS.Models.Migrations
                             t.HasCheckConstraint("CK_JobRequests_Budget", "[Budget] IS NULL OR [Budget] >= 0");
 
                             t.HasCheckConstraint("CK_JobRequests_PaymentPlan", "[PaymentPlan] IS NULL OR [PaymentPlan] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_JobRequests_RecommendationCriteria", "([MinimumBudget] IS NULL OR ([MinimumBudget] >= 0 AND [Budget] IS NOT NULL AND [MinimumBudget] <= [Budget])) AND ([ExpectedDays] IS NULL OR [ExpectedDays] BETWEEN 1 AND 3650) AND ([PreferredExperienceLevel] IS NULL OR [PreferredExperienceLevel] IN (1, 2, 3))");
                         });
                 });
 
@@ -1088,6 +1137,11 @@ namespace FMS.Models.Migrations
 
             modelBuilder.Entity("FMS.Models.JobRequest", b =>
                 {
+                    b.HasOne("FMS.Models.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("FMS.Models.CustomerProfile", "CustomerProfile")
                         .WithMany("JobRequests")
                         .HasForeignKey("CustomerId")
@@ -1098,6 +1152,8 @@ namespace FMS.Models.Migrations
                         .WithMany()
                         .HasForeignKey("HiredFreelancerId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Category");
 
                     b.Navigation("CustomerProfile");
                 });

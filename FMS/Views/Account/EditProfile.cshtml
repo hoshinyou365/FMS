@@ -95,6 +95,14 @@
             </section>
 
             <aside class="profile-aside">
+                @if (Model.Role == FMS.Models.UserRole.Freelancer)
+                {
+                    <section class="profile-card">
+                        <h2>Professional profile</h2>
+                        <p>Update your skills, experience, and availability for project recommendations.</p>
+                        <a class="profile-back-link" href="/Freelancers/MatchingProfile">Edit professional profile &#8594;</a>
+                    </section>
+                }
                 <section class="profile-card profile-summary-card" aria-labelledby="account-type-heading">
                     <p class="eyebrow">YOUR FMS PROFILE</p>
                     <h2>@Model.FullName</h2>

@@ -3,7 +3,7 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Post a job";
     ViewData["BodyClass"] = "workspace-page";
-    ViewData["PageStyles"] = new[] { "/css/jobs.css" };
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/recommendations.css" };
 }
     <main class="jobs-main jobs-form-main">
         <p class="eyebrow">START A PROJECT</p>
@@ -15,22 +15,7 @@
         }
         <form class="jobs-form" method="post" action="/Jobs/Create">
             @Html.AntiForgeryToken()
-            <label for="Title">Job title</label>
-            <input id="Title" name="Title" value="@Model.Title" maxlength="200" placeholder="e.g. Social media launch campaign" required />
-
-            <label for="Description">Project brief</label>
-            <textarea id="Description" name="Description" maxlength="4000" rows="8" placeholder="Describe the work, goals, audience, and deliverables." required>@Model.Description</textarea>
-
-            <div class="jobs-form-row">
-                <div>
-                    <label for="Budget">Budget (optional)</label>
-                    <input id="Budget" name="Budget" type="number" min="0" step="0.01" value="@Model.Budget" placeholder="e.g. 500" />
-                </div>
-                <div>
-                    <label for="DeadlineUtc">Deadline (optional)</label>
-                    <input id="DeadlineUtc" name="DeadlineUtc" type="date" value="@Model.DeadlineUtc?.ToString("yyyy-MM-dd")" />
-                </div>
-            </div>
+            @await Html.PartialAsync("~/Views/Shared/_JobRequirements.cshtml", Model)
             <div class="jobs-form-actions">
                 <button class="jobs-button" type="submit">Publish job <span aria-hidden="true">→</span></button>
                 <a class="jobs-text-link" href="/Jobs">Cancel</a>

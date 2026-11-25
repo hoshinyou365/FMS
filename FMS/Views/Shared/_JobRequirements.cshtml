@@ -1,0 +1,75 @@
+@model FMS.Models.JobRequestFormModel
+<label for="Title">Job title</label>
+<input id="Title" name="Title" value="@Model.Title" maxlength="200" placeholder="e.g. Social media launch campaign" required />
+<label for="Description">Project brief</label>
+<textarea id="Description" name="Description" maxlength="4000" rows="6" placeholder="Describe the work, goals, audience, and deliverables." required>@Model.Description</textarea>
+<div class="jobs-form-row">
+    <div>
+        <label for="CategoryId">Service category (optional)</label>
+        <select id="CategoryId" name="CategoryId">
+            <option value="">Any category</option>
+            @foreach (var category in Model.Categories)
+            {
+                <option value="@category.CategoryId" selected="@(Model.CategoryId == category.CategoryId)">@category.CategoryName</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label for="PreferredExperienceLevel">Preferred experience (optional)</label>
+        <select id="PreferredExperienceLevel" name="PreferredExperienceLevel">
+            <option value="">Any experience level</option>
+            @foreach (var level in Enum.GetValues<FMS.Models.ExperienceLevel>())
+            {
+                <option value="@level" selected="@(Model.PreferredExperienceLevel == level)">@level</option>
+            }
+        </select>
+    </div>
+</div>
+<label for="RequiredSkills">Skills to match (optional)</label>
+<input id="RequiredSkills" name="RequiredSkills" value="@Model.RequiredSkills" maxlength="1000" placeholder="SEO, copywriting, Google Ads" aria-describedby="skills-help" />
+<small id="skills-help">Separate up to 20 skills with commas. These influence ranking unless you require every skill below.</small>
+<div class="jobs-form-row">
+    <div>
+        <label for="MinimumBudget">Preferred minimum budget (optional)</label>
+        <input id="MinimumBudget" name="MinimumBudget" type="number" min="0" step="0.01" value="@Model.MinimumBudget" />
+    </div>
+    <div>
+        <label for="Budget">Maximum project budget (optional)</label>
+        <input id="Budget" name="Budget" type="number" min="0" step="0.01" value="@Model.Budget" placeholder="e.g. 500" />
+    </div>
+</div>
+<div class="jobs-form-row">
+    <div>
+        <label for="DeadlineUtc">Deadline (optional, UTC date)</label>
+        <input id="DeadlineUtc" name="DeadlineUtc" type="date" value="@(Model.DeadlineUtc?.ToString("yyyy-MM-dd"))" />
+    </div>
+    <div>
+        <label for="ExpectedDays">Expected duration in days (optional)</label>
+        <input id="ExpectedDays" name="ExpectedDays" type="number" min="1" max="3650" value="@Model.ExpectedDays" />
+    </div>
+</div>
+<div class="jobs-form-row">
+    <div>
+        <label for="RequiredLanguages">Required working languages (optional)</label>
+        <input id="RequiredLanguages" name="RequiredLanguages" value="@Model.RequiredLanguages" maxlength="300" placeholder="English, Malay" aria-describedby="language-help" />
+        <small id="language-help">Every listed language must be declared on the freelancer's profile.</small>
+    </div>
+    <div>
+        <label for="RequiredTimeZoneId">Required working time zone (optional)</label>
+        <select id="RequiredTimeZoneId" name="RequiredTimeZoneId" aria-describedby="zone-help">
+            <option value="">Any time zone</option>
+            @foreach (var zone in TimeZoneInfo.GetSystemTimeZones())
+            {
+                <option value="@zone.Id" selected="@(Model.RequiredTimeZoneId == zone.Id)">@zone.DisplayName</option>
+            }
+        </select>
+        <small id="zone-help">If chosen, the same time zone must be declared on the profile.</small>
+    </div>
+</div>
+<fieldset class="recommendation-constraints">
+    <legend>Requirements that must be confirmed</legend>
+    <label><input type="checkbox" name="RequireAllSkills" value="true" checked="@Model.RequireAllSkills" /> Every listed skill</label>
+    <label><input type="checkbox" name="StrictBudget" value="true" checked="@Model.StrictBudget" /> A published service or proposal within my maximum budget</label>
+    <label><input type="checkbox" name="StrictDeadline" value="true" checked="@Model.StrictDeadline" /> A published service or proposal that fits my deadline if started today</label>
+    <small>Matches always require an active account and availability for new work. Published services are indicative; confirm the scope and delivery with a proposal.</small>
+</fieldset>

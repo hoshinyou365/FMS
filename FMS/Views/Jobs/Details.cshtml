@@ -32,6 +32,10 @@
 
             @if (Model.IsOwner)
             {
+                @if (job.Status == FMS.Models.JobRequestStatus.Open && job.HiredFreelancerId is null)
+                {
+                    <div class="job-card-actions"><a class="jobs-button" href="/Recommendations/Index/@job.JobRequestId">Find recommended freelancers &#8594;</a></div>
+                }
                 <div class="job-management">
                     @if (job.HiredFreelancerId is null && job.Status != FMS.Models.JobRequestStatus.Cancelled)
                     {

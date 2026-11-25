@@ -81,6 +81,8 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(profile => profile.Experience).HasMaxLength(2000);
             entity.Property(profile => profile.HourlyRate).HasPrecision(18, 2);
             entity.Property(profile => profile.PortfolioUrl).HasMaxLength(2048);
+            entity.Property(profile => profile.Languages).HasMaxLength(300);
+            entity.Property(profile => profile.TimeZoneId).HasMaxLength(100);
             entity.Property(profile => profile.Rating).HasPrecision(3, 2).HasDefaultValue(0m);
             entity.HasOne(profile => profile.User)
                 .WithOne(user => user.FreelancerProfile)
@@ -310,6 +312,12 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(job => job.Title).HasMaxLength(200).IsRequired();
             entity.Property(job => job.Description).HasMaxLength(4000).IsRequired();
             entity.Property(job => job.Budget).HasPrecision(18, 2);
+            entity.Property(job => job.MinimumBudget).HasPrecision(18, 2);
+            entity.Property(job => job.RequiredSkills).HasMaxLength(1000);
+            entity.Property(job => job.RequiredLanguages).HasMaxLength(300);
+            entity.Property(job => job.RequiredTimeZoneId).HasMaxLength(100);
+            entity.HasOne(job => job.Category).WithMany().HasForeignKey(job => job.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.Property(job => job.Status).HasConversion<int>().HasDefaultValue(JobRequestStatus.Open);
             entity.HasOne<FreelancerProfile>()
                 .WithMany()
@@ -321,6 +329,8 @@ public class DB(DbContextOptions options) : DbContext(options)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.ToTable(table => table.HasCheckConstraint(
                 "CK_JobRequests_Budget", "[Budget] IS NULL OR [Budget] >= 0"));
+            entity.ToTable(table => table.HasCheckConstraint("CK_JobRequests_RecommendationCriteria",
+                "([MinimumBudget] IS NULL OR ([MinimumBudget] >= 0 AND [Budget] IS NOT NULL AND [MinimumBudget] <= [Budget])) AND ([ExpectedDays] IS NULL OR [ExpectedDays] BETWEEN 1 AND 3650) AND ([PreferredExperienceLevel] IS NULL OR [PreferredExperienceLevel] IN (1, 2, 3))"));
             entity.ToTable(table => table.HasCheckConstraint(
                 "CK_JobRequests_PaymentPlan", "[PaymentPlan] IS NULL OR [PaymentPlan] IN (1, 2)"));
         });
@@ -446,6 +456,9 @@ public class FreelancerProfile
     public bool Availability { get; set; } = true;
     public string? PortfolioUrl { get; set; }
     public decimal Rating { get; set; }
+    public ExperienceLevel? ExperienceLevel { get; set; }
+    public string? Languages { get; set; }
+    public string? TimeZoneId { get; set; }
 
     public User User { get; set; } = null!;
     public ICollection<Service> Services { get; set; } = new List<Service>();
@@ -693,6 +706,8 @@ public enum JobRequestStatus
     Cancelled = 3
 }
 
+public enum ExperienceLevel { Entry = 1, Intermediate = 2, Expert = 3 }
+
 public class JobRequest
 {
     public int JobRequestId { get; set; }
@@ -700,6 +715,16 @@ public class JobRequest
     public required string Title { get; set; }
     public required string Description { get; set; }
     public decimal? Budget { get; set; }
+    public decimal? MinimumBudget { get; set; }
+    public int? CategoryId { get; set; }
+    public string? RequiredSkills { get; set; }
+    public int? ExpectedDays { get; set; }
+    public ExperienceLevel? PreferredExperienceLevel { get; set; }
+    public string? RequiredLanguages { get; set; }
+    public string? RequiredTimeZoneId { get; set; }
+    public bool RequireAllSkills { get; set; }
+    public bool StrictBudget { get; set; }
+    public bool StrictDeadline { get; set; }
     public DateTime? DeadlineUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public JobRequestStatus Status { get; set; } = JobRequestStatus.Open;
@@ -708,6 +733,7 @@ public class JobRequest
     public ProjectPaymentPlan? PaymentPlan { get; set; }
 
     public CustomerProfile CustomerProfile { get; set; } = null!;
+    public Category? Category { get; set; }
     public ICollection<JobProposal> Proposals { get; set; } = new List<JobProposal>();
     public ICollection<ProjectMilestone> Milestones { get; set; } = new List<ProjectMilestone>();
     public ICollection<ProjectPayment> ProjectPayments { get; set; } = new List<ProjectPayment>();
@@ -780,7 +806,7 @@ public class ProjectPayment
     public FreelancerProfile FreelancerProfile { get; set; } = null!;
 }
 
-public class JobRequestFormModel
+public class JobRequestFormModel : IValidatableObject
 {
     [Required, StringLength(200)]
     public string Title { get; set; } = "";
@@ -793,6 +819,45 @@ public class JobRequestFormModel
 
     [DataType(DataType.Date)]
     public DateTime? DeadlineUtc { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999")]
+    public decimal? MinimumBudget { get; set; }
+    [Range(1, int.MaxValue)]
+    public int? CategoryId { get; set; }
+    [StringLength(1000)]
+    public string? RequiredSkills { get; set; }
+    [Range(1, 3650)]
+    public int? ExpectedDays { get; set; }
+    [EnumDataType(typeof(ExperienceLevel))]
+    public ExperienceLevel? PreferredExperienceLevel { get; set; }
+    [StringLength(300)]
+    public string? RequiredLanguages { get; set; }
+    [StringLength(100)]
+    public string? RequiredTimeZoneId { get; set; }
+    public bool RequireAllSkills { get; set; }
+    public bool StrictBudget { get; set; }
+    public bool StrictDeadline { get; set; }
+
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
+    public IReadOnlyList<Category> Categories { get; set; } = [];
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (MinimumBudget.HasValue && (!Budget.HasValue || MinimumBudget > Budget))
+            yield return new("The minimum budget must not exceed the maximum budget.", [nameof(MinimumBudget)]);
+        if (StrictBudget && !Budget.HasValue)
+            yield return new("Enter a maximum budget to require a budget match.", [nameof(Budget)]);
+        if (StrictDeadline && !DeadlineUtc.HasValue)
+            yield return new("Enter a deadline to require a delivery match.", [nameof(DeadlineUtc)]);
+        foreach (var (name, value) in new[] { (nameof(Budget), Budget), (nameof(MinimumBudget), MinimumBudget) })
+            if (value.HasValue && decimal.Round(value.Value, 2) != value)
+                yield return new("Use no more than two decimal places.", [name]);
+        if (RequiredSkills?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length > 20)
+            yield return new("Enter at most 20 skills, separated by commas.", [nameof(RequiredSkills)]);
+        if (!string.IsNullOrWhiteSpace(RequiredTimeZoneId) && !TimeZoneInfo.TryFindSystemTimeZoneById(RequiredTimeZoneId, out _))
+            yield return new("Choose a valid time zone.", [nameof(RequiredTimeZoneId)]);
+    }
 }
 
 public class JobProposalFormModel

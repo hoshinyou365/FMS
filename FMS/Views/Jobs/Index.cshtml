@@ -59,6 +59,10 @@
                             }
                         </div>
                         <div class="job-card-actions">
+                            @if (Model.IsCustomer && job.Status == FMS.Models.JobRequestStatus.Open && job.HiredFreelancerId is null)
+                            {
+                                <a class="jobs-text-link" href="/Recommendations/Index/@job.JobRequestId">Find recommended freelancers</a>
+                            }
                             <a class="jobs-text-link" href="/Jobs/Details/@job.JobRequestId">@(Model.IsCustomer ? "View proposals and manage" : "View job and submit proposal") <span aria-hidden="true">→</span></a>
                             @if (Model.IsCustomer && job.Status != FMS.Models.JobRequestStatus.Cancelled)
                             {

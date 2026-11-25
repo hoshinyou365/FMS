@@ -37,9 +37,9 @@ public sealed class JobsController(DB db, NotificationService notifications) : C
 
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        return View(new JobRequestFormModel());
+        return View(new JobRequestFormModel { Categories = await db.Categories.AsNoTracking().OrderBy(category => category.CategoryName).ToListAsync() });
     }
 
     [Authorize(Roles = nameof(UserRole.Customer))]
@@ -47,6 +47,8 @@ public sealed class JobsController(DB db, NotificationService notifications) : C
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(JobRequestFormModel model)
     {
+        if (model.CategoryId.HasValue && !await db.Categories.AnyAsync(category => category.CategoryId == model.CategoryId))
+            ModelState.AddModelError(nameof(model.CategoryId), "Choose an existing category.");
         if (model.DeadlineUtc.HasValue
             && model.DeadlineUtc.Value.Date < DateTime.UtcNow.Date)
         {
@@ -55,6 +57,7 @@ public sealed class JobsController(DB db, NotificationService notifications) : C
 
         if (!ModelState.IsValid)
         {
+            model.Categories = await db.Categories.AsNoTracking().OrderBy(category => category.CategoryName).ToListAsync();
             return View(model);
         }
 
@@ -79,6 +82,7 @@ public sealed class JobsController(DB db, NotificationService notifications) : C
             DeadlineUtc = model.DeadlineUtc,
             Status = JobRequestStatus.Open
         };
+        RecommendationCriteria.Apply(model, job);
         db.JobRequests.Add(job);
 
         await db.SaveChangesAsync();
@@ -94,7 +98,7 @@ public sealed class JobsController(DB db, NotificationService notifications) : C
             $"job-request:created:{job.JobRequestId}",
             projectId: job.JobRequestId);
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction("Index", "Recommendations", new { id = job.JobRequestId });
     }
 
     [HttpGet]

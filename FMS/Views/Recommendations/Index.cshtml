@@ -1,0 +1,48 @@
+@model FMS.Models.RecommendationPage
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Freelancer recommendations";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/recommendations.css" };
+    var valid = ViewData.ModelState.IsValid;
+}
+<main class="jobs-main recommendations-main" id="recommendations-main">
+    <a class="jobs-back-link" href="/Jobs/Details/@Model.JobId">&#8592; Back to project</a>
+    <div class="jobs-heading">
+        <div>
+            <p class="eyebrow">YOUR NEXT COLLABORATOR</p>
+            <h1>Find the right skills.</h1>
+            <p class="jobs-lead">Recommendations for <strong>@Model.Form.Title</strong>. Compare the evidence and invite a freelancer to submit a proposal.</p>
+        </div>
+        <span class="recommendation-badge" aria-label="Up to five freelancer recommendations">TOP 5 MATCHES</span>
+    </div>
+    @if (TempData["RecommendationNotice"] is string notice)
+    {
+        <p class="recommendation-notice" role="status">@notice</p>
+    }
+    @if (!valid)
+    {
+        <div class="recommendation-error" role="alert">@Html.ValidationSummary(false)</div>
+    }
+    <details class="recommendation-refine" open="@(!valid)">
+        <summary>Refine project requirements</summary>
+        <p class="jobs-lead">Saving updates your published project brief and refreshes the recommendations.</p>
+        <form class="jobs-form" method="post" action="/Recommendations/Refine/@Model.JobId" data-recommendation-refine>
+            @Html.AntiForgeryToken()
+            @await Html.PartialAsync("~/Views/Shared/_JobRequirements.cshtml", Model.Form)
+            <div class="jobs-form-actions"><button class="jobs-button" type="submit">Save requirements and refresh</button></div>
+        </form>
+    </details>
+    <section class="recommendation-results" data-recommendations data-job-id="@Model.JobId" data-autoload="@(valid ? "true" : "false")" aria-labelledby="matches-heading">
+        <div class="recommendation-toolbar">
+            <h2 id="matches-heading">Recommended freelancers</h2>
+            <button class="jobs-button jobs-button-secondary" type="button" data-refresh>Refresh matches</button>
+        </div>
+        <p class="recommendation-score-help">A match score measures relevance to your brief. It is not a probability of project success. Missing profile information is shown as unknown.</p>
+        <form data-recommendation-token hidden>@Html.AntiForgeryToken()</form>
+        <p class="recommendation-status" role="status" aria-live="polite" data-status>@(valid ? "Ready to find your matches." : "Correct and save your requirements to find matches.")</p>
+        <div class="recommendation-error" role="alert" data-error hidden></div>
+        <div class="recommendation-list" data-results></div>
+        <noscript><p class="recommendation-notice">Enable JavaScript to load and refresh recommendations. You can still refine your project and review proposals from the project page.</p></noscript>
+    </section>
+</main>
+<script src="/js/recommendations.js" defer></script>

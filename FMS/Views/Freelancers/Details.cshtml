@@ -4,6 +4,22 @@
 }
 <a class="jobs-back-link" href="/Services">&#8592; Browse services</a><p class="eyebrow">MEET THE FREELANCER</p>
 <section class="review-card"><h1>@Model.Profile.User.FullName</h1><p class="review-content">@(Model.Profile.Description ?? "Explore this freelancer's services and customer feedback.")</p><p class="review-date">@(Model.Profile.Availability ? "Available for work" : "Not currently available")</p></section>
+<section class="review-card">
+    <h2>Professional background</h2>
+    <p class="review-content">@(Model.Profile.Experience ?? "Experience details have not been provided.")</p>
+    <p>Skills: @(Model.Profile.FreelancerSkills.Count > 0 ? string.Join(", ", Model.Profile.FreelancerSkills.Select(item => item.Skill.SkillName)) : "Not provided")</p>
+    <p>Experience level: @(Model.Profile.ExperienceLevel?.ToString() ?? "Not provided")</p>
+    <p>Working languages: @(Model.Profile.Languages ?? "Not provided")</p>
+    <p>Working time zone: @(Model.Profile.TimeZoneId ?? "Not provided")</p>
+    @if (Model.Profile.HourlyRate.HasValue) { <p>Listed hourly rate: @Model.Profile.HourlyRate.Value.ToString("C")</p> }
+</section>
+@if (Model.Profile.PortfolioItems.Count > 0)
+{
+    <section class="review-section"><h2>Portfolio</h2>
+        @foreach (var item in Model.Profile.PortfolioItems.OrderByDescending(item => item.CreatedDate))
+        { <article class="review-card"><h3>@item.ProjectTitle</h3><p class="review-content">@item.Description</p></article> }
+    </section>
+}
 <section class="review-section"><h2>Services</h2><div class="service-grid">@foreach (var service in Model.Services) {
     <article class="service-card"><h3><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h3><p>@service.Price.ToString("C") &middot; @service.DeliveryDays days</p></article>
 }
