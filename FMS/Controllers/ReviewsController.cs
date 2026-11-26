@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FMS.Controllers;
 
-[Authorize(Roles = "Customer,Freelancer,Admin")]
+[Authorize(Roles = AccessControl.ReviewRoles)]
 [TypeFilter(typeof(ReviewErrorFilter))]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) : Controller
@@ -17,7 +17,7 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
     [HttpGet]
     public async Task<IActionResult> Index([FromQuery] ReviewFilter filter)
     {
-        if (User.IsInRole("Admin")) return RedirectToAction(nameof(Moderation));
+        if (User.IsAdministrator()) return RedirectToAction(nameof(Moderation));
         var customer = User.IsInRole("Customer");
         IQueryable<Review> query;
         if (customer)
@@ -251,7 +251,7 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
         return !ModelState.IsValid ? View("Delete", review) : Success("Your review was deleted and removed from public ratings.");
     }
 
-    [Authorize(Roles = "Admin"), HttpGet]
+    [Authorize(Policy = AccessControl.Administrators), HttpGet]
     public async Task<IActionResult> Moderation([FromQuery] ReviewFilter filter) => View("Index",
         await ReviewQueries.PageAsync(db.Reviews, filter, "/Reviews/Moderation", adminActions: true));
 
@@ -262,7 +262,7 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
         .Include(review => review.Moderations.OrderByDescending(entry => entry.ModeratedAtUtc).ThenByDescending(entry => entry.ReviewModerationId))
         .ThenInclude(entry => entry.Admin).SingleOrDefaultAsync(review => review.ReviewId == id);
 
-    [Authorize(Roles = "Admin"), HttpGet]
+    [Authorize(Policy = AccessControl.Administrators), HttpGet]
     public async Task<IActionResult> Moderate(int id)
     {
         var review = await ForModeration(id);
@@ -270,7 +270,7 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
             Form = new ModerationInput { Hide = !review.IsHidden, RowVersion = Convert.ToBase64String(review.RowVersion) } });
     }
 
-    [Authorize(Roles = "Admin"), HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Policy = AccessControl.Administrators), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Moderate(int id, ModerationInput form)
     {
         var review = await ForModeration(id);

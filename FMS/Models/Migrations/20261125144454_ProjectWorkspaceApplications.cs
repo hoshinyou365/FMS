@@ -319,7 +319,7 @@ namespace FMS.Models.Migrations
                 principalTable: "OrderItems",
                 principalColumns: new[] { "OrderItemId", "OrderId" },
                 onDelete: ReferentialAction.Cascade);
-            migrationBuilder.AddForeignKey("FK_Reviews_Orders_OrderId", "Reviews", "OrderId", "Orders", "OrderId", onDelete: ReferentialAction.Restrict);
+            migrationBuilder.AddForeignKey(name: "FK_Reviews_Orders_OrderId", table: "Reviews", column: "OrderId", principalTable: "Orders", principalColumn: "OrderId", onDelete: ReferentialAction.Restrict);
             migrationBuilder.DropCheckConstraint("CK_JobProposals_Status", "JobProposals");
             migrationBuilder.DropColumn(name: "Status", table: "JobProposals");
             migrationBuilder.DropForeignKey("FK_JobProposals_PrivateFiles_ResumeFileId", "JobProposals");

@@ -5,12 +5,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FMS.Controllers;
 
-[Authorize(Roles = "Customer,Admin")]
+[Authorize(Roles = AccessControl.SupportRoles)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [TypeFilter(typeof(EnquiryErrorFilter))]
 public sealed class EnquiriesController(DB db, ILogger<EnquiriesController> logger) : Controller
 {
-    private bool IsAdmin => User.IsInRole(nameof(UserRole.Admin));
+    private bool IsAdmin => User.IsAdministrator();
     private int CurrentUserId => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
     private IQueryable<CustomerEnquiry> AccessibleEnquiries => db.CustomerEnquiries
         .Where(enquiry => IsAdmin || enquiry.CustomerId == CurrentUserId);

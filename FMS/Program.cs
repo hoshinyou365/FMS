@@ -1,6 +1,7 @@
 global using FMS.Controllers;
 global using FMS;
 global using FMS.Models;
+global using FMS.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;//use to set up cookie authentication
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -14,38 +15,12 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
-        options.LoginPath = "/Account/Login";
-        options.AccessDeniedPath = "/Account/AccessDenied";
-        options.Cookie.Name = "FMS.Auth";
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
-            ? CookieSecurePolicy.SameAsRequest
-            : CookieSecurePolicy.Always;
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-        options.SlidingExpiration = true;
-        options.Events.OnValidatePrincipal = async context =>
-        {
-            var userIdValue = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(userIdValue, out var userId))
-            {
-                context.RejectPrincipal();
-                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                return;
-            }
-
-            var db = context.HttpContext.RequestServices.GetRequiredService<DB>();
-            var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(account => account.Id == userId);
-            var roleClaim = context.Principal?.FindFirstValue(ClaimTypes.Role);
-            if (user is null || roleClaim != user.Role.ToString())
-            {
-                context.RejectPrincipal();
-                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            }
-        };
+        FmsAuthentication.ConfigureCookie(options, builder.Environment.IsDevelopment());
     });
-builder.Services.AddAuthorization();
+builder.Services.AddFmsAuthorization();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<AccountAdministrationService>();
+builder.Services.AddScoped<PrivilegedAccountProvisioner>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddSingleton<PrivateFileStorage>();
 builder.Services.AddHostedService<NotificationReminderService>();
@@ -99,50 +74,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 
     await db.SaveChangesAsync();
 
-    var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-    var adminEmail = configuration["FMS_ADMIN_EMAIL"]?.Trim();
-    var adminPassword = configuration["FMS_ADMIN_PASSWORD"];
-    var adminName = configuration["FMS_ADMIN_NAME"]?.Trim();
-    var hasAdminSettings = !string.IsNullOrWhiteSpace(adminEmail)
-        || !string.IsNullOrWhiteSpace(adminPassword)
-        || !string.IsNullOrWhiteSpace(adminName);
-
-    if (hasAdminSettings)
-    {
-        if (string.IsNullOrWhiteSpace(adminEmail)
-            || string.IsNullOrWhiteSpace(adminPassword)
-            || string.IsNullOrWhiteSpace(adminName)
-            || adminPassword.Length < 12
-            || !System.Net.Mail.MailAddress.TryCreate(adminEmail, out _))
-        {
-            throw new InvalidOperationException(
-                "Set FMS_ADMIN_EMAIL, FMS_ADMIN_PASSWORD (at least 12 characters), and FMS_ADMIN_NAME to provision an admin account.");
-        }
-
-        var normalizedEmail = adminEmail.ToUpperInvariant();
-        var existingAdmin = await db.Users.SingleOrDefaultAsync(user => user.NormalizedEmail == normalizedEmail);
-        if (existingAdmin is null)
-        {
-            var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
-            var admin = new User
-            {
-                FullName = adminName,
-                Email = adminEmail,
-                NormalizedEmail = normalizedEmail,
-                PasswordHash = "",
-                Role = UserRole.Admin,
-                CreatedAtUtc = DateTime.UtcNow
-            };
-            admin.PasswordHash = passwordHasher.HashPassword(admin, adminPassword);
-            db.Users.Add(admin);
-            await db.SaveChangesAsync();
-        }
-        else if (existingAdmin.Role != UserRole.Admin)
-        {
-            throw new InvalidOperationException(
-                "FMS_ADMIN_EMAIL belongs to a non-admin account. Use a different email to provision an admin.");
-        }
-    }
+    await scope.ServiceProvider.GetRequiredService<PrivilegedAccountProvisioner>().ProvisionAsync();
 }
 
 app.UseStaticFiles();

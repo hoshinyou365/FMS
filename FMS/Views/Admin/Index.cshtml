@@ -27,6 +27,10 @@
         {
             <p class="admin-notice" role="status">@message</p>
         }
+        @if (TempData["AdminError"] is string error)
+        {
+            <p class="admin-notice admin-error" role="alert">@error</p>
+        }
 
         <section class="account-table-section" aria-labelledby="accounts-heading">
             <div class="table-heading-row">
@@ -40,6 +44,7 @@
                         <option value="Customer" selected="@(Model.RoleFilter == "Customer")">Customers</option>
                         <option value="Freelancer" selected="@(Model.RoleFilter == "Freelancer")">Freelancers</option>
                         <option value="Admin" selected="@(Model.RoleFilter == "Admin")">Admins</option>
+                        <option value="SuperAdmin" selected="@(Model.RoleFilter == "SuperAdmin")">SuperAdmins</option>
                     </select>
                     <button type="submit">Filter</button>
                 </form>
@@ -56,9 +61,9 @@
                             <td><span class="role-pill role-@account.Role.ToString().ToLowerInvariant()">@account.Role</span></td>
                             <td class="joined-date">@account.CreatedAtUtc.ToString("MMM d, yyyy")</td>
                             <td>
-                                @if (account.Role == FMS.Models.UserRole.Admin)
+                                @if (account.Role is FMS.Models.UserRole.Admin or FMS.Models.UserRole.SuperAdmin)
                                 {
-                                    <span class="role-locked">Managed by server</span>
+                                    <span class="role-locked">Managed by SuperAdmin</span>
                                 }
                                 else
                                 {
@@ -67,10 +72,12 @@
                                         <input type="hidden" name="id" value="@account.Id" />
                                         <input type="hidden" name="search" value="@Model.Search" />
                                         <input type="hidden" name="roleFilter" value="@Model.RoleFilter" />
+                                        <input type="hidden" name="ExpectedVersion" value="@account.AuthorizationVersion" />
                                         <select name="role" aria-label="Set role for @account.FullName">
                                             <option value="Customer" selected="@(account.Role == FMS.Models.UserRole.Customer)">Customer</option>
                                             <option value="Freelancer" selected="@(account.Role == FMS.Models.UserRole.Freelancer)">Freelancer</option>
                                         </select>
+                                        <input name="Reason" aria-label="Reason for changing @account.FullName's role" placeholder="Reason (required)" minlength="5" maxlength="500" required />
                                         <button type="submit">Save</button>
                                     </form>
                                 }
@@ -85,5 +92,5 @@
                 </table>
             </div>
         </section>
-        <p class="admin-footnote">Admin accounts are provisioned through environment configuration and cannot be granted from this dashboard.</p>
+        <p class="admin-footnote">Privileged roles and account suspension are managed by SuperAdmin. Every role change requires a reason and is recorded.</p>
     </main>

@@ -22,6 +22,56 @@ namespace FMS.Models.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("FMS.Models.AccountAudit", b =>
+                {
+                    b.Property<long>("AccountAuditId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AccountAuditId"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NewRole")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PreviousRole")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("TargetUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("AccountAuditId");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("TargetUserId");
+
+                    b.HasIndex("OccurredAtUtc", "AccountAuditId");
+
+                    b.ToTable("AccountAudits");
+                });
+
             modelBuilder.Entity("FMS.Models.Category", b =>
                 {
                     b.Property<int>("CategoryId")
@@ -1161,6 +1211,12 @@ namespace FMS.Models.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(1);
 
+                    b.Property<long>("AuthorizationVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2")
                         .HasColumnName("RegistrationDate");
@@ -1205,8 +1261,29 @@ namespace FMS.Models.Migrations
 
                     b.ToTable("Users", t =>
                         {
-                            t.HasCheckConstraint("CK_Users_Role", "[UserRole] IN (1, 2, 3)");
+                            t.HasCheckConstraint("CK_Users_AccountStatus", "[AccountStatus] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_Users_Role", "[UserRole] IN (1, 2, 3, 4)");
                         });
+                });
+
+            modelBuilder.Entity("FMS.Models.AccountAudit", b =>
+                {
+                    b.HasOne("FMS.Models.User", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.User", "Target")
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Actor");
+
+                    b.Navigation("Target");
                 });
 
             modelBuilder.Entity("FMS.Models.CustomerEnquiry", b =>

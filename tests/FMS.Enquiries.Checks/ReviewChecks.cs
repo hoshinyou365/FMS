@@ -147,7 +147,7 @@ internal static class ReviewChecks
         check((await duplicate.Content.ReadAsStringAsync()).Contains("already has a review"), "Application rejects a second review through another item in the same order");
         await using (var direct = new DB(options))
         {
-            direct.Reviews.Add(new Review { OrderId = multi.OrderId, OrderItemId = multi.OrderItems.Last().OrderItemId, CustomerId = 1, Rating = 1, Title = "Database duplicate", Comment = "Must be rejected by the database." });
+            direct.Reviews.Add(new Review { OrderId = multi.OrderId, OrderItemId = multi.OrderItems.Last().OrderItemId, CustomerId = 1, AuthorUserId = 1, Rating = 1, Title = "Database duplicate", Comment = "Must be rejected by the database." });
             var blocked = false;
             try { await direct.SaveChangesAsync(); } catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 }) { blocked = true; }
             check(blocked, "Database enforces uniqueness across different items of the same order");
@@ -177,7 +177,7 @@ internal static class ReviewChecks
         for (var index = 0; index < 12; index++)
         {
             var order = Purchase(1, OrderStatus.Completed, service); await db.SaveChangesAsync();
-            db.Reviews.Add(new Review { OrderId = order.OrderId, OrderItemId = Item(order), CustomerId = 1, Rating = 2, Title = $"Paged review {index}", Comment = "Pagination verification feedback." });
+            db.Reviews.Add(new Review { OrderId = order.OrderId, OrderItemId = Item(order), CustomerId = 1, AuthorUserId = 1, Rating = 2, Title = $"Paged review {index}", Comment = "Pagination verification feedback." });
             await db.SaveChangesAsync();
         }
         check((await Get(anonymous, servicePath + "?rating=2&page=999&sort=highest")).Contains("Page 2 of 2"), "Rating filters and pagination preserve parameters and clamp page ranges");

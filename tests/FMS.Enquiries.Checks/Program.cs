@@ -6,6 +6,9 @@ using System.Text.RegularExpressions;
 using FMS.Controllers;
 using FMS.Models;
 using FMS.Services;
+using FMS.Security;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
@@ -83,8 +86,12 @@ try
     builder.Services.AddControllersWithViews().AddApplicationPart(typeof(EnquiriesController).Assembly);
     builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
     builder.Services.AddDbContext<DB>(configuration => configuration.UseSqlServer(connection).AddInterceptors(failures));
-    builder.Services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("Test", _ => { });
-    builder.Services.AddAuthorization();
+    builder.Services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("Test", _ => { })
+        .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options => FmsAuthentication.ConfigureCookie(options, development: true));
+    builder.Services.AddFmsAuthorization();
+    builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+    builder.Services.AddScoped<AccountAdministrationService>();
+    builder.Services.AddSingleton<PrivateFileStorage>();
     builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddScoped<NotificationService>();
     builder.Services.AddScoped<FreelancerRecommendationService>();
@@ -249,6 +256,7 @@ try
     await ReviewChecks.RunAsync(customer, other, admin, freelancer, anonymous, options, failures, Check);
     await RecommendationChecks.PureAsync(Check);
     await RecommendationChecks.HttpAsync(customer, other, admin, freelancer, anonymous, options, failures, Check);
+    await SuperAdminChecks.RunAsync(customer, admin, freelancer, anonymous, options, failures, Check);
     Console.WriteLine($"\nAll {assertions} checks passed.");
     completed = true;
 }
@@ -270,12 +278,12 @@ finally
 public sealed class TestAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var actor = Request.Headers["X-Test-Actor"].ToString().Split(':');
-        if (actor.Length != 2) return Task.FromResult(AuthenticateResult.NoResult());
+        if (actor.Length != 2) return await Context.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         var claims = new[] { new Claim(ClaimTypes.NameIdentifier, actor[0]), new Claim(ClaimTypes.Name, $"Test {actor[1]}"), new Claim(ClaimTypes.Role, actor[1]) };
-        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name)), Scheme.Name)));
+        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name)), Scheme.Name));
     }
 }
 
@@ -283,8 +291,15 @@ public sealed class FailureInterceptor : DbCommandInterceptor
 {
     public bool FailReads { get; set; }
     public bool FailWrites { get; set; }
+    public bool FailAuditWrites { get; set; }
+    public int AuditWriteFailures { get; private set; }
     public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
+        if (FailAuditWrites && command.CommandText.Contains("INSERT INTO [AccountAudits]", StringComparison.Ordinal))
+        {
+            AuditWriteFailures++;
+            throw new TimeoutException("Simulated audit write failure.");
+        }
         if (FailReads || (FailWrites && (command.CommandText.Contains("[EnquiryReplies]", StringComparison.Ordinal)
             || command.CommandText.Contains("[Reviews]", StringComparison.Ordinal) || command.CommandText.Contains("[ReviewModerations]", StringComparison.Ordinal))
             && (command.CommandText.Contains("INSERT ", StringComparison.Ordinal) || command.CommandText.Contains("MERGE ", StringComparison.Ordinal)

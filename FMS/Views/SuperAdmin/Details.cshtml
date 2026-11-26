@@ -1,0 +1,52 @@
+@model FMS.Models.User
+@using System.Security.Claims
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Manage account";
+    ViewData["BodyClass"] = "admin-page";
+    ViewData["PageStyles"] = new[] { "/css/admin.css" };
+    var isSelf = User.FindFirstValue(ClaimTypes.NameIdentifier) == Model.Id.ToString();
+}
+<main class="admin-main superadmin-main" id="main-content">
+    <nav class="admin-workflows" aria-label="Account navigation"><a href="/SuperAdmin">Back to accounts</a><a href="/SuperAdmin/Audit">Audit history</a></nav>
+    <div class="admin-title-row"><div><p class="eyebrow">ACCOUNT #@Model.Id</p><h1>@Model.FullName</h1><p class="admin-subtitle">@Model.Email</p></div></div>
+    @if (TempData["AccountMessage"] is string message) { <p class="admin-notice" role="status">@message</p> }
+    @if (TempData["AccountError"] is string error) { <p class="admin-notice admin-error" role="alert">@error</p> }
+    <section class="admin-account-summary" aria-label="Account details">
+        <dl><dt>Role</dt><dd><span class="role-pill role-@Model.Role.ToString().ToLowerInvariant()">@Model.Role</span></dd>
+            <dt>Status</dt><dd><span class="role-pill status-@Model.AccountStatus.ToString().ToLowerInvariant()">@Model.AccountStatus</span></dd>
+            <dt>Registered (UTC)</dt><dd>@Model.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm")</dd>
+            <dt>Phone</dt><dd>@(Model.PhoneNumber ?? "Not provided")</dd></dl>
+    </section>
+    @if (isSelf)
+    {
+        <p class="admin-footnote">You cannot change your own role or suspend your own account. Ask another active SuperAdmin to manage your access.</p>
+    }
+    else
+    {
+        <div class="admin-account-actions">
+            <section><h2>Change role</h2><p>Existing sessions will be revoked. Marketplace profiles and history are retained.</p>
+                <form class="admin-change-form" method="post" action="/SuperAdmin/UpdateRole/@Model.Id">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ExpectedVersion" value="@Model.AuthorizationVersion" />
+                    <label for="new-role">New role</label><select id="new-role" name="Role" required>
+                        @foreach (var role in Enum.GetValues<FMS.Models.UserRole>()) { <option value="@role" selected="@(role == Model.Role)">@role</option> }
+                    </select>
+                    <label for="role-reason">Reason for role change</label><textarea id="role-reason" name="Reason" minlength="5" maxlength="500" required rows="3" aria-describedby="role-help"></textarea>
+                    <small id="role-help">5 to 500 characters. The reason is recorded in the audit history; exclude passwords and other secrets.</small>
+                    <button type="submit">Save role change</button>
+                </form>
+            </section>
+            <section><h2>@(Model.AccountStatus == FMS.Models.AccountStatus.Active ? "Suspend account" : "Reactivate account")</h2><p>Suspension blocks login and revokes existing sessions on their next request.</p>
+                <form class="admin-change-form" method="post" action="/SuperAdmin/UpdateStatus/@Model.Id">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ExpectedVersion" value="@Model.AuthorizationVersion" />
+                    <input type="hidden" name="Status" value="@(Model.AccountStatus == FMS.Models.AccountStatus.Active ? FMS.Models.AccountStatus.Suspended : FMS.Models.AccountStatus.Active)" />
+                    <label for="status-reason">Reason for status change</label><textarea id="status-reason" name="Reason" minlength="5" maxlength="500" required rows="3" aria-describedby="status-help"></textarea>
+                    <small id="status-help">5 to 500 characters. Keep credentials and secrets out of this record.</small>
+                    <button type="submit">@(Model.AccountStatus == FMS.Models.AccountStatus.Active ? "Suspend account" : "Reactivate account")</button>
+                </form>
+            </section>
+        </div>
+    }
+</main>

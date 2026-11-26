@@ -88,7 +88,7 @@ public sealed class AccountController(
 
         var normalizedEmail = NormalizeEmail(model.Email);
         var user = await db.Users.SingleOrDefaultAsync(account => account.NormalizedEmail == normalizedEmail);
-        if (user is null)
+        if (user is null || user.AccountStatus != AccountStatus.Active || !Enum.IsDefined(user.Role))
         {
             ModelState.AddModelError(string.Empty, "Email or password is incorrect.");
             return View(model);
@@ -220,6 +220,10 @@ public sealed class AccountController(
     [HttpGet]
     public IActionResult Dashboard()
     {
+        if (User.IsSuperAdmin())
+        {
+            return RedirectToAction("Index", "SuperAdmin");
+        }
         if (User.IsInRole(nameof(UserRole.Customer)))
         {
             return RedirectToAction(nameof(CustomerDashboard));
@@ -402,7 +406,8 @@ public sealed class AccountController(
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.FullName),
             new(ClaimTypes.Email, user.Email),
-            new(ClaimTypes.Role, user.Role.ToString())
+            new(ClaimTypes.Role, user.Role.ToString()),
+            new(FmsAuthentication.VersionClaim, user.AuthorizationVersion.ToString(System.Globalization.CultureInfo.InvariantCulture))
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(
@@ -418,6 +423,7 @@ public sealed class AccountController(
             UserRole.Customer => RedirectToAction(nameof(CustomerDashboard)),
             UserRole.Freelancer => RedirectToAction(nameof(FreelancerDashboard)),
             UserRole.Admin => RedirectToAction("Index", "Admin"),
+            UserRole.SuperAdmin => RedirectToAction("Index", "SuperAdmin"),
             _ => Forbid()
         };
     }

@@ -1,0 +1,66 @@
+@model FMS.Models.SuperAdminDashboard
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "SuperAdmin dashboard";
+    ViewData["BodyClass"] = "admin-page";
+    ViewData["PageStyles"] = new[] { "/css/admin.css" };
+}
+<main class="admin-main superadmin-main" id="main-content">
+    <div class="admin-title-row">
+        <div><p class="eyebrow">FMS ADMINISTRATION</p><h1>Account oversight</h1><p class="admin-subtitle">Manage access and keep the marketplace accountable.</p></div>
+        <span class="admin-session"><span></span> SUPERADMIN SESSION</span>
+    </div>
+    <nav class="admin-workflows" aria-label="Administrative workflows">
+        <a href="/SuperAdmin/Audit">Audit history</a><a href="/Admin/Projects">Project monitoring</a><a href="/Admin/Payments">Payment verification</a><a href="/Enquiries">Customer enquiries</a><a href="/Reviews/Moderation">Review moderation</a>
+    </nav>
+    <section class="admin-stats superadmin-stats" aria-label="Account totals">
+        <div class="admin-stat"><span>ALL ACCOUNTS</span><strong>@Model.TotalAccounts</strong></div>
+        @foreach (var role in Enum.GetValues<FMS.Models.UserRole>())
+        {
+            <div class="admin-stat"><span>@role.ToString().ToUpperInvariant()</span><strong>@Model.RoleCounts.GetValueOrDefault(role)</strong></div>
+        }
+        @foreach (var status in Enum.GetValues<FMS.Models.AccountStatus>())
+        {
+            <div class="admin-stat"><span>@status.ToString().ToUpperInvariant()</span><strong>@Model.StatusCounts.GetValueOrDefault(status)</strong></div>
+        }
+    </section>
+    <section class="account-table-section" aria-labelledby="accounts-heading">
+        <div class="table-heading-row">
+            <div><h2 id="accounts-heading">Accounts</h2><span>@Model.TotalFiltered results</span></div>
+            <form class="admin-filters" method="get" action="/SuperAdmin">
+                <label class="visually-hidden" for="account-search">Search accounts</label>
+                <input id="account-search" name="search" type="search" value="@Model.Search" maxlength="200" placeholder="Name or email" />
+                <label class="visually-hidden" for="role-filter">Role</label>
+                <select id="role-filter" name="role"><option value="">All roles</option>
+                    @foreach (var role in Enum.GetValues<FMS.Models.UserRole>()) { <option value="@role" selected="@(Model.Role == role)">@role</option> }
+                </select>
+                <label class="visually-hidden" for="status-filter">Account status</label>
+                <select id="status-filter" name="status"><option value="">All statuses</option>
+                    @foreach (var status in Enum.GetValues<FMS.Models.AccountStatus>()) { <option value="@status" selected="@(Model.Status == status)">@status</option> }
+                </select>
+                <button type="submit">Filter</button><a href="/SuperAdmin">Reset</a>
+            </form>
+        </div>
+        <div class="table-scroll">
+            <table class="account-table">
+                <thead><tr><th scope="col">ACCOUNT</th><th scope="col">ROLE</th><th scope="col">STATUS</th><th scope="col">JOINED (UTC)</th><th scope="col">MANAGE</th></tr></thead>
+                <tbody>
+                @foreach (var account in Model.Accounts)
+                {
+                    <tr><td><strong>@account.FullName</strong><span>@account.Email</span></td>
+                        <td><span class="role-pill role-@account.Role.ToString().ToLowerInvariant()">@account.Role</span></td>
+                        <td><span class="role-pill status-@account.AccountStatus.ToString().ToLowerInvariant()">@account.AccountStatus</span></td>
+                        <td class="joined-date">@account.CreatedAtUtc.ToString("dd MMM yyyy")</td>
+                        <td><a href="/SuperAdmin/Details/@account.Id">Manage account</a></td></tr>
+                }
+                @if (Model.Accounts.Count == 0) { <tr><td class="no-accounts" colspan="5">No accounts match these filters.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <nav class="admin-pagination" aria-label="Account pages">
+            @if (Model.Page > 1) { <a href="@Url.Action("Index", new { search = Model.Search, role = Model.Role, status = Model.Status, page = Model.Page - 1 })">Previous</a> }
+            <span>Page @Model.Page of @Model.TotalPages</span>
+            @if (Model.Page < Model.TotalPages) { <a href="@Url.Action("Index", new { search = Model.Search, role = Model.Role, status = Model.Status, page = Model.Page + 1 })">Next</a> }
+        </nav>
+    </section>
+</main>

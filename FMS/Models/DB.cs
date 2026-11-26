@@ -31,9 +31,36 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<ProjectSubmission> ProjectSubmissions { get; set; } = null!;
     public DbSet<CustomerEnquiry> CustomerEnquiries { get; set; } = null!;
     public DbSet<EnquiryReply> EnquiryReplies { get; set; } = null!;
+    public DbSet<AccountAudit> AccountAudits { get; set; } = null!;
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        EnsureAuditIsAppendOnly();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        EnsureAuditIsAppendOnly();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void EnsureAuditIsAppendOnly()
+    {
+        if (ChangeTracker.Entries<AccountAudit>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Account audit records cannot be changed or deleted by the application.");
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AccountAudit>(entity =>
+        {
+            entity.Property(audit => audit.Action).HasMaxLength(30).IsRequired();
+            entity.Property(audit => audit.Reason).HasMaxLength(500).IsRequired();
+            entity.HasIndex(audit => new { audit.OccurredAtUtc, audit.AccountAuditId });
+            entity.HasOne(audit => audit.Actor).WithMany().HasForeignKey(audit => audit.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(audit => audit.Target).WithMany().HasForeignKey(audit => audit.TargetUserId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<CustomerEnquiry>(entity =>
         {
             entity.Property(enquiry => enquiry.Subject).HasMaxLength(200).IsRequired();
@@ -73,8 +100,12 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(user => user.Role).HasConversion<int>().HasColumnName("UserRole");
             entity.Property(user => user.CreatedAtUtc).HasColumnName("RegistrationDate");
             entity.Property(user => user.AccountStatus).HasConversion<int>().HasDefaultValue(AccountStatus.Active);
-            entity.ToTable(table => table.HasCheckConstraint(
-                "CK_Users_Role", "[UserRole] IN (1, 2, 3)"));
+            entity.Property(user => user.AuthorizationVersion).HasDefaultValue(0L).IsConcurrencyToken();
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_Users_Role", "[UserRole] IN (1, 2, 3, 4)");
+                table.HasCheckConstraint("CK_Users_AccountStatus", "[AccountStatus] IN (1, 2)");
+            });
         });
 
         modelBuilder.Entity<FreelancerProfile>(entity =>
@@ -509,6 +540,7 @@ public class User
     public string? PhoneNumber { get; set; }
     public string? ProfilePicture { get; set; }
     public AccountStatus AccountStatus { get; set; } = AccountStatus.Active;
+    public long AuthorizationVersion { get; set; }
 
     public FreelancerProfile? FreelancerProfile { get; set; }
     public CustomerProfile? CustomerProfile { get; set; }
@@ -521,7 +553,8 @@ public enum UserRole
 {
     Customer = 1,
     Freelancer = 2,
-    Admin = 3
+    Admin = 3,
+    SuperAdmin = 4
 }
 
 public enum AccountStatus

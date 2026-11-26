@@ -1,0 +1,32 @@
+@model FMS.Models.AccountAuditPage
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Account audit history";
+    ViewData["BodyClass"] = "admin-page";
+    ViewData["PageStyles"] = new[] { "/css/admin.css" };
+}
+<main class="admin-main superadmin-main" id="main-content">
+    <nav class="admin-workflows" aria-label="Audit navigation"><a href="/SuperAdmin">Back to accounts</a></nav>
+    <div class="admin-title-row"><div><p class="eyebrow">FMS ADMINISTRATION</p><h1>Account audit history</h1><p class="admin-subtitle">A read-only record of role and account status changes. All times are UTC.</p></div></div>
+    <section class="account-table-section" aria-labelledby="audit-heading">
+        <div class="table-heading-row"><div><h2 id="audit-heading">Recorded changes</h2><span>@Model.TotalFiltered results</span></div>
+            <form class="admin-filters" method="get" action="/SuperAdmin/Audit"><label class="visually-hidden" for="audit-search">Search actor, target, action or reason</label><input id="audit-search" name="search" type="search" value="@Model.Search" maxlength="200" placeholder="Account, action or reason" /><button type="submit">Search</button><a href="/SuperAdmin/Audit">Reset</a></form>
+        </div>
+        <div class="table-scroll"><table class="account-table audit-table">
+            <thead><tr><th scope="col">TIME (UTC)</th><th scope="col">ACTOR</th><th scope="col">TARGET</th><th scope="col">CHANGE</th><th scope="col">REASON</th></tr></thead>
+            <tbody>
+            @foreach (var entry in Model.Entries)
+            {
+                <tr><td>@entry.OccurredAtUtc.ToString("dd MMM yyyy, HH:mm:ss")</td><td>@entry.Actor.FullName (#@entry.ActorUserId)<br />@entry.Actor.Email</td><td><a href="/SuperAdmin/Details/@entry.TargetUserId">@entry.Target.FullName (#@entry.TargetUserId)</a><br />@entry.Target.Email</td>
+                    <td><strong>@entry.Action</strong><br />Role: @entry.PreviousRole &rarr; @entry.NewRole<br />Status: @entry.PreviousStatus &rarr; @entry.NewStatus</td><td class="audit-reason">@entry.Reason</td></tr>
+            }
+            @if (Model.Entries.Count == 0) { <tr><td class="no-accounts" colspan="5">No audit records match this search.</td></tr> }
+            </tbody>
+        </table></div>
+        <nav class="admin-pagination" aria-label="Audit pages">
+            @if (Model.Page > 1) { <a href="@Url.Action("Audit", new { search = Model.Search, page = Model.Page - 1 })">Previous</a> }
+            <span>Page @Model.Page of @Model.TotalPages</span>
+            @if (Model.Page < Model.TotalPages) { <a href="@Url.Action("Audit", new { search = Model.Search, page = Model.Page + 1 })">Next</a> }
+        </nav>
+    </section>
+</main>

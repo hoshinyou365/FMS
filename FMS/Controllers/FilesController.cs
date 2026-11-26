@@ -22,7 +22,7 @@ public sealed class FilesController(DB db, PrivateFileStorage storage) : Control
             return NotFound();
 
         var allowed = file.OwnerUserId == userId
-            || User.IsInRole(nameof(UserRole.Admin))
+            || User.IsAdministrator()
             || await db.Portfolios.AnyAsync(item => item.AttachmentFileId == id
                 && item.FreelancerProfile.User.AccountStatus == AccountStatus.Active, token)
             || await db.JobProposals.AnyAsync(item => item.ResumeFileId == id

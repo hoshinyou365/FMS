@@ -7,8 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FMS.Controllers;
 
-[Authorize(Roles = nameof(UserRole.Admin))]
-public sealed class AdminController(DB db, NotificationService notifications) : Controller
+[Authorize(Policy = AccessControl.Administrators)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class AdminController(DB db, NotificationService notifications, AccountAdministrationService accounts, ILogger<AdminController> logger) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(string? search, string? roleFilter)
@@ -22,7 +23,7 @@ public sealed class AdminController(DB db, NotificationService notifications) : 
                 || user.Email.Contains(normalizedSearch));
         }
 
-        if (roleFilter is nameof(UserRole.Customer) or nameof(UserRole.Freelancer) or nameof(UserRole.Admin))
+        if (roleFilter is nameof(UserRole.Customer) or nameof(UserRole.Freelancer) or nameof(UserRole.Admin) or nameof(UserRole.SuperAdmin))
         {
             var role = Enum.Parse<UserRole>(roleFilter);
             users = users.Where(user => user.Role == role);
@@ -48,28 +49,22 @@ public sealed class AdminController(DB db, NotificationService notifications) : 
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateRole(int id, UserRole role, string? search, string? roleFilter)
+    public async Task<IActionResult> UpdateRole(int id, AccountRoleChange form, string? search, string? roleFilter, CancellationToken token)
     {
-        if (role is not (UserRole.Customer or UserRole.Freelancer))
+        if (!ModelState.IsValid) return BadRequest("Provide a role, a reason, and the current account version.");
+        if (form.Role is not (UserRole.Customer or UserRole.Freelancer)) return Forbid();
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId)) return Forbid();
+        try
         {
-            return BadRequest("Admin accounts can only be provisioned through server configuration.");
+            var result = await accounts.ChangeAsync(actorId, id, form.Role, null, form.Reason, form.ExpectedVersion!.Value, token);
+            if (!result.Succeeded) return StatusCode(result.StatusCode, result.Message);
+            TempData["AdminMessage"] = result.Message;
         }
-
-        var account = await db.Users.SingleOrDefaultAsync(user => user.Id == id);
-        if (account is null)
+        catch (Exception exception) when (EnquiryErrorFilter.IsDatabaseError(exception))
         {
-            return NotFound();
+            logger.LogWarning("Account change failed for target {TargetId}; failure type {FailureType}.", id, exception.GetType().Name);
+            TempData["AdminError"] = "The change could not be saved. Reload the account and try again.";
         }
-
-        if (account.Role == UserRole.Admin)
-        {
-            return BadRequest("Admin roles cannot be changed from the account dashboard.");
-        }
-
-        account.Role = role;
-        await db.SaveChangesAsync();
-
-        TempData["AdminMessage"] = $"{account.FullName}'s role was updated to {role}.";
         return RedirectToAction(nameof(Index), new { search, roleFilter });
     }
 
