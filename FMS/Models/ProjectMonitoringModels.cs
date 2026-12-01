@@ -8,4 +8,6 @@ public sealed class AdminProjectDetailsViewModel
     public IReadOnlyList<ProjectPayment> Payments { get; set; } = [];
     public IReadOnlyList<ProjectUpdate> Updates { get; set; } = [];
     public IReadOnlyList<ProjectSubmission> Submissions { get; set; } = [];
+    public JobDetails? JobDetails { get; set; }
+    public IReadOnlyList<ProgressUpdate> ProgressUpdates { get; set; } = [];
 }

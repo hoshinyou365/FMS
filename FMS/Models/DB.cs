@@ -26,9 +26,13 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<JobProposal> JobProposals { get; set; } = null!;
     public DbSet<ProjectMilestone> ProjectMilestones { get; set; } = null!;
     public DbSet<ProjectPayment> ProjectPayments { get; set; } = null!;
+    public DbSet<ProjectContract> ProjectContracts { get; set; } = null!;
     public DbSet<PrivateFile> PrivateFiles { get; set; } = null!;
     public DbSet<ProjectUpdate> ProjectUpdates { get; set; } = null!;
     public DbSet<ProjectSubmission> ProjectSubmissions { get; set; } = null!;
+    public DbSet<JobDetails> JobDetails { get; set; } = null!;
+    public DbSet<JobDetailsReference> JobDetailsReferences { get; set; } = null!;
+    public DbSet<ProgressUpdate> ProgressUpdates { get; set; } = null!;
     public DbSet<CustomerEnquiry> CustomerEnquiries { get; set; } = null!;
     public DbSet<EnquiryReply> EnquiryReplies { get; set; } = null!;
     public DbSet<AccountAudit> AccountAudits { get; set; } = null!;
@@ -36,12 +40,16 @@ public class DB(DbContextOptions options) : DbContext(options)
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         EnsureAuditIsAppendOnly();
+        EnsureContractEvidenceIsPreserved();
+        EnsureProjectProgressIsPreserved();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         EnsureAuditIsAppendOnly();
+        EnsureContractEvidenceIsPreserved();
+        EnsureProjectProgressIsPreserved();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -49,6 +57,92 @@ public class DB(DbContextOptions options) : DbContext(options)
     {
         if (ChangeTracker.Entries<AccountAudit>().Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Account audit records cannot be changed or deleted by the application.");
+    }
+
+    private void EnsureContractEvidenceIsPreserved()
+    {
+        foreach (var entry in ChangeTracker.Entries<ProjectContract>())
+        {
+            if (entry.State == EntityState.Deleted)
+                throw new InvalidOperationException("Project contract records cannot be deleted.");
+
+            if (entry.State != EntityState.Modified)
+                continue;
+
+            var snapshotProperties = new[]
+            {
+                nameof(ProjectContract.JobRequestId),
+                nameof(ProjectContract.JobProposalId),
+                nameof(ProjectContract.ClientId),
+                nameof(ProjectContract.FreelancerId),
+                nameof(ProjectContract.Version),
+                nameof(ProjectContract.ParentContractId),
+                nameof(ProjectContract.ClientFullName),
+                nameof(ProjectContract.ClientEmail),
+                nameof(ProjectContract.FreelancerFullName),
+                nameof(ProjectContract.FreelancerEmail),
+                nameof(ProjectContract.ProjectTitle),
+                nameof(ProjectContract.ProjectDescription),
+                nameof(ProjectContract.ScopeOfWork),
+                nameof(ProjectContract.ExpectedDeliverables),
+                nameof(ProjectContract.Requirements),
+                nameof(ProjectContract.FreelancerProposal),
+                nameof(ProjectContract.AgreedAmount),
+                nameof(ProjectContract.PaymentMethod),
+                nameof(ProjectContract.PaymentTerms),
+                nameof(ProjectContract.PaymentSchedule),
+                nameof(ProjectContract.StartDateUtc),
+                nameof(ProjectContract.ExpectedCompletionDateUtc),
+                nameof(ProjectContract.DeadlineUtc),
+                nameof(ProjectContract.ClientResponsibilities),
+                nameof(ProjectContract.FreelancerResponsibilities),
+                nameof(ProjectContract.TermsAndConditions),
+                nameof(ProjectContract.Addendum),
+                nameof(ProjectContract.CreatedByUserId),
+                nameof(ProjectContract.CreatedAtUtc)
+            };
+
+            if (snapshotProperties.Any(property => entry.Property(property).IsModified))
+                throw new InvalidOperationException("Project contract content is immutable; create a new contract version to make changes.");
+
+            if (entry.Property(nameof(ProjectContract.ClientAcceptedAtUtc)).OriginalValue is not null
+                    && entry.Property(nameof(ProjectContract.ClientAcceptedAtUtc)).IsModified
+                || entry.Property(nameof(ProjectContract.FreelancerAcceptedAtUtc)).OriginalValue is not null
+                    && entry.Property(nameof(ProjectContract.FreelancerAcceptedAtUtc)).IsModified)
+                throw new InvalidOperationException("A recorded contract acceptance cannot be changed or removed.");
+        }
+    }
+
+    private void EnsureProjectProgressIsPreserved()
+    {
+        foreach (var entry in ChangeTracker.Entries<JobDetails>())
+        {
+            if (entry.State == EntityState.Deleted)
+                throw new InvalidOperationException("Job details cannot be deleted; update the details to preserve the project record.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<ProgressUpdate>())
+        {
+            if (entry.State == EntityState.Deleted
+                && Equals(entry.Property(nameof(ProgressUpdate.Status)).OriginalValue, ProgressUpdateStatus.Submitted))
+                throw new InvalidOperationException("Submitted progress updates cannot be deleted.");
+
+            if (entry.State != EntityState.Modified
+                || !Equals(entry.Property(nameof(ProgressUpdate.Status)).OriginalValue, ProgressUpdateStatus.Submitted))
+                continue;
+
+            var protectedProperties = new[]
+            {
+                nameof(ProgressUpdate.JobDetailsId),
+                nameof(ProgressUpdate.FreelancerId),
+                nameof(ProgressUpdate.ProgressPercentage),
+                nameof(ProgressUpdate.Description),
+                nameof(ProgressUpdate.ProofFileId),
+                nameof(ProgressUpdate.SubmittedAtUtc)
+            };
+            if (protectedProperties.Any(property => entry.Property(property).IsModified))
+                throw new InvalidOperationException("Submitted progress updates are immutable.");
+        }
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -99,7 +193,8 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(user => user.ProfilePicture).HasMaxLength(2048);
             entity.Property(user => user.Role).HasConversion<int>().HasColumnName("UserRole");
             entity.Property(user => user.CreatedAtUtc).HasColumnName("RegistrationDate");
-            entity.Property(user => user.AccountStatus).HasConversion<int>().HasDefaultValue(AccountStatus.Active);
+            entity.Property(user => user.AccountStatus).HasConversion<int>()
+                .HasSentinel(default(AccountStatus)).HasDefaultValue(AccountStatus.Active);
             entity.Property(user => user.AuthorizationVersion).HasDefaultValue(0L).IsConcurrencyToken();
             entity.ToTable(table =>
             {
@@ -154,7 +249,8 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(service => service.ServiceTitle).HasMaxLength(200).IsRequired();
             entity.Property(service => service.Description).HasMaxLength(5000).IsRequired();
             entity.Property(service => service.Price).HasPrecision(18, 2);
-            entity.Property(service => service.ServiceStatus).HasConversion<int>().HasDefaultValue(ServiceStatus.Active);
+            entity.Property(service => service.ServiceStatus).HasConversion<int>()
+                .HasSentinel(default(ServiceStatus)).HasDefaultValue(ServiceStatus.Active);
             entity.HasOne(service => service.FreelancerProfile)
                 .WithMany(profile => profile.Services)
                 .HasForeignKey(service => service.FreelancerId)
@@ -182,7 +278,8 @@ public class DB(DbContextOptions options) : DbContext(options)
         modelBuilder.Entity<Order>(entity =>
         {
             entity.Property(order => order.TotalAmount).HasPrecision(18, 2);
-            entity.Property(order => order.OrderStatus).HasConversion<int>().HasDefaultValue(OrderStatus.Pending);
+            entity.Property(order => order.OrderStatus).HasConversion<int>()
+                .HasSentinel(default(OrderStatus)).HasDefaultValue(OrderStatus.Pending);
             entity.HasOne(order => order.CustomerProfile)
                 .WithMany(profile => profile.Orders)
                 .HasForeignKey(order => order.CustomerId)
@@ -213,7 +310,8 @@ public class DB(DbContextOptions options) : DbContext(options)
         {
             entity.Property(payment => payment.Amount).HasPrecision(18, 2);
             entity.Property(payment => payment.PaymentMethod).HasConversion<int>();
-            entity.Property(payment => payment.PaymentStatus).HasConversion<int>().HasDefaultValue(PaymentStatus.Pending);
+            entity.Property(payment => payment.PaymentStatus).HasConversion<int>()
+                .HasSentinel(default(PaymentStatus)).HasDefaultValue(PaymentStatus.Pending);
             entity.Property(payment => payment.TransactionReference).HasMaxLength(200).IsRequired();
             entity.HasIndex(payment => payment.TransactionReference)
                 .IsUnique()
@@ -270,6 +368,7 @@ public class DB(DbContextOptions options) : DbContext(options)
         modelBuilder.Entity<ReviewModeration>(entity =>
         {
             entity.Property(entry => entry.Reason).HasMaxLength(500).IsRequired();
+            entity.HasQueryFilter(entry => entry.Review.DeletedAtUtc == null);
             entity.HasOne(entry => entry.Review).WithMany(review => review.Moderations)
                 .HasForeignKey(entry => entry.ReviewId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(entry => entry.Admin).WithMany()
@@ -389,7 +488,8 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(job => job.RequiredTimeZoneId).HasMaxLength(100);
             entity.HasOne(job => job.Category).WithMany().HasForeignKey(job => job.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
-            entity.Property(job => job.Status).HasConversion<int>().HasDefaultValue(JobRequestStatus.Open);
+            entity.Property(job => job.Status).HasConversion<int>()
+                .HasSentinel(default(JobRequestStatus)).HasDefaultValue(JobRequestStatus.Open);
             entity.HasOne(job => job.HiredFreelancer)
                 .WithMany()
                 .HasForeignKey(job => job.HiredFreelancerId)
@@ -411,7 +511,7 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(application => application.CoverLetter).HasMaxLength(4000).IsRequired();
             entity.Property(application => application.BidAmount).HasPrecision(18, 2);
             entity.Property(application => application.Status).HasConversion<int>()
-                .HasDefaultValue(JobApplicationStatus.Pending);
+                .HasSentinel(default(JobApplicationStatus)).HasDefaultValue(JobApplicationStatus.Pending);
             entity.HasIndex(application => new { application.JobRequestId, application.FreelancerId }).IsUnique();
             entity.HasOne(application => application.JobRequest)
                 .WithMany(job => job.Proposals)
@@ -440,7 +540,7 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(milestone => milestone.ProgressUpdate).HasMaxLength(2000);
             entity.Property(milestone => milestone.PaymentAmount).HasPrecision(18, 2);
             entity.Property(milestone => milestone.Status).HasConversion<int>()
-                .HasDefaultValue(MilestoneStatus.Pending);
+                .HasSentinel(default(MilestoneStatus)).HasDefaultValue(MilestoneStatus.Pending);
             entity.HasOne(milestone => milestone.JobRequest)
                 .WithMany(job => job.Milestones)
                 .HasForeignKey(milestone => milestone.JobRequestId)
@@ -456,7 +556,7 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(payment => payment.Amount).HasPrecision(18, 2);
             entity.Property(payment => payment.PaymentMethod).HasConversion<int>();
             entity.Property(payment => payment.PaymentStatus).HasConversion<int>()
-                .HasDefaultValue(PaymentStatus.Pending);
+                .HasSentinel(default(PaymentStatus)).HasDefaultValue(PaymentStatus.Pending);
             entity.Property(payment => payment.TransactionReference).HasMaxLength(200);
             entity.HasIndex(payment => payment.ProjectMilestoneId)
                 .IsUnique()
@@ -491,6 +591,55 @@ public class DB(DbContextOptions options) : DbContext(options)
             });
         });
 
+        modelBuilder.Entity<ProjectContract>(entity =>
+        {
+            entity.Property(contract => contract.ContractStatus).HasConversion<int>();
+            entity.Property(contract => contract.AgreedAmount).HasPrecision(18, 2);
+            entity.Property(contract => contract.ClientFullName).HasMaxLength(100).IsRequired();
+            entity.Property(contract => contract.ClientEmail).HasMaxLength(254).IsRequired();
+            entity.Property(contract => contract.FreelancerFullName).HasMaxLength(100).IsRequired();
+            entity.Property(contract => contract.FreelancerEmail).HasMaxLength(254).IsRequired();
+            entity.Property(contract => contract.ProjectTitle).HasMaxLength(200).IsRequired();
+            entity.Property(contract => contract.ProjectDescription).HasMaxLength(4000).IsRequired();
+            entity.Property(contract => contract.ScopeOfWork).HasMaxLength(4000).IsRequired();
+            entity.Property(contract => contract.ExpectedDeliverables).IsRequired();
+            entity.Property(contract => contract.Requirements).HasMaxLength(2000).IsRequired();
+            entity.Property(contract => contract.FreelancerProposal).HasMaxLength(4000).IsRequired();
+            entity.Property(contract => contract.PaymentMethod).HasMaxLength(1000).IsRequired();
+            entity.Property(contract => contract.PaymentTerms).HasMaxLength(2000).IsRequired();
+            entity.Property(contract => contract.PaymentSchedule).IsRequired();
+            entity.Property(contract => contract.ClientResponsibilities).HasMaxLength(2000).IsRequired();
+            entity.Property(contract => contract.FreelancerResponsibilities).HasMaxLength(2000).IsRequired();
+            entity.Property(contract => contract.TermsAndConditions).HasMaxLength(5000).IsRequired();
+            entity.Property(contract => contract.Addendum).HasMaxLength(4000);
+            entity.Property(contract => contract.RevisionRequest).HasMaxLength(2000);
+            entity.Property(contract => contract.RowVersion).IsRowVersion();
+            entity.HasIndex(contract => new { contract.JobRequestId, contract.Version }).IsUnique();
+            entity.HasOne(contract => contract.JobRequest).WithMany(job => job.Contracts)
+                .HasForeignKey(contract => contract.JobRequestId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(contract => contract.JobProposal).WithMany()
+                .HasForeignKey(contract => contract.JobProposalId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CustomerProfile>().WithMany()
+                .HasForeignKey(contract => contract.ClientId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<FreelancerProfile>().WithMany()
+                .HasForeignKey(contract => contract.FreelancerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<User>().WithMany()
+                .HasForeignKey(contract => contract.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<User>().WithMany()
+                .HasForeignKey(contract => contract.RevisionRequestedById).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(contract => contract.ParentContract).WithMany()
+                .HasForeignKey(contract => contract.ParentContractId).OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_ProjectContracts_Amount", "[AgreedAmount] > 0");
+                table.HasCheckConstraint("CK_ProjectContracts_Version", "[Version] > 0");
+                table.HasCheckConstraint("CK_ProjectContracts_Status", "[ContractStatus] BETWEEN 1 AND 7");
+                table.HasCheckConstraint(
+                    "CK_ProjectContracts_Accepted",
+                    "[ContractStatus] NOT IN (4, 7) OR ([ClientAcceptedAtUtc] IS NOT NULL AND [FreelancerAcceptedAtUtc] IS NOT NULL)");
+            });
+        });
+
         modelBuilder.Entity<ProjectUpdate>(entity =>
         {
             entity.Property(update => update.Content).HasMaxLength(2000).IsRequired();
@@ -506,6 +655,54 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.HasOne(update => update.Author).WithMany()
                 .HasForeignKey(update => update.AuthorUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<JobDetails>(entity =>
+        {
+            entity.Property(details => details.JobTitle).HasMaxLength(200).IsRequired();
+            entity.Property(details => details.Description).HasMaxLength(4000).IsRequired();
+            entity.Property(details => details.Requirements).HasMaxLength(4000).IsRequired();
+            entity.Property(details => details.Deliverables).HasMaxLength(4000).IsRequired();
+            entity.HasIndex(details => details.JobRequestId).IsUnique();
+            entity.HasOne(details => details.JobRequest).WithOne()
+                .HasForeignKey<JobDetails>(details => details.JobRequestId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<JobDetailsReference>(entity =>
+        {
+            entity.HasIndex(reference => reference.PrivateFileId).IsUnique();
+            entity.HasOne(reference => reference.JobDetails).WithMany(details => details.ReferenceFiles)
+                .HasForeignKey(reference => reference.JobDetailsId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(reference => reference.PrivateFile).WithMany()
+                .HasForeignKey(reference => reference.PrivateFileId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ProgressUpdate>(entity =>
+        {
+            entity.Property(update => update.Description).HasMaxLength(4000).IsRequired();
+            entity.Property(update => update.Status).HasConversion<int>()
+                .HasSentinel(default(ProgressUpdateStatus)).HasDefaultValue(ProgressUpdateStatus.Draft);
+            entity.HasIndex(update => new { update.JobDetailsId, update.CreatedAtUtc });
+            entity.HasOne(update => update.JobDetails).WithMany(details => details.ProgressUpdates)
+                .HasForeignKey(update => update.JobDetailsId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(update => update.FreelancerProfile).WithMany()
+                .HasForeignKey(update => update.FreelancerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(update => update.ProofFile).WithMany()
+                .HasForeignKey(update => update.ProofFileId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_ProgressUpdates_Percentage", "[ProgressPercentage] BETWEEN 0 AND 100");
+                table.HasCheckConstraint("CK_ProgressUpdates_Status", "[Status] IN (1, 2)");
+                table.HasCheckConstraint(
+                    "CK_ProgressUpdates_SubmittedAt",
+                    "([Status] = 1 AND [SubmittedAtUtc] IS NULL) OR ([Status] = 2 AND [SubmittedAtUtc] IS NOT NULL)");
+            });
         });
 
         modelBuilder.Entity<ProjectSubmission>(entity =>
@@ -866,6 +1063,7 @@ public class JobRequest
     public int? HiredFreelancerId { get; set; }
     public DateTime? HiredAtUtc { get; set; }
     public DateTime? FinalSubmittedAtUtc { get; set; }
+    public DateTime? ProjectApprovedAtUtc { get; set; }
     public ProjectPaymentPlan? PaymentPlan { get; set; }
 
     public CustomerProfile CustomerProfile { get; set; } = null!;
@@ -874,6 +1072,7 @@ public class JobRequest
     public ICollection<JobProposal> Proposals { get; set; } = new List<JobProposal>();
     public ICollection<ProjectMilestone> Milestones { get; set; } = new List<ProjectMilestone>();
     public ICollection<ProjectPayment> ProjectPayments { get; set; } = new List<ProjectPayment>();
+    public ICollection<ProjectContract> Contracts { get; set; } = new List<ProjectContract>();
 }
 
 public class JobProposal
@@ -973,6 +1172,57 @@ public class ProjectMilestone
     public JobRequest JobRequest { get; set; } = null!;
 }
 
+public class JobDetails
+{
+    public int JobDetailsId { get; set; }
+    public int JobRequestId { get; set; }
+    public required string JobTitle { get; set; }
+    public required string Description { get; set; }
+    public required string Requirements { get; set; }
+    public required string Deliverables { get; set; }
+    public DateTime? DeadlineUtc { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+
+    public JobRequest JobRequest { get; set; } = null!;
+    public ICollection<JobDetailsReference> ReferenceFiles { get; set; } = new List<JobDetailsReference>();
+    public ICollection<ProgressUpdate> ProgressUpdates { get; set; } = new List<ProgressUpdate>();
+}
+
+public class JobDetailsReference
+{
+    public int JobDetailsReferenceId { get; set; }
+    public int JobDetailsId { get; set; }
+    public int PrivateFileId { get; set; }
+
+    public JobDetails JobDetails { get; set; } = null!;
+    public PrivateFile PrivateFile { get; set; } = null!;
+}
+
+public enum ProgressUpdateStatus
+{
+    Draft = 1,
+    Submitted = 2
+}
+
+public class ProgressUpdate
+{
+    public int ProgressUpdateId { get; set; }
+    public int JobDetailsId { get; set; }
+    public int FreelancerId { get; set; }
+    public int ProgressPercentage { get; set; }
+    public required string Description { get; set; }
+    public int? ProofFileId { get; set; }
+    public DateTime? SubmittedAtUtc { get; set; }
+    public ProgressUpdateStatus Status { get; set; } = ProgressUpdateStatus.Draft;
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+
+    public JobDetails JobDetails { get; set; } = null!;
+    public FreelancerProfile FreelancerProfile { get; set; } = null!;
+    public PrivateFile? ProofFile { get; set; }
+}
+
 public class ProjectPayment
 {
     public int ProjectPaymentId { get; set; }
@@ -992,6 +1242,62 @@ public class ProjectPayment
     public JobRequest JobRequest { get; set; } = null!;
     public CustomerProfile CustomerProfile { get; set; } = null!;
     public FreelancerProfile FreelancerProfile { get; set; } = null!;
+}
+
+public enum ProjectContractStatus
+{
+    PendingAcceptance = 1,
+    WaitingForClientAcceptance = 2,
+    WaitingForFreelancerAcceptance = 3,
+    Active = 4,
+    RevisionRequested = 5,
+    Cancelled = 6,
+    Completed = 7
+}
+
+public class ProjectContract
+{
+    public int ProjectContractId { get; set; }
+    public int JobRequestId { get; set; }
+    public int JobProposalId { get; set; }
+    public int ClientId { get; set; }
+    public int FreelancerId { get; set; }
+    public int Version { get; set; }
+    public int? ParentContractId { get; set; }
+    public required string ClientFullName { get; set; }
+    public required string ClientEmail { get; set; }
+    public required string FreelancerFullName { get; set; }
+    public required string FreelancerEmail { get; set; }
+    public required string ProjectTitle { get; set; }
+    public required string ProjectDescription { get; set; }
+    public required string ScopeOfWork { get; set; }
+    public required string ExpectedDeliverables { get; set; }
+    public required string Requirements { get; set; }
+    public required string FreelancerProposal { get; set; }
+    public decimal AgreedAmount { get; set; }
+    public required string PaymentMethod { get; set; }
+    public required string PaymentTerms { get; set; }
+    public required string PaymentSchedule { get; set; }
+    public DateTime StartDateUtc { get; set; }
+    public DateTime ExpectedCompletionDateUtc { get; set; }
+    public DateTime DeadlineUtc { get; set; }
+    public required string ClientResponsibilities { get; set; }
+    public required string FreelancerResponsibilities { get; set; }
+    public required string TermsAndConditions { get; set; }
+    public string? Addendum { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public int CreatedByUserId { get; set; }
+    public ProjectContractStatus ContractStatus { get; set; } = ProjectContractStatus.PendingAcceptance;
+    public DateTime? ClientAcceptedAtUtc { get; set; }
+    public DateTime? FreelancerAcceptedAtUtc { get; set; }
+    public int? RevisionRequestedById { get; set; }
+    public string? RevisionRequest { get; set; }
+    [Timestamp]
+    public byte[] RowVersion { get; set; } = null!;
+
+    public JobRequest JobRequest { get; set; } = null!;
+    public JobProposal JobProposal { get; set; } = null!;
+    public ProjectContract? ParentContract { get; set; }
 }
 
 public class JobRequestFormModel : IValidatableObject
@@ -1151,6 +1457,8 @@ public class JobBoardViewModel
 public class JobRequestDetailsViewModel
 {
     public required JobRequest Job { get; set; }
+    public ProjectContract? CurrentContract { get; set; }
+    public bool CanProceedUnderContract { get; set; }
     public IReadOnlyList<JobProposal> Proposals { get; set; } = [];
     public JobProposal? CurrentProposal { get; set; }
     public JobProposalFormModel ProposalForm { get; set; } = new();
@@ -1175,4 +1483,13 @@ public class JobRequestDetailsViewModel
     public bool ProjectIsComplete { get; set; }
     public bool HasCustomerProjectReview { get; set; }
     public bool HasFreelancerProjectReview { get; set; }
+    public JobDetails? JobDetails { get; set; }
+    public bool CanViewJobDetails { get; set; }
+    public JobDetailsFormModel JobDetailsForm { get; set; } = new();
+    public ProgressUpdateFormModel ProgressUpdateForm { get; set; } = new();
+    public IReadOnlyList<ProgressUpdate> ProgressUpdates { get; set; } = [];
+    public int? LatestProgressPercentage { get; set; }
+    public bool CanManageJobDetails { get; set; }
+    public bool CanCreateProgressUpdate { get; set; }
+    public bool CanApproveProject { get; set; }
 }

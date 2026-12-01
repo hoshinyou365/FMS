@@ -13,6 +13,10 @@
         <p class="eyebrow">PAY FOR COMPLETED WORK</p>
         <h1>@Model.Job.Title</h1>
         <p class="jobs-lead">Accepted proposal total: <strong>@Model.AcceptedBidAmount.ToString("C")</strong></p>
+        @if (Model.UsesJobDetails)
+        {
+            <p class="jobs-lead">Submitted project progress: <strong>@(Model.LatestProgressPercentage ?? 0)%</strong>. The payment remains subject to administrator verification and client completion approval.</p>
+        }
 
         @if (TempData["PaymentNotice"] is string paymentNotice)
         {
@@ -24,17 +28,28 @@
             FMS does not process or charge your selected payment method. Complete the transfer through your agreed off-platform channel and enter its reference below. Payment remains pending until an administrator verifies it.
         </div>
 
-        @if (Model.Job.PaymentPlan != FMS.Models.ProjectPaymentPlan.FullProject)
+        @if (Model.Job.PaymentPlan != FMS.Models.ProjectPaymentPlan.FullProject
+            && (!Model.UsesJobDetails || Model.Job.PaymentPlan == FMS.Models.ProjectPaymentPlan.PerMilestone))
         {
             <section class="payment-breakdown">
                 <h2>Milestone payment breakdown</h2>
-                <p>These customer-set amounts must add up to the accepted proposal before milestone payments can be submitted. You can edit them from the project page until the first payment is recorded.</p>
+                <p>For projects with legacy milestone payment records, set amounts here so they add up to the accepted proposal. New projects use full-project payment.</p>
                 @foreach (var milestone in Model.Job.Milestones.Where(milestone => milestone.Status != FMS.Models.MilestoneStatus.Cancelled))
                 {
                     <div class="payment-breakdown-row">
                         <span>@milestone.Title</span>
                         <strong>@(milestone.PaymentAmount?.ToString("C") ?? "Not set")</strong>
                     </div>
+                    @if (Model.Job.PaymentPlan is null && Model.Payments.Count == 0)
+                    {
+                        <form class="payment-installment-form" method="post" action="/Jobs/UpdateMilestoneAmount">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="ProjectMilestoneId" value="@milestone.ProjectMilestoneId" />
+                            <label for="amount-@milestone.ProjectMilestoneId">Legacy payment allocation (optional)</label>
+                            <input id="amount-@milestone.ProjectMilestoneId" name="PaymentAmount" type="number" min="0.01" step="0.01" value="@milestone.PaymentAmount" />
+                            <button class="jobs-inline-button" type="submit">Save allocation</button>
+                        </form>
+                    }
                 }
                 <div class="payment-breakdown-row payment-breakdown-total">
                     <span>Milestone total</span>
@@ -43,7 +58,7 @@
                 @if (milestoneTotal != Model.AcceptedBidAmount)
                 {
                     <p class="payment-error">Set milestone amounts that total exactly @Model.AcceptedBidAmount.ToString("C") before checkout.</p>
-                    <a class="jobs-text-link" href="/Jobs/Details/@Model.Job.JobRequestId">Edit milestone amounts <span aria-hidden="true">→</span></a>
+                    <p class="payment-error">Save legacy allocations above so the total equals the accepted proposal.</p>
                 }
             </section>
         }
@@ -76,7 +91,7 @@
                 <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
                 <input type="hidden" name="PaymentPlan" value="FullProject" />
                 <h2>One payment for the full project</h2>
-                <p>Pay the accepted proposal total of <strong>@Model.AcceptedBidAmount.ToString("C")</strong>. After admin verification, completed milestones can be approved.</p>
+                <p>Pay the accepted proposal total of <strong>@Model.AcceptedBidAmount.ToString("C")</strong>. Payment remains pending until administrator verification.</p>
                 <label for="fullPaymentMethod">Payment method</label>
                 <select id="fullPaymentMethod" name="PaymentMethod" required>
                     <option value="CreditCard">Credit card (off-platform)</option>
@@ -94,7 +109,8 @@
             </form>
         }
 
-        @if (Model.Job.PaymentPlan is null or FMS.Models.ProjectPaymentPlan.PerMilestone)
+        @if ((!Model.UsesJobDetails || Model.Job.PaymentPlan == FMS.Models.ProjectPaymentPlan.PerMilestone)
+            && (Model.Job.PaymentPlan is null or FMS.Models.ProjectPaymentPlan.PerMilestone))
         {
             <section class="payment-checkout">
                 <h2>Separate payments by milestone</h2>

@@ -6,6 +6,7 @@
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/payments.css" };
     var job = Model.Job;
     var myApplication = Model.CurrentProposal;
+    var statusLabel = Model.ProjectIsComplete ? "Completed" : job.Status.ToString();
 }
     <main class="jobs-main">
         <a class="jobs-back-link" href="/Jobs">← Back to jobs</a>
@@ -13,13 +14,17 @@
         {
             <div class="jobs-notice" role="status">@paymentNotice</div>
         }
+        @if (TempData["ContractNotice"] is string contractNotice)
+        {
+            <div class="jobs-notice" role="status">@contractNotice</div>
+        }
         @if (!ViewData.ModelState.IsValid)
         {
             @Html.ValidationSummary(false, "", new { @class = "form-validation" })
         }
         <article class="job-detail-card">
             <div class="job-card-top">
-                <span class="job-status status-@job.Status.ToString().ToLowerInvariant()">@job.Status</span>
+                <span class="job-status status-@statusLabel.ToLowerInvariant()">@statusLabel</span>
                 <span class="job-date">Posted @job.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
             </div>
             <h1>@job.Title</h1>
@@ -69,7 +74,7 @@
                             </form>
                         }
                     }
-                    @if (job.Status == FMS.Models.JobRequestStatus.Cancelled)
+                    @if (job.Status == FMS.Models.JobRequestStatus.Cancelled && Model.CurrentContract is null)
                     {
                         <form method="post" action="/Jobs/DeleteCancelled" onsubmit="return confirm('Permanently delete this cancelled job and its proposals?');">
                             @Html.AntiForgeryToken()
@@ -80,6 +85,26 @@
                 </div>
             }
         </article>
+
+        @if (Model.CurrentContract is not null)
+        {
+            <section class="jobs-section">
+                <div class="jobs-section-heading">
+                    <h2>Project contract</h2>
+                    <span>Version @Model.CurrentContract.Version</span>
+                </div>
+                <p>Contract status: <strong>@Model.CurrentContract.ContractStatus.ToDisplayName()</strong></p>
+                <p>Agreed amount: <strong>@Model.CurrentContract.AgreedAmount.ToString("C")</strong></p>
+                <p>
+                    <a class="jobs-button jobs-button-small" href="/Contracts/Details/@Model.CurrentContract.ProjectContractId">Review contract</a>
+                    <a class="jobs-text-link" href="/Contracts/Download/@Model.CurrentContract.ProjectContractId">Download PDF</a>
+                </p>
+                @if (!Model.CanProceedUnderContract)
+                {
+                    <p class="jobs-lead">Project work and payments are paused until both parties accept the latest contract version.</p>
+                }
+            </section>
+        }
 
         @if (Model.IsOwner)
         {

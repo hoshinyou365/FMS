@@ -7,6 +7,8 @@ public sealed class ProjectPaymentPageViewModel
     public required JobRequest Job { get; init; }
     public required decimal AcceptedBidAmount { get; init; }
     public IReadOnlyList<ProjectPayment> Payments { get; init; } = [];
+    public bool UsesJobDetails { get; init; }
+    public int? LatestProgressPercentage { get; init; }
 }
 
 public sealed class ProjectPaymentCheckoutModel

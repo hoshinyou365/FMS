@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Data;
 using FMS.Models;
 using FMS.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -23,12 +24,14 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             ? await db.JobRequests
                 .Where(job => job.CustomerId == userId)
                 .Include(job => job.Proposals)
+                .Include(job => job.Contracts)
                 .OrderByDescending(job => job.CreatedAtUtc)
                 .ToListAsync()
             : await db.JobRequests
-                .Where(job => job.Status == JobRequestStatus.Open)
+                .Where(job => job.Status == JobRequestStatus.Open || job.HiredFreelancerId == userId)
                 .Include(job => job.CustomerProfile)
                     .ThenInclude(profile => profile.User)
+                .Include(job => job.Contracts)
                 .OrderByDescending(job => job.CreatedAtUtc)
                 .ToListAsync();
 
@@ -175,16 +178,33 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             item.JobRequestId == jobRequestId && item.HiredFreelancerId == userId);
         if (job is null || job.Status == JobRequestStatus.Cancelled)
             return NotFound();
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, jobRequestId))
+            return Conflict("Both parties must accept the latest project contract before work can proceed.");
         if (job.FinalSubmittedAtUtc.HasValue)
             return Conflict("This project has already been submitted for customer approval.");
 
-        var activeMilestones = await db.ProjectMilestones
-            .Where(item => item.JobRequestId == jobRequestId && item.Status != MilestoneStatus.Cancelled)
-            .Select(item => item.Status)
-            .ToListAsync();
-        if (activeMilestones.Count == 0
-            || activeMilestones.Any(status => status is not (MilestoneStatus.Completed or MilestoneStatus.Approved)))
-            return BadRequest("Complete or submit every active milestone before final submission.");
+        var jobDetails = await db.JobDetails.SingleOrDefaultAsync(item => item.JobRequestId == jobRequestId);
+        if (jobDetails is not null)
+        {
+            var latestProgress = await db.ProgressUpdates
+                .Where(update => update.JobDetailsId == jobDetails.JobDetailsId
+                    && update.Status == ProgressUpdateStatus.Submitted)
+                .OrderByDescending(update => update.SubmittedAtUtc)
+                .Select(update => (int?)update.ProgressPercentage)
+                .FirstOrDefaultAsync();
+            if (latestProgress != 100)
+                return BadRequest("Submit a progress update at 100% before marking the project ready for client review.");
+        }
+        else
+        {
+            var activeMilestones = await db.ProjectMilestones
+                .Where(item => item.JobRequestId == jobRequestId && item.Status != MilestoneStatus.Cancelled)
+                .Select(item => item.Status)
+                .ToListAsync();
+            if (activeMilestones.Count == 0
+                || activeMilestones.Any(status => status is not (MilestoneStatus.Completed or MilestoneStatus.Approved)))
+                return BadRequest("Complete or submit every active legacy payment milestone before final submission.");
+        }
 
         var submittedAtUtc = DateTime.UtcNow;
         var updated = await db.JobRequests
@@ -216,6 +236,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [NonAction]
     public async Task<IActionResult> AddProjectUpdate(ProjectUpdateFormModel model)
     {
         if (!TryGetUserId(out var userId))
@@ -224,6 +245,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         var job = await db.JobRequests.SingleOrDefaultAsync(item => item.JobRequestId == model.JobRequestId);
         if (job is null)
             return NotFound();
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, job.JobRequestId))
+            return Conflict("Both parties must accept the latest project contract before work can proceed.");
         var isOwner = User.IsInRole(nameof(UserRole.Customer)) && job.CustomerId == userId;
         var isHiredFreelancer = User.IsInRole(nameof(UserRole.Freelancer)) && job.HiredFreelancerId == userId;
         if (job.HiredFreelancerId is null || (!isOwner && !isHiredFreelancer)
@@ -259,6 +282,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(52 * 1024 * 1024)]
+    [NonAction]
     public async Task<IActionResult> UploadSubmission(ProjectSubmissionFormModel model, CancellationToken token)
     {
         if (!TryGetUserId(out var userId))
@@ -267,6 +291,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         var job = await db.JobRequests.SingleOrDefaultAsync(item => item.JobRequestId == model.JobRequestId, token);
         if (job is null)
             return NotFound();
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, job.JobRequestId, token))
+            return Conflict("Both parties must accept the latest project contract before work can proceed.");
         if (job.HiredFreelancerId != userId
             || job.Status == JobRequestStatus.Cancelled
             || job.FinalSubmittedAtUtc.HasValue)
@@ -511,6 +537,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         }
 
         var proposal = await db.JobProposals
+            .Include(item => item.FreelancerProfile)
+                .ThenInclude(profile => profile.User)
             .SingleOrDefaultAsync(item =>
                 item.JobProposalId == proposalId
                 && item.JobRequestId == jobRequestId);
@@ -519,7 +547,15 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             return NotFound();
         }
 
+        var job = await db.JobRequests
+            .Include(item => item.CustomerProfile)
+                .ThenInclude(profile => profile.User)
+            .SingleOrDefaultAsync(item => item.JobRequestId == jobRequestId && item.CustomerId == userId);
+        if (job is null)
+            return NotFound();
+
         await using var transaction = await db.Database.BeginTransactionAsync();
+        var hiredAtUtc = DateTime.UtcNow;
         var updated = await db.JobRequests
             .Where(job => job.JobRequestId == jobRequestId
                 && job.CustomerId == userId
@@ -527,7 +563,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
                 && job.HiredFreelancerId == null)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(job => job.HiredFreelancerId, proposal.FreelancerId)
-                .SetProperty(job => job.HiredAtUtc, DateTime.UtcNow)
+                .SetProperty(job => job.HiredAtUtc, hiredAtUtc)
                 .SetProperty(job => job.Status, JobRequestStatus.Closed));
 
         if (updated == 0)
@@ -540,6 +576,10 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.Status, JobApplicationStatus.Accepted));
         if (accepted == 0)
             return Conflict();
+
+        if (await db.ProjectContracts.AnyAsync(contract => contract.JobRequestId == jobRequestId))
+            return Conflict("A contract already exists for this project.");
+
         await db.JobProposals
             .Where(item => item.JobRequestId == jobRequestId
                 && item.JobProposalId != proposal.JobProposalId
@@ -550,6 +590,22 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             .Where(job => job.JobRequestId == jobRequestId)
             .Select(job => new { job.Title, job.CustomerId })
             .SingleAsync();
+        job.HiredAtUtc = hiredAtUtc;
+        var milestones = await db.ProjectMilestones
+            .Where(item => item.JobRequestId == jobRequestId)
+            .ToListAsync();
+        var contract = ProjectContractWorkflow.CreateInitial(
+            job,
+            proposal,
+            job.CustomerProfile.User.FullName,
+            job.CustomerProfile.User.Email,
+            proposal.FreelancerProfile.User.FullName,
+            proposal.FreelancerProfile.User.Email,
+            milestones,
+            userId);
+        db.ProjectContracts.Add(contract);
+        await db.SaveChangesAsync();
+
         var customerName = await db.Users
             .Where(user => user.Id == project.CustomerId)
             .Select(user => user.FullName)
@@ -560,6 +616,20 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             "Your proposal was accepted",
             $"{customerName} selected your proposal for “{project.Title}”.",
             $"job-proposal:accepted:{proposal.JobProposalId}",
+            projectId: jobRequestId);
+        await notifications.AddAsync(
+            proposal.FreelancerId,
+            NotificationType.ProjectStatus,
+            "Your project contract is ready",
+            $"Contract version {contract.Version} for “{contract.ProjectTitle}” is ready for your review and acceptance.",
+            $"contract:created:{contract.ProjectContractId}:freelancer",
+            projectId: jobRequestId);
+        await notifications.AddAsync(
+            job.CustomerId,
+            NotificationType.ProjectStatus,
+            "Your project contract is ready",
+            $"Contract version {contract.Version} for “{contract.ProjectTitle}” is ready for both parties to review and accept.",
+            $"contract:created:{contract.ProjectContractId}:client",
             projectId: jobRequestId);
         var rejectedFreelancerIds = await db.JobProposals
             .Where(item => item.JobRequestId == jobRequestId
@@ -576,9 +646,11 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             projectId: jobRequestId);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+        TempData["ContractNotice"] = $"Hiring confirmed. Contract FMS-{contract.ProjectContractId:000000}, version {contract.Version}, is ready for both parties to review and accept.";
         return RedirectToAction(nameof(Details), new { id = jobRequestId });
     }
 
+    [NonAction]
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -602,6 +674,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         {
             return BadRequest();
         }
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, job.JobRequestId))
+            return Conflict("Both parties must accept the latest project contract before project milestones can be managed.");
         if (job.FinalSubmittedAtUtc.HasValue)
         {
             return BadRequest("No milestones can be added after final project submission.");
@@ -656,9 +730,15 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             PaymentAmount = model.PaymentAmount,
             Status = MilestoneStatus.Pending
         };
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         db.ProjectMilestones.Add(milestone);
 
         await db.SaveChangesAsync();
+        var contractRevision = await ProjectContractWorkflow.CreateAmendmentAsync(
+            db,
+            job.JobRequestId,
+            userId,
+            $"Added project deliverable milestone: {milestone.Title}.");
         await notifications.AddAsync(
             job.HiredFreelancerId.Value,
             NotificationType.ProjectStatus,
@@ -667,6 +747,19 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             $"milestone:created:{milestone.ProjectMilestoneId}",
             projectId: job.JobRequestId);
         await db.SaveChangesAsync();
+        if (contractRevision is not null)
+        {
+            await notifications.AddToUsersAsync(
+                [contractRevision.ClientId, contractRevision.FreelancerId],
+                NotificationType.ProjectStatus,
+                "Contract version requires acceptance",
+                $"The milestone update created contract version {contractRevision.Version} for “{contractRevision.ProjectTitle}”. Both parties must accept it before work continues.",
+                $"contract:milestone-amendment:{contractRevision.ProjectContractId}",
+                projectId: contractRevision.JobRequestId);
+            await db.SaveChangesAsync();
+            TempData["ContractNotice"] = $"Milestone terms were added to contract version {contractRevision.Version}. Both parties must accept it before work continues.";
+        }
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Workspace), new { id = job.JobRequestId });
     }
 
@@ -689,6 +782,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         {
             return NotFound();
         }
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, milestone.JobRequestId))
+            return Conflict("Both parties must accept the latest project contract before project milestones can be managed.");
 
         if (milestone.JobRequest.FinalSubmittedAtUtc.HasValue)
         {
@@ -733,11 +828,32 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             return BadRequest("Milestone amounts cannot exceed the accepted proposal total.");
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         milestone.PaymentAmount = model.PaymentAmount;
         await db.SaveChangesAsync();
+        var contractRevision = await ProjectContractWorkflow.CreateAmendmentAsync(
+            db,
+            milestone.JobRequestId,
+            userId,
+            $"Changed the payment amount for milestone “{milestone.Title}” to {model.PaymentAmount?.ToString("C") ?? "not set"}.");
+        await db.SaveChangesAsync();
+        if (contractRevision is not null)
+        {
+            await notifications.AddToUsersAsync(
+                [contractRevision.ClientId, contractRevision.FreelancerId],
+                NotificationType.ProjectStatus,
+                "Contract version requires acceptance",
+                $"The milestone payment schedule created contract version {contractRevision.Version} for “{contractRevision.ProjectTitle}”. Both parties must accept it before work continues.",
+                $"contract:milestone-amendment:{contractRevision.ProjectContractId}",
+                projectId: contractRevision.JobRequestId);
+            await db.SaveChangesAsync();
+            TempData["ContractNotice"] = $"The payment schedule was added to contract version {contractRevision.Version}. Both parties must accept it before work continues.";
+        }
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Workspace), new { id = milestone.JobRequestId });
     }
 
+    [NonAction]
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -757,6 +873,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         {
             return NotFound();
         }
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, milestone.JobRequestId))
+            return Conflict("Both parties must accept the latest project contract before project milestones can be managed.");
 
         if (milestone.JobRequest.FinalSubmittedAtUtc.HasValue)
         {
@@ -806,6 +924,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             return BadRequest(ModelState);
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         milestone.Title = model.Title.Trim();
         milestone.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
         milestone.DueDateUtc = model.DueDateUtc;
@@ -824,9 +943,29 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         }
 
         await db.SaveChangesAsync();
+        var contractRevision = await ProjectContractWorkflow.CreateAmendmentAsync(
+            db,
+            milestone.JobRequestId,
+            userId,
+            $"Updated deliverable milestone “{milestone.Title}” and its agreed details.");
+        await db.SaveChangesAsync();
+        if (contractRevision is not null)
+        {
+            await notifications.AddToUsersAsync(
+                [contractRevision.ClientId, contractRevision.FreelancerId],
+                NotificationType.ProjectStatus,
+                "Contract version requires acceptance",
+                $"The milestone update created contract version {contractRevision.Version} for “{contractRevision.ProjectTitle}”. Both parties must accept it before work continues.",
+                $"contract:milestone-amendment:{contractRevision.ProjectContractId}",
+                projectId: contractRevision.JobRequestId);
+            await db.SaveChangesAsync();
+            TempData["ContractNotice"] = $"The milestone update was added to contract version {contractRevision.Version}. Both parties must accept it before work continues.";
+        }
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Workspace), new { id = milestone.JobRequestId });
     }
 
+    [NonAction]
     [Authorize(Roles = nameof(UserRole.Freelancer))]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -858,6 +997,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         {
             return NotFound();
         }
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, milestone.JobRequestId))
+            return Conflict("Both parties must accept the latest project contract before work can proceed.");
 
         if (milestone.Status == MilestoneStatus.Completed
             && model.Status == MilestoneStatus.InProgress)
@@ -891,6 +1032,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         return RedirectToAction(nameof(Workspace), new { id = milestone.JobRequestId });
     }
 
+    [NonAction]
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -910,6 +1052,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         {
             return NotFound();
         }
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, milestone.JobRequestId))
+            return Conflict("Both parties must accept the latest project contract before work can proceed.");
 
         if (milestone.Status != MilestoneStatus.Completed
             || milestone.JobRequest.HiredFreelancerId is not int freelancerId)
@@ -957,9 +1101,11 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             $"milestone:approved:{milestone.ProjectMilestoneId}",
             projectId: milestone.JobRequestId);
         await db.SaveChangesAsync();
+        await ProjectContractWorkflow.MarkCompletedIfNeededAsync(db, milestone.JobRequestId);
         return RedirectToAction(nameof(Workspace), new { id = milestone.JobRequestId });
     }
 
+    [NonAction]
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -979,6 +1125,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         {
             return NotFound();
         }
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, milestone.JobRequestId))
+            return Conflict("Both parties must accept the latest project contract before work can proceed.");
 
         if (milestone.Status != MilestoneStatus.Completed
             || milestone.JobRequest.HiredFreelancerId is not int freelancerId)
@@ -1015,6 +1163,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         return RedirectToAction(nameof(Workspace), new { id = milestone.JobRequestId });
     }
 
+    [NonAction]
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -1034,6 +1183,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         {
             return NotFound();
         }
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, milestone.JobRequestId))
+            return Conflict("Both parties must accept the latest project contract before project milestones can be managed.");
 
         if (milestone.Status is not (MilestoneStatus.InProgress or MilestoneStatus.RevisionRequested))
         {
@@ -1050,6 +1201,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             return BadRequest("A milestone with a payment record cannot be cancelled.");
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         milestone.Status = MilestoneStatus.Cancelled;
         milestone.UpdatedAtUtc = DateTime.UtcNow;
         if (milestone.JobRequest.HiredFreelancerId is int freelancerId)
@@ -1063,9 +1215,29 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
                 projectId: milestone.JobRequestId);
         }
         await db.SaveChangesAsync();
+        var contractRevision = await ProjectContractWorkflow.CreateAmendmentAsync(
+            db,
+            milestone.JobRequestId,
+            userId,
+            $"Cancelled deliverable milestone “{milestone.Title}”.");
+        await db.SaveChangesAsync();
+        if (contractRevision is not null)
+        {
+            await notifications.AddToUsersAsync(
+                [contractRevision.ClientId, contractRevision.FreelancerId],
+                NotificationType.ProjectStatus,
+                "Contract version requires acceptance",
+                $"The milestone change created contract version {contractRevision.Version} for “{contractRevision.ProjectTitle}”. Both parties must accept it before work continues.",
+                $"contract:milestone-amendment:{contractRevision.ProjectContractId}",
+                projectId: contractRevision.JobRequestId);
+            await db.SaveChangesAsync();
+            TempData["ContractNotice"] = $"The milestone change was added to contract version {contractRevision.Version}. Both parties must accept it before work continues.";
+        }
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Workspace), new { id = milestone.JobRequestId });
     }
 
+    [NonAction]
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -1086,6 +1258,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         {
             return NotFound();
         }
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, milestone.JobRequestId))
+            return Conflict("Both parties must accept the latest project contract before project milestones can be managed.");
         if (milestone.JobRequest.FinalSubmittedAtUtc.HasValue)
         {
             return BadRequest("A milestone cannot be deleted after final project submission.");
@@ -1103,8 +1277,28 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         }
 
         var jobRequestId = milestone.JobRequestId;
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         db.ProjectMilestones.Remove(milestone);
         await db.SaveChangesAsync();
+        var contractRevision = await ProjectContractWorkflow.CreateAmendmentAsync(
+            db,
+            jobRequestId,
+            userId,
+            $"Removed deliverable milestone “{milestone.Title}”.");
+        await db.SaveChangesAsync();
+        if (contractRevision is not null)
+        {
+            await notifications.AddToUsersAsync(
+                [contractRevision.ClientId, contractRevision.FreelancerId],
+                NotificationType.ProjectStatus,
+                "Contract version requires acceptance",
+                $"The milestone change created contract version {contractRevision.Version} for “{contractRevision.ProjectTitle}”. Both parties must accept it before work continues.",
+                $"contract:milestone-amendment:{contractRevision.ProjectContractId}",
+                projectId: contractRevision.JobRequestId);
+            await db.SaveChangesAsync();
+            TempData["ContractNotice"] = $"The milestone change was added to contract version {contractRevision.Version}. Both parties must accept it before work continues.";
+        }
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Workspace), new { id = jobRequestId });
     }
 
@@ -1163,6 +1357,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
                 $"The project request “{job.Title}” was cancelled by the customer.",
                 $"job-request:cancelled:{job.JobRequestId}",
                 projectId: job.JobRequestId);
+            await ProjectContractWorkflow.MarkCancelledAsync(db, job.JobRequestId);
         }
         await db.SaveChangesAsync();
         return RedirectToAction(nameof(Details), new { id });
@@ -1188,6 +1383,9 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             return NotFound();
         }
 
+        if (await db.ProjectContracts.AnyAsync(contract => contract.JobRequestId == job.JobRequestId))
+            return Conflict("A project with a contract record cannot be deleted.");
+
         db.JobRequests.Remove(job);
         await db.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
@@ -1199,6 +1397,17 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         bool isHiredFreelancer,
         JobProposal? existingProposal)
     {
+        var currentContract = await db.ProjectContracts
+            .Where(contract => contract.JobRequestId == job.JobRequestId)
+            .OrderByDescending(contract => contract.Version)
+            .FirstOrDefaultAsync();
+        var canProceedUnderContract = await ProjectContractWorkflow.IsProjectReadyAsync(db, job.JobRequestId);
+        var hasFreelancerAcceptedContract = isOwner || isHiredFreelancer
+            ? await db.ProjectContracts.AnyAsync(contract => contract.JobRequestId == job.JobRequestId
+                && contract.FreelancerAcceptedAtUtc.HasValue)
+            : false;
+        var currentContractIsActive = currentContract?.ContractStatus == ProjectContractStatus.Active
+            && currentContract.FreelancerAcceptedAtUtc.HasValue;
         var proposals = isOwner
             ? await db.JobProposals
                 .Where(proposal => proposal.JobRequestId == job.JobRequestId)
@@ -1219,21 +1428,46 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
                 .ThenBy(milestone => milestone.CreatedAtUtc)
                 .ToListAsync()
             : [];
-        var canEditMilestones = isOwner
-            && !job.PaymentPlan.HasValue
-            && !job.FinalSubmittedAtUtc.HasValue
-            && !await db.ProjectPayments.AnyAsync(payment => payment.JobRequestId == job.JobRequestId);
+        var jobDetails = isOwner || isHiredFreelancer
+            ? await db.JobDetails
+                .Where(details => details.JobRequestId == job.JobRequestId)
+                .Include(details => details.ReferenceFiles)
+                    .ThenInclude(reference => reference.PrivateFile)
+                .SingleOrDefaultAsync()
+            : null;
+        var progressUpdates = jobDetails is not null
+            ? await db.ProgressUpdates
+                .Where(update => update.JobDetailsId == jobDetails.JobDetailsId
+                    && (update.Status == ProgressUpdateStatus.Submitted
+                        || isHiredFreelancer && update.FreelancerId == job.HiredFreelancerId))
+                .Include(update => update.FreelancerProfile).ThenInclude(profile => profile.User)
+                .Include(update => update.ProofFile)
+                .OrderByDescending(update => update.CreatedAtUtc)
+                .ToListAsync()
+            : [];
+        var latestProgressPercentage = progressUpdates
+            .Where(update => update.Status == ProgressUpdateStatus.Submitted)
+            .OrderByDescending(update => update.SubmittedAtUtc)
+            .Select(update => (int?)update.ProgressPercentage)
+            .FirstOrDefault();
         var canSubmitFinalProject = false;
-        if (isHiredFreelancer && !job.FinalSubmittedAtUtc.HasValue
+        if (isHiredFreelancer && canProceedUnderContract && !job.FinalSubmittedAtUtc.HasValue
             && job.Status != JobRequestStatus.Cancelled)
         {
-            var activeMilestoneStatuses = await db.ProjectMilestones
-                .Where(milestone => milestone.JobRequestId == job.JobRequestId
-                    && milestone.Status != MilestoneStatus.Cancelled)
-                .Select(milestone => milestone.Status)
-                .ToListAsync();
-            canSubmitFinalProject = activeMilestoneStatuses.Count > 0
-                && activeMilestoneStatuses.All(status => status is MilestoneStatus.Completed or MilestoneStatus.Approved);
+            if (jobDetails is not null)
+            {
+                canSubmitFinalProject = latestProgressPercentage == 100;
+            }
+            else
+            {
+                var activeMilestoneStatuses = await db.ProjectMilestones
+                    .Where(milestone => milestone.JobRequestId == job.JobRequestId
+                        && milestone.Status != MilestoneStatus.Cancelled)
+                    .Select(milestone => milestone.Status)
+                    .ToListAsync();
+                canSubmitFinalProject = activeMilestoneStatuses.Count > 0
+                    && activeMilestoneStatuses.All(status => status is MilestoneStatus.Completed or MilestoneStatus.Approved);
+            }
         }
         var projectIsComplete = (isOwner || isHiredFreelancer)
             && await ProjectCompletion.IsCompleteAsync(db, job.JobRequestId);
@@ -1246,11 +1480,44 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         return new JobRequestDetailsViewModel
         {
             Job = job,
+            CurrentContract = currentContract,
+            CanProceedUnderContract = canProceedUnderContract,
             Proposals = proposals,
             CurrentProposal = existingProposal,
             IsOwner = isOwner,
             IsHiredFreelancer = isHiredFreelancer,
             Milestones = milestones,
+            JobDetails = jobDetails,
+            CanViewJobDetails = hasFreelancerAcceptedContract,
+            JobDetailsForm = jobDetails is null
+                ? new JobDetailsFormModel
+                {
+                    JobRequestId = job.JobRequestId,
+                    JobTitle = job.Title,
+                    Description = job.Description,
+                    DeadlineUtc = job.DeadlineUtc
+                }
+                : new JobDetailsFormModel
+                {
+                    JobRequestId = job.JobRequestId,
+                    JobTitle = jobDetails.JobTitle,
+                    Description = jobDetails.Description,
+                    Requirements = jobDetails.Requirements,
+                    Deliverables = jobDetails.Deliverables,
+                    DeadlineUtc = jobDetails.DeadlineUtc
+                },
+            ProgressUpdates = progressUpdates,
+            LatestProgressPercentage = latestProgressPercentage,
+            CanManageJobDetails = isOwner
+                && currentContractIsActive
+                && !job.FinalSubmittedAtUtc.HasValue
+                && !job.ProjectApprovedAtUtc.HasValue
+                && job.Status != JobRequestStatus.Cancelled,
+            CanCreateProgressUpdate = isHiredFreelancer && jobDetails is not null
+                && currentContractIsActive
+                && !job.FinalSubmittedAtUtc.HasValue
+                && !job.ProjectApprovedAtUtc.HasValue
+                && job.Status != JobRequestStatus.Cancelled,
             AcceptedBidAmount = job.HiredFreelancerId.HasValue
                 ? await db.JobProposals
                     .Where(proposal => proposal.JobRequestId == job.JobRequestId
@@ -1259,8 +1526,8 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
                     .SingleOrDefaultAsync()
                 : null,
             PaymentPlan = job.PaymentPlan,
-            CanEditMilestoneAmounts = canEditMilestones,
-            CanEditMilestoneDetails = canEditMilestones,
+            CanEditMilestoneAmounts = false,
+            CanEditMilestoneDetails = false,
             ProjectPayments = isOwner || isHiredFreelancer
                 ? await db.ProjectPayments
                     .Where(payment => payment.JobRequestId == job.JobRequestId)
@@ -1293,10 +1560,20 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
                 : [],
             ProjectUpdateForm = new ProjectUpdateFormModel { JobRequestId = job.JobRequestId },
             ProjectSubmissionForm = new ProjectSubmissionFormModel { JobRequestId = job.JobRequestId },
+            ProgressUpdateForm = new ProgressUpdateFormModel
+            {
+                JobDetailsId = jobDetails?.JobDetailsId ?? 0,
+                ProgressPercentage = latestProgressPercentage ?? 0
+            },
             CanReviewProject = isOwner && projectIsComplete && !hasCustomerProjectReview,
             CanReviewCustomer = isHiredFreelancer && projectIsComplete
                 && !hasFreelancerProjectReview,
             CanSubmitFinalProject = canSubmitFinalProject,
+            CanApproveProject = isOwner
+                && jobDetails is not null
+                && job.FinalSubmittedAtUtc.HasValue
+                && !job.ProjectApprovedAtUtc.HasValue
+                && await ProjectCompletion.HasVerifiedPaymentsForPlanAsync(db, job.JobRequestId, job.PaymentPlan),
             ProjectIsComplete = projectIsComplete,
             HasCustomerProjectReview = hasCustomerProjectReview,
             HasFreelancerProjectReview = hasFreelancerProjectReview,

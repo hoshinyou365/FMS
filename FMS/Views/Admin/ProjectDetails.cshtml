@@ -12,6 +12,37 @@
     <p>@Model.Job.Status · Customer: @Model.Job.CustomerProfile.User.FullName · Freelancer: @(Model.Job.HiredFreelancer?.User.FullName ?? "Not hired")</p>
     <p class="job-detail-description">@Model.Job.Description</p>
 
+    @if (Model.JobDetails is not null)
+    {
+        <section class="jobs-section">
+            <h2>Job details</h2>
+            <article class="job-card">
+                <h3>@Model.JobDetails.JobTitle</h3>
+                <p>@Model.JobDetails.Description</p>
+                <p><strong>Requirements:</strong> @Model.JobDetails.Requirements</p>
+                <p><strong>Deliverables:</strong> @Model.JobDetails.Deliverables</p>
+                <p><strong>Deadline:</strong> @(Model.JobDetails.DeadlineUtc?.ToString("MMM d, yyyy") ?? "Not set")</p>
+                @foreach (var reference in Model.JobDetails.ReferenceFiles)
+                {
+                    <p><a href="/Files/Download/@reference.PrivateFileId">Download @reference.PrivateFile.OriginalFileName</a></p>
+                }
+            </article>
+        </section>
+    }
+    <section class="jobs-section">
+        <h2>Progress updates (@Model.ProgressUpdates.Count)</h2>
+        @foreach (var update in Model.ProgressUpdates)
+        {
+            <article class="job-card">
+                <strong>@update.FreelancerProfile.User.FullName · @update.ProgressPercentage% · @update.Status</strong>
+                <p>@update.Description</p>
+                @if (update.ProofFile is not null)
+                {
+                    <a href="/Files/Download/@update.ProofFileId">Download @update.ProofFile.OriginalFileName</a>
+                }
+            </article>
+        }
+    </section>
     <section class="jobs-section">
         <h2>Applications (@Model.Applications.Count)</h2>
         @foreach (var application in Model.Applications)
@@ -25,7 +56,7 @@
         }
     </section>
     <section class="jobs-section">
-        <h2>Milestones (@Model.Milestones.Count)</h2>
+        <h2>Legacy payment milestones (@Model.Milestones.Count)</h2>
         @foreach (var milestone in Model.Milestones) { <article class="job-card"><h3>@milestone.Title · @milestone.Status</h3><p>@milestone.Description</p><p>@milestone.ProgressUpdate</p></article> }
     </section>
     <section class="jobs-section">

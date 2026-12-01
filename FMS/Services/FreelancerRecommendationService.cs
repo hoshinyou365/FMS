@@ -49,18 +49,36 @@ public sealed class FreelancerRecommendationService(DB db, ISemanticMatcher sema
             .GroupBy(item => item.Service.FreelancerId)
             .Select(group => new { Id = group.Key, Count = group.Select(item => item.OrderId).Distinct().Count() })
             .ToDictionaryAsync(item => item.Id, item => item.Count, token);
-        var completedJobs = await db.JobRequests.Where(job => job.HiredFreelancerId.HasValue
+        var hiredJobs = db.JobRequests.Where(job => job.HiredFreelancerId.HasValue
             && job.Status == JobRequestStatus.Closed
-            && job.FinalSubmittedAtUtc.HasValue
-            && job.Milestones.Any(milestone => milestone.Status != MilestoneStatus.Cancelled)
-            && job.Milestones.All(milestone => milestone.Status == MilestoneStatus.Approved || milestone.Status == MilestoneStatus.Cancelled)
-            && ((job.PaymentPlan == ProjectPaymentPlan.FullProject
-                    && job.ProjectPayments.Any(payment => payment.ProjectMilestoneId == null && payment.PaymentStatus == PaymentStatus.Successful))
-                || (job.PaymentPlan == ProjectPaymentPlan.PerMilestone
-                    && job.Milestones.Where(milestone => milestone.Status != MilestoneStatus.Cancelled)
-                        .All(milestone => job.ProjectPayments.Any(payment =>
-                            payment.ProjectMilestoneId == milestone.ProjectMilestoneId
-                            && payment.PaymentStatus == PaymentStatus.Successful)))))
+            && job.FinalSubmittedAtUtc.HasValue);
+        var completedMilestoneJobIds = hiredJobs
+            .Where(job => job.Milestones.Any(milestone => milestone.Status != MilestoneStatus.Cancelled)
+                && job.Milestones.All(milestone => milestone.Status == MilestoneStatus.Approved || milestone.Status == MilestoneStatus.Cancelled)
+                && ((job.PaymentPlan == ProjectPaymentPlan.FullProject
+                        && job.ProjectPayments.Any(payment => payment.ProjectMilestoneId == null && payment.PaymentStatus == PaymentStatus.Successful))
+                    || (job.PaymentPlan == ProjectPaymentPlan.PerMilestone
+                        && job.Milestones.Where(milestone => milestone.Status != MilestoneStatus.Cancelled)
+                            .All(milestone => job.ProjectPayments.Any(payment =>
+                                payment.ProjectMilestoneId == milestone.ProjectMilestoneId
+                                && payment.PaymentStatus == PaymentStatus.Successful)))))
+            .Select(job => job.JobRequestId);
+        var completedProgressJobIds = hiredJobs
+            .Where(job => job.ProjectApprovedAtUtc.HasValue
+                && db.JobDetails.Any(details => details.JobRequestId == job.JobRequestId
+                    && details.ProgressUpdates.Any(update => update.Status == ProgressUpdateStatus.Submitted
+                        && update.ProgressPercentage == 100))
+                && ((job.PaymentPlan == ProjectPaymentPlan.FullProject
+                        && job.ProjectPayments.Any(payment => payment.ProjectMilestoneId == null && payment.PaymentStatus == PaymentStatus.Successful))
+                    || (job.PaymentPlan == ProjectPaymentPlan.PerMilestone
+                        && job.Milestones.Where(milestone => milestone.Status != MilestoneStatus.Cancelled).Any()
+                        && job.Milestones.Where(milestone => milestone.Status != MilestoneStatus.Cancelled)
+                            .All(milestone => job.ProjectPayments.Any(payment =>
+                                payment.ProjectMilestoneId == milestone.ProjectMilestoneId
+                                && payment.PaymentStatus == PaymentStatus.Successful)))))
+            .Select(job => job.JobRequestId);
+        var completedJobs = await db.JobRequests
+            .Where(job => completedMilestoneJobIds.Union(completedProgressJobIds).Contains(job.JobRequestId))
             .GroupBy(job => job.HiredFreelancerId!.Value)
             .Select(group => new { Id = group.Key, Count = group.Count() }).ToDictionaryAsync(item => item.Id, item => item.Count, token);
         return profiles.Select(profile =>

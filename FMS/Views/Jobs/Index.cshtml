@@ -1,17 +1,17 @@
 @model FMS.Models.JobBoardViewModel
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
-    ViewData["Title"] = Model.IsCustomer ? "My job requests" : "Open marketing jobs";
+    ViewData["Title"] = Model.IsCustomer ? "My job requests" : "My projects & open jobs";
     ViewData["BodyClass"] = "workspace-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css" };
-    var title = Model.IsCustomer ? "My job requests" : "Open marketing jobs";
+    var title = Model.IsCustomer ? "My job requests" : "My projects & open jobs";
 }
     <main class="jobs-main">
         <p class="eyebrow">@(Model.IsCustomer ? "YOUR PROJECTS" : "FIND YOUR NEXT PROJECT")</p>
         <div class="jobs-heading">
             <div>
                 <h1>@title</h1>
-                <p>@(Model.IsCustomer ? "Post a brief, review proposals, and manage your request." : "Browse client briefs and send a proposal for a project that fits.")</p>
+                <p>@(Model.IsCustomer ? "Post a brief, review proposals, and manage your request." : "Open projects are available for proposals; hired projects link to your shared workspace.")</p>
             </div>
             @if (Model.IsCustomer)
             {
@@ -39,9 +39,17 @@
             <section class="jobs-list" aria-label="Job requests">
                 @foreach (var job in Model.Jobs)
                 {
+                    var isCompleted = job.Contracts
+                        .OrderByDescending(contract => contract.Version)
+                        .FirstOrDefault()?.ContractStatus == FMS.Models.ProjectContractStatus.Completed;
+                    var statusLabel = isCompleted
+                        ? "Completed"
+                        : job.HiredFreelancerId.HasValue && !Model.IsCustomer
+                            ? "Hired"
+                            : job.Status.ToString();
                     <article class="job-card">
                         <div class="job-card-top">
-                            <span class="job-status status-@job.Status.ToString().ToLowerInvariant()">@job.Status</span>
+                            <span class="job-status status-@statusLabel.ToLowerInvariant()">@statusLabel</span>
                             <span class="job-date">Posted @job.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
                         </div>
                         <h2><a href="/Jobs/Details/@job.JobRequestId">@job.Title</a></h2>
@@ -63,7 +71,7 @@
                             {
                                 <a class="jobs-text-link" href="/Recommendations/Index/@job.JobRequestId">Find recommended freelancers</a>
                             }
-                            <a class="jobs-text-link" href="/Jobs/Details/@job.JobRequestId">@(Model.IsCustomer ? "View proposals and manage" : "View job and submit proposal") <span aria-hidden="true">→</span></a>
+                            <a class="jobs-text-link" href="@(job.HiredFreelancerId.HasValue && !Model.IsCustomer ? $"/Jobs/Workspace/{job.JobRequestId}" : $"/Jobs/Details/{job.JobRequestId}")">@(job.HiredFreelancerId.HasValue && !Model.IsCustomer ? "Open project workspace" : Model.IsCustomer ? "View proposals and manage" : "View job and submit proposal") <span aria-hidden="true">→</span></a>
                             @if (Model.IsCustomer && job.Status != FMS.Models.JobRequestStatus.Cancelled)
                             {
                                 <form method="post" action="/Jobs/UpdateStatus">

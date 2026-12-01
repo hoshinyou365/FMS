@@ -1,0 +1,35 @@
+@model IReadOnlyList<FMS.Models.ProjectContract>
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Contract records";
+    ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css" };
+}
+<main class="jobs-main">
+    <a class="jobs-back-link" href="/Admin">&#8592; Admin workspace</a>
+    <p class="eyebrow">AUTHORIZED DISPUTE RECORDS</p>
+    <h1>Contract records</h1>
+    <p class="jobs-lead">Administrative access is limited to investigating project disputes. Records are shown newest first.</p>
+
+    @if (Model.Count == 0)
+    {
+        <div class="jobs-empty"><p>No project contract records have been created.</p></div>
+    }
+    else
+    {
+        <div class="jobs-list">
+            @foreach (var contract in Model)
+            {
+                <article class="job-card">
+                    <div class="job-card-top">
+                        <span class="job-status">@contract.ContractStatus.ToDisplayName()</span>
+                        <span class="job-date">Version @contract.Version · @contract.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")</span>
+                    </div>
+                    <h2>@contract.ProjectTitle</h2>
+                    <p>FMS-@contract.ProjectContractId.ToString("000000") · Client: @contract.ClientFullName · Freelancer: @contract.FreelancerFullName</p>
+                    <a class="jobs-button jobs-button-small" href="/Contracts/Details/@contract.ProjectContractId">View evidence</a>
+                </article>
+            }
+        </div>
+    }
+</main>

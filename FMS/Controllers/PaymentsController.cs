@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Data;
 using FMS.Models;
 using FMS.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -31,6 +32,8 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
         {
             return NotFound();
         }
+        if (!await ProjectContractWorkflow.CanViewPaymentsAsync(db, job.JobRequestId))
+            return Conflict("Both parties must accept the latest project contract before payment can proceed.");
 
         var acceptedBid = await AcceptedBidAsync(job.JobRequestId, job.HiredFreelancerId!.Value);
         if (!acceptedBid.HasValue)
@@ -38,12 +41,21 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
             return Conflict("The accepted proposal could not be found.");
         }
 
-        if (!job.Milestones.Any(milestone => milestone.Status == MilestoneStatus.Completed))
+        var usesJobDetails = await db.JobDetails.AnyAsync(details => details.JobRequestId == job.JobRequestId);
+        var latestProgress = usesJobDetails
+            ? await LatestSubmittedProgressAsync(job.JobRequestId)
+            : null;
+        if (usesJobDetails)
         {
-            return BadRequest("A completed milestone is required before payment.");
+            if (!job.FinalSubmittedAtUtc.HasValue || latestProgress != 100)
+                return BadRequest("The freelancer must submit the completed project at 100% before payment.");
+        }
+        else if (!job.Milestones.Any(milestone => milestone.Status == MilestoneStatus.Completed))
+        {
+            return BadRequest("A completed legacy payment milestone is required before payment.");
         }
 
-        return View(BuildViewModel(job, acceptedBid.Value));
+        return View(BuildViewModel(job, acceptedBid.Value, usesJobDetails, latestProgress));
     }
 
     [HttpPost]
@@ -74,6 +86,8 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
         {
             return NotFound();
         }
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, job.JobRequestId))
+            return Conflict("Both parties must accept the latest project contract before payment can proceed.");
 
         if (job.PaymentPlan.HasValue && job.PaymentPlan.Value != model.PaymentPlan)
         {
@@ -87,13 +101,28 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
             return Conflict("The accepted proposal could not be found.");
         }
 
+        var usesJobDetails = await db.JobDetails.AnyAsync(details => details.JobRequestId == job.JobRequestId);
+        var latestProgress = usesJobDetails
+            ? await LatestSubmittedProgressAsync(job.JobRequestId)
+            : null;
+        if (usesJobDetails)
+        {
+            var expectedPlan = job.PaymentPlan == ProjectPaymentPlan.PerMilestone
+                ? ProjectPaymentPlan.PerMilestone
+                : ProjectPaymentPlan.FullProject;
+            if (model.PaymentPlan != expectedPlan)
+                return BadRequest("The selected payment plan is locked and cannot be changed.");
+            if (expectedPlan == ProjectPaymentPlan.FullProject && model.ProjectMilestoneId.HasValue)
+                return BadRequest("A full-project payment cannot be linked to a milestone.");
+            if (!job.FinalSubmittedAtUtc.HasValue || latestProgress != 100)
+                return BadRequest("The freelancer must submit the completed project at 100% before payment.");
+        }
         var completedMilestones = job.Milestones
             .Where(milestone => milestone.Status == MilestoneStatus.Completed)
             .ToList();
-        if (completedMilestones.Count == 0)
-        {
-            return BadRequest("A completed milestone is required before payment.");
-        }
+        if ((!usesJobDetails || job.PaymentPlan == ProjectPaymentPlan.PerMilestone)
+            && completedMilestones.Count == 0)
+            return BadRequest("A completed legacy payment milestone is required before payment.");
 
         if (model.PaymentPlan == ProjectPaymentPlan.PerMilestone)
         {
@@ -107,6 +136,44 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
                     $"Set every active milestone amount so the total equals the accepted proposal ({acceptedBid.Value:C}) before paying by milestone.";
                 return RedirectToAction(nameof(Project), new { id = job.JobRequestId });
             }
+        }
+
+        var paymentSchedule = ProjectContractWorkflow.BuildPaymentSchedule(
+            model.PaymentPlan,
+            job.Milestones,
+            acceptedBid.Value);
+        var currentContract = await db.ProjectContracts
+            .Where(contract => contract.JobRequestId == job.JobRequestId)
+            .OrderByDescending(contract => contract.Version)
+            .FirstOrDefaultAsync();
+        if (currentContract is not null
+            && (currentContract.PaymentMethod != model.PaymentMethod.ToString()
+                || currentContract.PaymentSchedule != paymentSchedule))
+        {
+            await using var contractTransaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            var revisedContract = await ProjectContractWorkflow.CreateAmendmentAsync(
+                db,
+                job.JobRequestId,
+                userId,
+                $"Recorded the {model.PaymentPlan} payment plan and {model.PaymentMethod} payment method.",
+                model.PaymentMethod.ToString(),
+                paymentSchedule);
+            if (revisedContract is null)
+                return Conflict("The current project contract could not be found.");
+
+            await db.SaveChangesAsync();
+            await notifications.AddToUsersAsync(
+                [revisedContract.ClientId, revisedContract.FreelancerId],
+                NotificationType.ProjectStatus,
+                "Payment terms require contract acceptance",
+                $"The payment plan and method were added to contract version {revisedContract.Version} for “{revisedContract.ProjectTitle}”. Both parties must accept it before payment can be submitted.",
+                $"contract:payment-amendment:{revisedContract.ProjectContractId}",
+                projectId: revisedContract.JobRequestId);
+            await db.SaveChangesAsync();
+            await contractTransaction.CommitAsync();
+
+            TempData["ContractNotice"] = $"Payment details were added to contract version {revisedContract.Version}. Both parties must accept it before payment can be submitted.";
+            return RedirectToAction("Details", "Contracts", new { id = revisedContract.ProjectContractId });
         }
 
         var paymentsToSubmit = new List<ProjectPayment>();
@@ -183,15 +250,29 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
             .Select(proposal => (decimal?)proposal.BidAmount)
             .SingleOrDefaultAsync();
 
-    private static ProjectPaymentPageViewModel BuildViewModel(JobRequest job, decimal acceptedBid)
+    private static ProjectPaymentPageViewModel BuildViewModel(
+        JobRequest job,
+        decimal acceptedBid,
+        bool usesJobDetails,
+        int? latestProgress)
     {
         return new ProjectPaymentPageViewModel
         {
             Job = job,
             AcceptedBidAmount = acceptedBid,
-            Payments = job.ProjectPayments.OrderByDescending(payment => payment.PaymentDateUtc).ToList()
+            Payments = job.ProjectPayments.OrderByDescending(payment => payment.PaymentDateUtc).ToList(),
+            UsesJobDetails = usesJobDetails,
+            LatestProgressPercentage = latestProgress
         };
     }
+
+    private async Task<int?> LatestSubmittedProgressAsync(int jobRequestId) =>
+        await db.ProgressUpdates
+            .Where(update => update.JobDetails.JobRequestId == jobRequestId
+                && update.Status == ProgressUpdateStatus.Submitted)
+            .OrderByDescending(update => update.SubmittedAtUtc)
+            .Select(update => (int?)update.ProgressPercentage)
+            .FirstOrDefaultAsync();
 
     private static ProjectPayment NewProjectPayment(
         JobRequest job,

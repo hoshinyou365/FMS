@@ -271,6 +271,11 @@ public sealed class AccountController(
             .CountAsync(j => j.Status == JobRequestStatus.Open &&
                              j.HiredFreelancerId == null);
 
+        ViewBag.ActiveProjectCount = await db.JobRequests
+            .CountAsync(job => job.HiredFreelancerId == userId
+                && job.Status == JobRequestStatus.Closed
+                && !job.ProjectApprovedAtUtc.HasValue);
+
         // Count freelancer proposals
         ViewBag.ProposalCount = await db.JobProposals
             .CountAsync(p => p.FreelancerId == userId);

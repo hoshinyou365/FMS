@@ -55,36 +55,37 @@ public sealed class NotificationReminderService(
                 projectId: job.JobRequestId);
         }
 
-        var milestones = await db.ProjectMilestones
+        var jobDetails = await db.JobDetails
             .AsNoTracking()
-            .Include(milestone => milestone.JobRequest)
-            .Where(milestone => milestone.JobRequest.Status != JobRequestStatus.Cancelled
-                && milestone.Status != MilestoneStatus.Cancelled
-                && milestone.Status != MilestoneStatus.Approved
-                && milestone.DueDateUtc.HasValue
-                && milestone.DueDateUtc.Value <= now.AddDays(1))
+            .Include(details => details.JobRequest)
+            .Where(details => details.JobRequest.Status != JobRequestStatus.Cancelled
+                && details.DeadlineUtc.HasValue
+                && details.DeadlineUtc.Value <= now.AddDays(1))
             .ToListAsync(cancellationToken);
 
-        foreach (var milestone in milestones)
+        foreach (var details in jobDetails)
         {
-            var isOverdue = milestone.DueDateUtc!.Value < now;
+            if (details.JobRequest.DeadlineUtc?.Date == details.DeadlineUtc!.Value.Date)
+                continue;
+
+            var isOverdue = details.DeadlineUtc!.Value < now;
             var kind = isOverdue ? "overdue" : "approaching";
-            var cadence = isOverdue ? now.ToString("yyyyMMdd") : milestone.DueDateUtc.Value.Date.ToString("yyyyMMdd");
-            var title = isOverdue ? "Milestone deadline overdue" : "Milestone deadline approaching";
+            var cadence = isOverdue ? now.ToString("yyyyMMdd") : details.DeadlineUtc.Value.Date.ToString("yyyyMMdd");
+            var title = isOverdue ? "Project deadline overdue" : "Project deadline approaching";
             var message = isOverdue
-                ? $"“{milestone.Title}” for “{milestone.JobRequest.Title}” passed its deadline on {milestone.DueDateUtc.Value.ToLocalTime():MMM d, yyyy}."
-                : $"“{milestone.Title}” for “{milestone.JobRequest.Title}” is due by {milestone.DueDateUtc.Value.ToLocalTime():MMM d, yyyy}.";
-            var recipients = milestone.JobRequest.HiredFreelancerId.HasValue
-                ? new[] { milestone.JobRequest.CustomerId, milestone.JobRequest.HiredFreelancerId.Value }
-                : [milestone.JobRequest.CustomerId];
+                ? $"“{details.JobTitle}” for “{details.JobRequest.Title}” passed its deadline on {details.DeadlineUtc.Value.ToLocalTime():MMM d, yyyy}."
+                : $"“{details.JobTitle}” for “{details.JobRequest.Title}” is due by {details.DeadlineUtc.Value.ToLocalTime():MMM d, yyyy}.";
+            var recipients = details.JobRequest.HiredFreelancerId.HasValue
+                ? new[] { details.JobRequest.CustomerId, details.JobRequest.HiredFreelancerId.Value }
+                : [details.JobRequest.CustomerId];
 
             await notifications.AddToUsersAsync(
                 recipients,
                 NotificationType.Deadline,
                 title,
                 message,
-                $"milestone-deadline:{kind}:{milestone.ProjectMilestoneId}:{cadence}",
-                projectId: milestone.JobRequestId);
+                $"job-details-deadline:{kind}:{details.JobDetailsId}:{cadence}",
+                projectId: details.JobRequestId);
         }
 
         var unpaidOrders = await db.Orders

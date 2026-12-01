@@ -142,7 +142,16 @@ public sealed class AdminController(DB db, NotificationService notifications, Ac
                 .Where(item => item.JobRequestId == id)
                 .Include(item => item.PrivateFile)
                 .Include(item => item.FreelancerProfile).ThenInclude(profile => profile.User)
-                .OrderByDescending(item => item.UploadedAtUtc).ToListAsync()
+                .OrderByDescending(item => item.UploadedAtUtc).ToListAsync(),
+            JobDetails = await db.JobDetails.AsNoTracking()
+                .Where(item => item.JobRequestId == id)
+                .Include(item => item.ReferenceFiles).ThenInclude(reference => reference.PrivateFile)
+                .SingleOrDefaultAsync(),
+            ProgressUpdates = await db.ProgressUpdates.AsNoTracking()
+                .Where(item => item.JobDetails.JobRequestId == id)
+                .Include(item => item.FreelancerProfile).ThenInclude(profile => profile.User)
+                .Include(item => item.ProofFile)
+                .OrderByDescending(item => item.CreatedAtUtc).ToListAsync()
         });
     }
 
@@ -175,6 +184,7 @@ public sealed class AdminController(DB db, NotificationService notifications, Ac
         await db.SaveChangesAsync();
         await notifications.NotifyProjectPaymentStatusAsync(payment.ProjectPaymentId);
         await db.SaveChangesAsync();
+        await ProjectContractWorkflow.MarkCompletedIfNeededAsync(db, payment.JobRequestId);
         await transaction.CommitAsync();
 
         TempData["AdminMessage"] = "Project payment verified; both project participants were notified.";

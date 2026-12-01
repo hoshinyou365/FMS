@@ -41,13 +41,9 @@ builder.Services.AddRateLimiter(options =>
         context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
-builder.Services.AddSqlServer<DB>($@"
-    Data Source=(LocalDB)\MSSQLLocalDB;
-    AttachDbFilename={builder.Environment.ContentRootPath}\FMS_DB.mdf;
-    Database=FMS_DB;
-    Trusted_Connection=True;
-    TrustServerCertificate=True;
-");
+var connectionString = builder.Configuration.GetConnectionString("FMS")
+    ?? throw new InvalidOperationException("ConnectionStrings:FMS is not configured.");
+builder.Services.AddSqlServer<DB>(connectionString);
 var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope())

@@ -9,312 +9,276 @@
     <a class="jobs-back-link" href="/Jobs/Details/@Model.Job.JobRequestId">&#8592; Project details</a>
     <p class="eyebrow">SHARED PROJECT WORKSPACE</p>
     <h1>@Model.Job.Title</h1>
-    <p class="jobs-lead">Updates and deliverable files are visible only to the customer and hired freelancer.</p>
-    @if (Model.Job.FinalSubmittedAtUtc.HasValue)
+    <p class="jobs-lead">Job instructions and submitted work are visible only to the client and hired freelancer.</p>
+    @if (TempData["ContractNotice"] is string contractNotice)
     {
-        <p class="jobs-lead">Final project submitted @Model.Job.FinalSubmittedAtUtc.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt"). The customer can now verify payment, approve each completed milestone, and leave a review.</p>
+        <div class="jobs-notice" role="status">@contractNotice</div>
     }
-    <section class="jobs-section" aria-labelledby="milestones-title">
-        <div class="jobs-section-heading">
-            <h2 id="milestones-title">Project milestones</h2>
-            <span>@Model.Milestones.Count</span>
-        </div>
-        @if (Model.IsOwner && Model.AcceptedBidAmount.HasValue)
-        {
-            <p class="jobs-lead">Accepted project total: <strong>@Model.AcceptedBidAmount.Value.ToString("C")</strong>. You can pay once for the project or assign milestone amounts that add up to this total.</p>
-            <p><a class="jobs-text-link" href="/Payments/Project/@Model.Job.JobRequestId">Manage project payments <span aria-hidden="true">→</span></a></p>
-        }
-        @if (Model.Milestones.Count == 0)
-        {
-            <div class="jobs-empty"><p>No milestones yet. Add the deliverables and due dates for this project.</p></div>
-        }
-        else
-        {
-            <div class="jobs-list">
-                @foreach (var milestone in Model.Milestones)
-                {
-                    var milestonePayment = Model.ProjectPayments.FirstOrDefault(payment =>
-                        Model.PaymentPlan == FMS.Models.ProjectPaymentPlan.FullProject
-                            ? payment.ProjectMilestoneId is null
-                            : payment.ProjectMilestoneId == milestone.ProjectMilestoneId);
-                    var isPaymentVerified = Model.PaymentPlan switch
-                    {
-                        FMS.Models.ProjectPaymentPlan.FullProject => Model.ProjectPayments.Any(payment =>
-                            payment.ProjectMilestoneId is null
-                            && payment.PaymentStatus == FMS.Models.PaymentStatus.Successful),
-                        FMS.Models.ProjectPaymentPlan.PerMilestone => milestonePayment?.PaymentStatus == FMS.Models.PaymentStatus.Successful,
-                        _ => false
-                    };
-                    <article class="job-card milestone-card">
-                        <div class="job-card-top">
-                            <span class="job-status status-@milestone.Status.ToString().ToLowerInvariant()">@milestone.Status</span>
-                            <span class="job-date">@(milestone.DueDateUtc.HasValue ? $"Due {milestone.DueDateUtc.Value.ToString("MMM d, yyyy")}" : "No due date")</span>
-                        </div>
-                        <h3>@milestone.Title</h3>
-                        @if (Model.IsOwner)
-                        {
-                            <p class="milestone-amount">Milestone amount: @(milestone.PaymentAmount.HasValue ? milestone.PaymentAmount.Value.ToString("C") : "Not set")</p>
-                            @if (Model.CanEditMilestoneDetails && milestone.Status == FMS.Models.MilestoneStatus.Pending)
-                            {
-                                <form class="milestone-amount-form" method="post" action="/Jobs/EditMilestone">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="ProjectMilestoneId" value="@milestone.ProjectMilestoneId" />
-                                    <label for="title-@milestone.ProjectMilestoneId">Deliverable</label>
-                                    <input id="title-@milestone.ProjectMilestoneId" name="Title" maxlength="200" value="@milestone.Title" required />
-                                    <label for="description-@milestone.ProjectMilestoneId">Details</label>
-                                    <textarea id="description-@milestone.ProjectMilestoneId" name="Description" maxlength="2000" rows="3">@milestone.Description</textarea>
-                                    <label for="due-date-@milestone.ProjectMilestoneId">Due date (optional)</label>
-                                    <input id="due-date-@milestone.ProjectMilestoneId" name="DueDateUtc" type="date" value="@(milestone.DueDateUtc?.ToString("yyyy-MM-dd"))" />
-                                    <label for="amount-@milestone.ProjectMilestoneId">Payment amount (optional)</label>
-                                    <input id="amount-@milestone.ProjectMilestoneId" name="PaymentAmount" type="number" min="0.01" step="0.01" value="@milestone.PaymentAmount" />
-                                    <button class="jobs-inline-button" type="submit">Save milestone</button>
-                                </form>
-                            }
-                            else if (Model.CanEditMilestoneAmounts && milestone.Status is not (FMS.Models.MilestoneStatus.Cancelled or FMS.Models.MilestoneStatus.Approved))
-                            {
-                                <form class="milestone-amount-form" method="post" action="/Jobs/UpdateMilestoneAmount">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="ProjectMilestoneId" value="@milestone.ProjectMilestoneId" />
-                                    <label for="amount-@milestone.ProjectMilestoneId">Set or edit amount</label>
-                                    <input id="amount-@milestone.ProjectMilestoneId" name="PaymentAmount" type="number" min="0.01" step="0.01" value="@milestone.PaymentAmount" />
-                                    <button class="jobs-inline-button" type="submit">Save amount</button>
-                                </form>
-                            }
-                        }
-                        @if (milestonePayment is not null)
-                        {
-                            <p class="milestone-payment-status">Payment: @milestonePayment.PaymentStatus — @milestonePayment.Amount.ToString("C")</p>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(milestone.Description))
-                        {
-                            <p class="job-detail-description">@milestone.Description</p>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(milestone.ProgressUpdate))
-                        {
-                            <div class="milestone-progress">
-                                <strong>Latest progress</strong>
-                                <p>@milestone.ProgressUpdate</p>
-                                <span class="job-date">Updated @milestone.UpdatedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
-                            </div>
-                        }
-                        @if (Model.IsHiredFreelancer && !Model.Job.FinalSubmittedAtUtc.HasValue
-                            && milestone.Status is not (FMS.Models.MilestoneStatus.Cancelled or FMS.Models.MilestoneStatus.Approved))
-                        {
-                            <form class="jobs-form milestone-update-form" method="post" action="/Jobs/UpdateMilestoneProgress">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="ProjectMilestoneId" value="@milestone.ProjectMilestoneId" />
-                                <label for="progress-@milestone.ProjectMilestoneId">Post progress update</label>
-                                <textarea id="progress-@milestone.ProjectMilestoneId" name="ProgressUpdate" maxlength="2000" rows="3" required></textarea>
-                                <label for="milestone-status-@milestone.ProjectMilestoneId">Task status</label>
-                                <select id="milestone-status-@milestone.ProjectMilestoneId" name="Status">
-                                    <option value="InProgress" selected="@(milestone.Status == FMS.Models.MilestoneStatus.InProgress)">In progress</option>
-                                    <option value="Completed" selected="@(milestone.Status == FMS.Models.MilestoneStatus.Completed)">Completed</option>
-                                </select>
-                                <button class="jobs-button jobs-button-small" type="submit">Save progress</button>
-                            </form>
-                        }
-                        @if (Model.IsOwner && milestone.Status == FMS.Models.MilestoneStatus.Completed)
-                        {
-                            <a class="jobs-text-link" href="/Payments/Project/@Model.Job.JobRequestId">Review project payment options <span aria-hidden="true">→</span></a>
-                            @if (Model.Job.FinalSubmittedAtUtc.HasValue)
-                            {
-                                <div class="milestone-review-actions">
-                                    @if (isPaymentVerified)
-                                    {
-                                        <form method="post" action="/Jobs/ApproveMilestone">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@milestone.ProjectMilestoneId" />
-                                            <button class="jobs-button jobs-button-small" type="submit">Approve completed work</button>
-                                        </form>
-                                    }
-                                    else
-                                    {
-                                        <p class="milestone-payment-required">Submit payment and wait for admin verification before approving this work.</p>
-                                    }
-                                    <form class="milestone-revision-form" method="post" action="/Jobs/RequestMilestoneRevision">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="ProjectMilestoneId" value="@milestone.ProjectMilestoneId" />
-                                        <label for="revision-@milestone.ProjectMilestoneId">Request a revision</label>
-                                        <textarea id="revision-@milestone.ProjectMilestoneId" name="Description" maxlength="2000" rows="2" required></textarea>
-                                        <button class="jobs-inline-button" type="submit">Send revision request</button>
-                                    </form>
-                                </div>
-                            }
-                            else
-                            {
-                                <p class="milestone-payment-required">The freelancer must submit the whole project before you can approve or request revisions.</p>
-                            }
-                        }
-                        @if (Model.IsOwner && !Model.Job.FinalSubmittedAtUtc.HasValue
-                            && (milestone.Status is FMS.Models.MilestoneStatus.InProgress or FMS.Models.MilestoneStatus.RevisionRequested))
-                        {
-                            <form class="milestone-management" method="post" action="/Jobs/CancelMilestone">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@milestone.ProjectMilestoneId" />
-                                <button class="jobs-danger-button" type="submit" onclick="return confirm('Cancel this milestone? Work already started may be interrupted.');">Cancel milestone</button>
-                            </form>
-                        }
-                        @if (Model.IsOwner && !Model.Job.FinalSubmittedAtUtc.HasValue
-                            && (milestone.Status is FMS.Models.MilestoneStatus.Pending or FMS.Models.MilestoneStatus.Cancelled)
-                            && !Model.ProjectUpdates.Any(update => update.ProjectMilestoneId == milestone.ProjectMilestoneId)
-                            && !Model.ProjectSubmissions.Any(submission => submission.ProjectMilestoneId == milestone.ProjectMilestoneId))
-                        {
-                            <form class="milestone-management" method="post" action="/Jobs/DeleteMilestone" onsubmit="return confirm('Permanently delete this milestone?');">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@milestone.ProjectMilestoneId" />
-                                <button class="jobs-danger-button" type="submit">Delete milestone</button>
-                            </form>
-                        }
-                        else if (Model.IsOwner && milestone.Status == FMS.Models.MilestoneStatus.Cancelled
-                            && (Model.ProjectUpdates.Any(update => update.ProjectMilestoneId == milestone.ProjectMilestoneId)
-                                || Model.ProjectSubmissions.Any(submission => submission.ProjectMilestoneId == milestone.ProjectMilestoneId)))
-                        {
-                            <p class="job-date">This milestone has project history and cannot be deleted.</p>
-                        }
-                    </article>
-                }
+    @if (TempData["ProgressNotice"] is string progressNotice)
+    {
+        <div class="jobs-notice" role="status">@progressNotice</div>
+    }
+    @if (Model.CurrentContract is not null)
+    {
+        <section class="jobs-section">
+            <div class="jobs-section-heading">
+                <h2>Project contract</h2>
+                <span>Version @Model.CurrentContract.Version</span>
             </div>
-        }
-        @if (Model.IsHiredFreelancer && !Model.Job.FinalSubmittedAtUtc.HasValue)
-        {
-            @if (Model.CanSubmitFinalProject)
+            <p>Status: <strong>@Model.CurrentContract.ContractStatus.ToDisplayName()</strong></p>
+            <p><a class="jobs-button jobs-button-small" href="/Contracts/Details/@Model.CurrentContract.ProjectContractId">Review contract</a></p>
+            @if (!Model.CanProceedUnderContract)
             {
-                <form class="jobs-form" method="post" action="/Jobs/SubmitProject">
+                <p class="jobs-lead">Both parties must accept the latest contract before project work or payments can proceed.</p>
+            }
+        </section>
+    }
+
+    @if (!Model.CanViewJobDetails)
+    {
+        <section class="jobs-section">
+            <h2>Job details &amp; progress</h2>
+            <div class="jobs-empty"><p>This section becomes available after the freelancer accepts the project contract.</p></div>
+        </section>
+    }
+    else if (Model.JobDetails is null)
+    {
+        <section class="jobs-section">
+            <h2>Job details</h2>
+            @if (Model.CanManageJobDetails)
+            {
+                <p class="jobs-lead">Send the freelancer the detailed instructions, requirements, deliverables and deadline for this project.</p>
+                <form class="jobs-form" method="post" action="/ProjectProgress/SaveJobDetails" enctype="multipart/form-data">
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
-                    <h3>Ready to finish?</h3>
-                    <p>Submit the whole project to the customer for final approval. You will not be able to upload or change milestones unless the customer requests a revision.</p>
-                    <button class="jobs-button" type="submit">Submit project for approval</button>
+                    <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
+                    <label for="job-title">Job title</label>
+                    <input id="job-title" name="JobTitle" maxlength="200" value="@Model.JobDetailsForm.JobTitle" required />
+                    <label for="job-description">Project description</label>
+                    <textarea id="job-description" name="Description" maxlength="4000" rows="5" required>@Model.JobDetailsForm.Description</textarea>
+                    <label for="job-requirements">Requirements</label>
+                    <textarea id="job-requirements" name="Requirements" maxlength="4000" rows="4" required>@Model.JobDetailsForm.Requirements</textarea>
+                    <label for="job-deliverables">Expected deliverables</label>
+                    <textarea id="job-deliverables" name="Deliverables" maxlength="4000" rows="4" required>@Model.JobDetailsForm.Deliverables</textarea>
+                    <label for="job-deadline">Project deadline (optional)</label>
+                    <input id="job-deadline" name="DeadlineUtc" type="date" value="@Model.JobDetailsForm.DeadlineUtc?.ToString("yyyy-MM-dd")" />
+                    <label for="job-reference-files">Reference files or images (up to 5; PDF, JPG, PNG, WebP, DOCX or ZIP; 10 MB each)</label>
+                    <input id="job-reference-files" name="ReferenceFiles" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip" multiple />
+                    <button class="jobs-button" type="submit">Send job details</button>
                 </form>
             }
             else
             {
-                <p class="jobs-lead">To finish the project, complete or submit every active milestone first. You can upload PDF deliverables in the Deliverables section.</p>
+                <div class="jobs-empty"><p>The client has not sent the project instructions yet.</p></div>
             }
-        }
-        @if (Model.IsOwner)
-        {
-            @if (Model.PaymentPlan is null && !Model.Job.FinalSubmittedAtUtc.HasValue)
+        </section>
+    }
+    else
+    {
+        var currentProgress = Model.LatestProgressPercentage ?? 0;
+        <section class="jobs-section">
+            <div class="jobs-section-heading">
+                <h2>Job details</h2>
+                <span>Updated @Model.JobDetails.UpdatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
+            </div>
+            <article class="job-card">
+                <h3>@Model.JobDetails.JobTitle</h3>
+                <p class="job-detail-description">@Model.JobDetails.Description</p>
+                <h3>Requirements</h3>
+                <p class="job-detail-description">@Model.JobDetails.Requirements</p>
+                <h3>Expected deliverables</h3>
+                <p class="job-detail-description">@Model.JobDetails.Deliverables</p>
+                <p><strong>Deadline:</strong> @(Model.JobDetails.DeadlineUtc?.ToString("MMM d, yyyy") ?? "Not set")</p>
+                @if (Model.JobDetails.ReferenceFiles.Count > 0)
+                {
+                    <h3>Reference files</h3>
+                    @foreach (var reference in Model.JobDetails.ReferenceFiles)
+                    {
+                        <p><a class="jobs-text-link" href="/Files/Download/@reference.PrivateFileId">Download @reference.PrivateFile.OriginalFileName</a></p>
+                    }
+                }
+            </article>
+            @if (Model.CanManageJobDetails)
             {
-                <form class="jobs-form milestone-create-form" method="post" action="/Jobs/CreateMilestone">
+                <details class="jobs-edit-details">
+                    <summary>Edit job details (changes require both parties to reaccept the contract)</summary>
+                    <form class="jobs-form" method="post" action="/ProjectProgress/SaveJobDetails" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
+                        <label for="edit-job-title">Job title</label>
+                        <input id="edit-job-title" name="JobTitle" maxlength="200" value="@Model.JobDetails.JobTitle" required />
+                        <label for="edit-job-description">Project description</label>
+                        <textarea id="edit-job-description" name="Description" maxlength="4000" rows="5" required>@Model.JobDetails.Description</textarea>
+                        <label for="edit-job-requirements">Requirements</label>
+                        <textarea id="edit-job-requirements" name="Requirements" maxlength="4000" rows="4" required>@Model.JobDetails.Requirements</textarea>
+                        <label for="edit-job-deliverables">Expected deliverables</label>
+                        <textarea id="edit-job-deliverables" name="Deliverables" maxlength="4000" rows="4" required>@Model.JobDetails.Deliverables</textarea>
+                        <label for="edit-job-deadline">Project deadline (optional)</label>
+                        <input id="edit-job-deadline" name="DeadlineUtc" type="date" value="@Model.JobDetails.DeadlineUtc?.ToString("yyyy-MM-dd")" />
+                        @foreach (var reference in Model.JobDetails.ReferenceFiles)
+                        {
+                            <label class="jobs-check-row">
+                                <input type="checkbox" name="RemoveReferenceIds" value="@reference.JobDetailsReferenceId" />
+                                Remove @reference.PrivateFile.OriginalFileName
+                            </label>
+                        }
+                        <label for="edit-reference-files">Add reference files or images (up to 5; 10 MB each)</label>
+                        <input id="edit-reference-files" name="ReferenceFiles" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip" multiple />
+                        <button class="jobs-button" type="submit">Save agreed changes</button>
+                    </form>
+                </details>
+            }
+        </section>
+
+        <section class="jobs-section" aria-labelledby="progress-title">
+            <div class="jobs-section-heading">
+                <h2 id="progress-title">Project progress</h2>
+                <span>@currentProgress%</span>
+            </div>
+            <div class="project-progress" role="progressbar" aria-label="Latest submitted project progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@currentProgress">
+                <span style="width: @currentProgress%"></span>
+            </div>
+            <p class="jobs-lead">Latest submitted progress: <strong>@currentProgress%</strong></p>
+            @if (Model.ProgressUpdates.Count == 0)
+            {
+                <div class="jobs-empty"><p>No progress updates have been submitted yet.</p></div>
+            }
+            else
+            {
+                <div class="jobs-list">
+                    @foreach (var update in Model.ProgressUpdates)
+                    {
+                        <article class="job-card">
+                            <div class="job-card-top">
+                                <strong>@update.ProgressPercentage% · @update.Status</strong>
+                                <span class="job-date">@(update.SubmittedAtUtc?.ToLocalTime().ToString("MMM d, yyyy h:mm tt") ?? "Draft")</span>
+                            </div>
+                            <p class="job-detail-description">@update.Description</p>
+                            @if (update.ProofFile is not null)
+                            {
+                                <p><a class="jobs-text-link" href="/Files/Download/@update.ProofFileId">Download proof: @update.ProofFile.OriginalFileName</a></p>
+                            }
+                            @if (Model.IsHiredFreelancer && update.Status == FMS.Models.ProgressUpdateStatus.Draft && Model.CanCreateProgressUpdate)
+                            {
+                                <form class="jobs-form" method="post" action="/ProjectProgress/SaveProgress" enctype="multipart/form-data">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="JobDetailsId" value="@Model.JobDetails.JobDetailsId" />
+                                    <input type="hidden" name="ProgressUpdateId" value="@update.ProgressUpdateId" />
+                                    <label for="progress-percent-@update.ProgressUpdateId">Progress percentage</label>
+                                    <input id="progress-percent-@update.ProgressUpdateId" name="ProgressPercentage" type="number" min="0" max="100" value="@update.ProgressPercentage" required />
+                                    <label for="progress-description-@update.ProgressUpdateId">Completed work</label>
+                                    <textarea id="progress-description-@update.ProgressUpdateId" name="Description" maxlength="4000" rows="4" required>@update.Description</textarea>
+                                    <label for="progress-proof-@update.ProgressUpdateId">Replace proof (optional; PDF, image, DOCX or ZIP; max 10 MB)</label>
+                                    <input id="progress-proof-@update.ProgressUpdateId" name="ProofFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip" />
+                                    <button class="jobs-inline-button" type="submit" name="Submit" value="false">Save draft</button>
+                                    <button class="jobs-button jobs-button-small" type="submit" name="Submit" value="true">Submit progress</button>
+                                </form>
+                                <form method="post" action="/ProjectProgress/DeleteDraft" onsubmit="return confirm('Delete this draft progress update?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@update.ProgressUpdateId" />
+                                    <button class="jobs-danger-button" type="submit">Delete draft</button>
+                                </form>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+            @if (Model.CanCreateProgressUpdate)
+            {
+                <form class="jobs-form" method="post" action="/ProjectProgress/SaveProgress" enctype="multipart/form-data">
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
-                    <h3>Add a milestone</h3>
-                    <label for="milestone-title">Deliverable</label>
-                    <input id="milestone-title" name="Title" maxlength="200" value="@Model.MilestoneForm.Title" required />
-                    <label for="milestone-description">Details</label>
-                    <textarea id="milestone-description" name="Description" maxlength="2000" rows="3">@Model.MilestoneForm.Description</textarea>
-                    <label for="milestone-due-date">Due date (optional)</label>
-                    <input id="milestone-due-date" name="DueDateUtc" type="date" value="@(Model.MilestoneForm.DueDateUtc?.ToString("yyyy-MM-dd"))" />
-                    <label for="milestone-amount-new">Payment amount (optional)</label>
-                    <input id="milestone-amount-new" name="PaymentAmount" type="number" min="0.01" step="0.01" value="@Model.MilestoneForm.PaymentAmount" />
-                    <button class="jobs-button" type="submit">Create milestone</button>
+                    <input type="hidden" name="JobDetailsId" value="@Model.JobDetails.JobDetailsId" />
+                    <h3>Add progress update</h3>
+                    <label for="new-progress-percent">Progress percentage</label>
+                    <input id="new-progress-percent" name="ProgressPercentage" type="number" min="0" max="100" value="@(Model.LatestProgressPercentage ?? 0)" required />
+                    <label for="new-progress-description">Completed work</label>
+                    <textarea id="new-progress-description" name="Description" maxlength="4000" rows="4" required></textarea>
+                    <label for="new-progress-proof">Proof (required to submit; PDF, image, DOCX or ZIP; max 10 MB)</label>
+                    <input id="new-progress-proof" name="ProofFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip" />
+                    <button class="jobs-inline-button" type="submit" name="Submit" value="false">Save as draft</button>
+                    <button class="jobs-button" type="submit" name="Submit" value="true">Submit progress</button>
                 </form>
             }
-            else if (Model.PaymentPlan.HasValue)
+        </section>
+    }
+
+    @if (Model.Job.FinalSubmittedAtUtc.HasValue)
+    {
+        <section class="jobs-section">
+            <h2>Project completion</h2>
+            <p class="jobs-lead">Final project submitted @Model.Job.FinalSubmittedAtUtc.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt"). The client must verify payment and approve completion.</p>
+            @if (Model.IsOwner && !Model.ProjectIsComplete)
             {
-                <p class="jobs-lead">The project payment plan has been selected; no new milestones can be added.</p>
+                <p><a class="jobs-button jobs-button-small" href="/Payments/Project/@Model.Job.JobRequestId">Review project payment</a></p>
+                @if (Model.CanApproveProject)
+                {
+                    <form method="post" action="/ProjectProgress/ApproveProject">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
+                        <button class="jobs-button" type="submit">Approve project completion</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="jobs-lead">All payments for the selected plan must be verified by an administrator before completion can be approved.</p>
+                }
             }
-        }
-    </section>
-
-    <section class="jobs-section">
-        <div class="jobs-section-heading"><h2>Project updates</h2><span>@Model.ProjectUpdates.Count</span></div>
-        @if (Model.ProjectUpdates.Count == 0)
-        {
-            <div class="jobs-empty"><p>No updates have been posted yet.</p></div>
-        }
-        else
-        {
-            <div class="jobs-list">
-                @foreach (var update in Model.ProjectUpdates)
-                {
-                    <article class="job-card">
-                        <div class="job-card-top">
-                            <strong>@update.Author.FullName</strong>
-                            <span class="job-date">@update.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
-                        </div>
-                        @if (update.Milestone is not null) { <p class="job-date">Milestone: @update.Milestone.Title</p> }
-                        <p class="job-detail-description">@update.Content</p>
-                        @if (!string.IsNullOrWhiteSpace(update.ExternalUrl))
-                        {
-                            <a class="jobs-text-link" href="@update.ExternalUrl" rel="noopener noreferrer" target="_blank">Open shared link</a>
-                        }
-                    </article>
-                }
-            </div>
-        }
-        @if (Model.Job.Status != FMS.Models.JobRequestStatus.Cancelled)
-        {
-            <form class="jobs-form" method="post" action="/Jobs/AddProjectUpdate">
+        </section>
+    }
+    else if (Model.IsHiredFreelancer && Model.JobDetails is not null && Model.CanSubmitFinalProject)
+    {
+        <section class="jobs-section">
+            <form class="jobs-form" method="post" action="/Jobs/SubmitProject">
                 @Html.AntiForgeryToken()
-                <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
-                <label for="update-content">Post an update</label>
-                <textarea id="update-content" name="Content" maxlength="2000" rows="4" required></textarea>
-                <label for="update-url">Optional external link</label>
-                <input id="update-url" name="ExternalUrl" type="url" maxlength="2048" />
-                <button class="jobs-button" type="submit">Post update</button>
+                <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
+                <h2>Ready to finish?</h2>
+                <p>Submit the project for client review once a submitted progress update reaches 100%.</p>
+                <button class="jobs-button" type="submit">Mark project complete and submit</button>
             </form>
-        }
-    </section>
+        </section>
+    }
+    else if (Model.IsOwner && Model.AcceptedBidAmount.HasValue && Model.CanProceedUnderContract)
+    {
+        <section class="jobs-section">
+            <h2>Project payment</h2>
+            <p class="jobs-lead">Accepted project total: <strong>@Model.AcceptedBidAmount.Value.ToString("C")</strong></p>
+            <a class="jobs-text-link" href="/Payments/Project/@Model.Job.JobRequestId">Manage project payment <span aria-hidden="true">→</span></a>
+        </section>
+    }
 
-    <section class="jobs-section">
-        <div class="jobs-section-heading"><h2>Deliverables</h2><span>@Model.ProjectSubmissions.Count</span></div>
-        @if (Model.ProjectSubmissions.Count == 0)
-        {
-            <div class="jobs-empty"><p>No project files have been submitted yet.</p></div>
-        }
-        else
-        {
-            <div class="jobs-list">
-                @foreach (var submission in Model.ProjectSubmissions)
-                {
-                    <article class="job-card">
-                        <div class="job-card-top">
-                            <strong>@submission.PrivateFile.OriginalFileName</strong>
-                            <span class="job-date">@submission.UploadedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
-                        </div>
-                        <p>@submission.FreelancerProfile.User.FullName
-                            @if (submission.Milestone is not null) { <span> · @submission.Milestone.Title</span> }
-                        </p>
-                        @if (!string.IsNullOrWhiteSpace(submission.Description)) { <p class="job-detail-description">@submission.Description</p> }
-                        <a class="jobs-text-link" href="/Files/Download/@submission.PrivateFileId">Download deliverable</a>
-                    </article>
-                }
-            </div>
-        }
-        @if (Model.IsHiredFreelancer && Model.Job.Status != FMS.Models.JobRequestStatus.Cancelled
-            && !Model.Job.FinalSubmittedAtUtc.HasValue)
-        {
-            <form class="jobs-form" method="post" action="/Jobs/UploadSubmission" enctype="multipart/form-data">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
-                <label for="submission-milestone">Related milestone (optional)</label>
-                <select id="submission-milestone" name="ProjectMilestoneId">
-                    <option value="">General project file</option>
-                    @foreach (var milestone in Model.Milestones.Where(item => item.Status is not (FMS.Models.MilestoneStatus.Cancelled or FMS.Models.MilestoneStatus.Approved)))
+    @if (Model.ProjectUpdates.Count > 0 || Model.ProjectSubmissions.Count > 0)
+    {
+        <section class="jobs-section">
+            <h2>Earlier project records</h2>
+            @foreach (var update in Model.ProjectUpdates)
+            {
+                <article class="job-card">
+                    <div class="job-card-top">
+                        <strong>@update.Author.FullName</strong>
+                        <span class="job-date">@update.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
+                    </div>
+                    <p class="job-detail-description">@update.Content</p>
+                </article>
+            }
+            @foreach (var submission in Model.ProjectSubmissions)
+            {
+                <article class="job-card">
+                    <strong>@submission.PrivateFile.OriginalFileName</strong>
+                    <p>@submission.FreelancerProfile.User.FullName · @submission.UploadedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</p>
+                    @if (!string.IsNullOrWhiteSpace(submission.Description))
                     {
-                        <option value="@milestone.ProjectMilestoneId">@milestone.Title</option>
+                        <p class="job-detail-description">@submission.Description</p>
                     }
-                </select>
-                <label for="submission-description">Description (optional)</label>
-                <textarea id="submission-description" name="Description" maxlength="2000" rows="3"></textarea>
-                <label for="submission-file">Deliverable (PDF, image, DOCX, ZIP or MP4; max 50 MB)</label>
-                <input id="submission-file" name="File" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" required />
-                <button class="jobs-button" type="submit">Upload deliverable</button>
-            </form>
-        }
-        else if (Model.IsHiredFreelancer && Model.Job.FinalSubmittedAtUtc.HasValue)
-        {
-            <p class="jobs-lead">Final submission is locked. The customer can request a revision to reopen uploads.</p>
-        }
-    </section>
+                    <a class="jobs-text-link" href="/Files/Download/@submission.PrivateFileId">Download earlier project file</a>
+                </article>
+            }
+        </section>
+    }
 
     @if (Model.ProjectIsComplete)
     {
         <section class="jobs-section">
             <h2>Project complete</h2>
-            <p>All active milestones are approved and required payments are verified. Both parties can leave one review for this project.</p>
+            <p>The freelancer submitted 100% progress, the client approved completion and the full project payment was verified. Both parties can leave a review.</p>
             @if (Model.IsOwner && Model.CanReviewProject)
             {
                 <a class="jobs-button" href="/Reviews/CreateProject?jobRequestId=@Model.Job.JobRequestId">Review this freelancer</a>
@@ -341,11 +305,6 @@
                     <p class="review-date">@(review.AuthorUserId == review.CustomerId ? "Customer review" : "Freelancer review") · @review.ReviewDate.ToLocalTime().ToString("MMM d, yyyy")</p>
                     <h3>@review.Title</h3>
                     <p class="review-content">@review.Comment</p>
-                    @if ((Model.IsOwner && review.AuthorUserId == Model.Job.CustomerId)
-                        || (Model.IsHiredFreelancer && review.AuthorUserId == Model.Job.HiredFreelancerId))
-                    {
-                        <a class="jobs-text-link" href="/Reviews/Edit/@review.ReviewId">Edit your review</a>
-                    }
                 </article>
             }
         </section>

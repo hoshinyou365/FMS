@@ -28,7 +28,15 @@ public sealed class FilesController(DB db, PrivateFileStorage storage) : Control
             || await db.JobProposals.AnyAsync(item => item.ResumeFileId == id
                 && item.JobRequest.CustomerId == userId, token)
             || await db.ProjectSubmissions.AnyAsync(item => item.PrivateFileId == id
-                && (item.JobRequest.CustomerId == userId || item.JobRequest.HiredFreelancerId == userId), token);
+                && (item.JobRequest.CustomerId == userId || item.JobRequest.HiredFreelancerId == userId), token)
+            || await db.JobDetailsReferences.AnyAsync(item => item.PrivateFileId == id
+                && (item.JobDetails.JobRequest.CustomerId == userId
+                    || item.JobDetails.JobRequest.HiredFreelancerId == userId), token)
+            || await db.ProgressUpdates.AnyAsync(item => item.ProofFileId == id
+                && (item.FreelancerId == userId
+                    || item.Status == ProgressUpdateStatus.Submitted
+                        && (item.JobDetails.JobRequest.CustomerId == userId
+                            || item.JobDetails.JobRequest.HiredFreelancerId == userId)), token);
         if (!allowed)
             return NotFound();
 

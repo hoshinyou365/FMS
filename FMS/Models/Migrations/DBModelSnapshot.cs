@@ -280,6 +280,78 @@ namespace FMS.Models.Migrations
                     b.ToTable("FreelancerSkills");
                 });
 
+            modelBuilder.Entity("FMS.Models.JobDetails", b =>
+                {
+                    b.Property<int>("JobDetailsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("JobDetailsId"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeadlineUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Deliverables")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("JobRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("JobTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Requirements")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("JobDetailsId");
+
+                    b.HasIndex("JobRequestId")
+                        .IsUnique();
+
+                    b.ToTable("JobDetails");
+                });
+
+            modelBuilder.Entity("FMS.Models.JobDetailsReference", b =>
+                {
+                    b.Property<int>("JobDetailsReferenceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("JobDetailsReferenceId"));
+
+                    b.Property<int>("JobDetailsId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PrivateFileId")
+                        .HasColumnType("int");
+
+                    b.HasKey("JobDetailsReferenceId");
+
+                    b.HasIndex("JobDetailsId");
+
+                    b.HasIndex("PrivateFileId")
+                        .IsUnique();
+
+                    b.ToTable("JobDetailsReferences");
+                });
+
             modelBuilder.Entity("FMS.Models.JobProposal", b =>
                 {
                     b.Property<int>("JobProposalId")
@@ -386,6 +458,9 @@ namespace FMS.Models.Migrations
 
                     b.Property<int?>("PreferredExperienceLevel")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("ProjectApprovedAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<bool>("RequireAllSkills")
                         .HasColumnType("bit");
@@ -728,6 +803,241 @@ namespace FMS.Models.Migrations
                         .IsUnique();
 
                     b.ToTable("PrivateFiles");
+                });
+
+            modelBuilder.Entity("FMS.Models.ProgressUpdate", b =>
+                {
+                    b.Property<int>("ProgressUpdateId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProgressUpdateId"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("FreelancerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("JobDetailsId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProgressPercentage")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProofFileId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ProgressUpdateId");
+
+                    b.HasIndex("FreelancerId");
+
+                    b.HasIndex("ProofFileId");
+
+                    b.HasIndex("JobDetailsId", "CreatedAtUtc");
+
+                    b.ToTable("ProgressUpdates", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProgressUpdates_Percentage", "[ProgressPercentage] BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("CK_ProgressUpdates_Status", "[Status] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_ProgressUpdates_SubmittedAt", "([Status] = 1 AND [SubmittedAtUtc] IS NULL) OR ([Status] = 2 AND [SubmittedAtUtc] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("FMS.Models.ProjectContract", b =>
+                {
+                    b.Property<int>("ProjectContractId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProjectContractId"));
+
+                    b.Property<string>("Addendum")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<decimal>("AgreedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ClientAcceptedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ClientEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<string>("ClientFullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ClientResponsibilities")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("ContractStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DeadlineUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpectedCompletionDateUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExpectedDeliverables")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("FreelancerAcceptedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FreelancerEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<string>("FreelancerFullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("FreelancerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FreelancerProposal")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("FreelancerResponsibilities")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("JobProposalId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("JobRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ParentContractId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PaymentSchedule")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PaymentTerms")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ProjectDescription")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("ProjectTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Requirements")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("RevisionRequest")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int?>("RevisionRequestedById")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("ScopeOfWork")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("StartDateUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TermsAndConditions")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProjectContractId");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("FreelancerId");
+
+                    b.HasIndex("JobProposalId");
+
+                    b.HasIndex("ParentContractId");
+
+                    b.HasIndex("RevisionRequestedById");
+
+                    b.HasIndex("JobRequestId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("ProjectContracts", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProjectContracts_Accepted", "[ContractStatus] NOT IN (4, 7) OR ([ClientAcceptedAtUtc] IS NOT NULL AND [FreelancerAcceptedAtUtc] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_ProjectContracts_Amount", "[AgreedAmount] > 0");
+
+                            t.HasCheckConstraint("CK_ProjectContracts_Status", "[ContractStatus] BETWEEN 1 AND 7");
+
+                            t.HasCheckConstraint("CK_ProjectContracts_Version", "[Version] > 0");
+                        });
                 });
 
             modelBuilder.Entity("FMS.Models.ProjectMilestone", b =>
@@ -1364,6 +1674,36 @@ namespace FMS.Models.Migrations
                     b.Navigation("Skill");
                 });
 
+            modelBuilder.Entity("FMS.Models.JobDetails", b =>
+                {
+                    b.HasOne("FMS.Models.JobRequest", "JobRequest")
+                        .WithOne()
+                        .HasForeignKey("FMS.Models.JobDetails", "JobRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("JobRequest");
+                });
+
+            modelBuilder.Entity("FMS.Models.JobDetailsReference", b =>
+                {
+                    b.HasOne("FMS.Models.JobDetails", "JobDetails")
+                        .WithMany("ReferenceFiles")
+                        .HasForeignKey("JobDetailsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.PrivateFile", "PrivateFile")
+                        .WithMany()
+                        .HasForeignKey("PrivateFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("JobDetails");
+
+                    b.Navigation("PrivateFile");
+                });
+
             modelBuilder.Entity("FMS.Models.JobProposal", b =>
                 {
                     b.HasOne("FMS.Models.FreelancerProfile", "FreelancerProfile")
@@ -1525,6 +1865,81 @@ namespace FMS.Models.Migrations
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FMS.Models.ProgressUpdate", b =>
+                {
+                    b.HasOne("FMS.Models.FreelancerProfile", "FreelancerProfile")
+                        .WithMany()
+                        .HasForeignKey("FreelancerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.JobDetails", "JobDetails")
+                        .WithMany("ProgressUpdates")
+                        .HasForeignKey("JobDetailsId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.PrivateFile", "ProofFile")
+                        .WithMany()
+                        .HasForeignKey("ProofFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("FreelancerProfile");
+
+                    b.Navigation("JobDetails");
+
+                    b.Navigation("ProofFile");
+                });
+
+            modelBuilder.Entity("FMS.Models.ProjectContract", b =>
+                {
+                    b.HasOne("FMS.Models.CustomerProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.FreelancerProfile", null)
+                        .WithMany()
+                        .HasForeignKey("FreelancerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.JobProposal", "JobProposal")
+                        .WithMany()
+                        .HasForeignKey("JobProposalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.JobRequest", "JobRequest")
+                        .WithMany("Contracts")
+                        .HasForeignKey("JobRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FMS.Models.ProjectContract", "ParentContract")
+                        .WithMany()
+                        .HasForeignKey("ParentContractId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FMS.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("RevisionRequestedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("JobProposal");
+
+                    b.Navigation("JobRequest");
+
+                    b.Navigation("ParentContract");
                 });
 
             modelBuilder.Entity("FMS.Models.ProjectMilestone", b =>
@@ -1769,8 +2184,17 @@ namespace FMS.Models.Migrations
                     b.Navigation("Services");
                 });
 
+            modelBuilder.Entity("FMS.Models.JobDetails", b =>
+                {
+                    b.Navigation("ProgressUpdates");
+
+                    b.Navigation("ReferenceFiles");
+                });
+
             modelBuilder.Entity("FMS.Models.JobRequest", b =>
                 {
+                    b.Navigation("Contracts");
+
                     b.Navigation("Milestones");
 
                     b.Navigation("ProjectPayments");

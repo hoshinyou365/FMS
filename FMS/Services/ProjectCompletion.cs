@@ -9,10 +9,30 @@ public static class ProjectCompletion
     {
         var job = await db.JobRequests.AsNoTracking()
             .Where(item => item.JobRequestId == jobRequestId)
-            .Select(item => new { item.Status, item.PaymentPlan, item.FinalSubmittedAtUtc })
+            .Select(item => new
+            {
+                item.Status,
+                item.PaymentPlan,
+                item.FinalSubmittedAtUtc,
+                item.ProjectApprovedAtUtc,
+                HasJobDetails = db.JobDetails.Any(details => details.JobRequestId == item.JobRequestId)
+            })
             .SingleOrDefaultAsync(token);
         if (job?.Status != JobRequestStatus.Closed || job.FinalSubmittedAtUtc is null)
             return false;
+
+        if (job.HasJobDetails)
+        {
+            var latestProgress = await db.ProgressUpdates.AsNoTracking()
+                .Where(update => update.JobDetails.JobRequestId == jobRequestId
+                    && update.Status == ProgressUpdateStatus.Submitted)
+                .OrderByDescending(update => update.SubmittedAtUtc)
+                .Select(update => (int?)update.ProgressPercentage)
+                .FirstOrDefaultAsync(token);
+            return job.ProjectApprovedAtUtc.HasValue
+                && latestProgress == 100
+                && await HasVerifiedPaymentsForPlanAsync(db, jobRequestId, job.PaymentPlan, token);
+        }
 
         var milestones = await db.ProjectMilestones.AsNoTracking()
             .Where(item => item.JobRequestId == jobRequestId && item.Status != MilestoneStatus.Cancelled)
@@ -37,5 +57,43 @@ public static class ProjectCompletion
                 .CountAsync(token) == milestones.Count,
             _ => false
         };
+    }
+
+    public static async Task<bool> HasVerifiedPaymentsForPlanAsync(
+        DB db,
+        int jobRequestId,
+        ProjectPaymentPlan? plan,
+        CancellationToken token = default) =>
+        plan switch
+        {
+            ProjectPaymentPlan.FullProject => await db.ProjectPayments.AnyAsync(payment =>
+                payment.JobRequestId == jobRequestId
+                && payment.ProjectMilestoneId == null
+                && payment.PaymentStatus == PaymentStatus.Successful, token),
+            ProjectPaymentPlan.PerMilestone => await HasVerifiedMilestonePaymentsAsync(db, jobRequestId, token),
+            _ => false
+        };
+
+    private static async Task<bool> HasVerifiedMilestonePaymentsAsync(
+        DB db,
+        int jobRequestId,
+        CancellationToken token)
+    {
+        var activeIds = await db.ProjectMilestones.AsNoTracking()
+            .Where(item => item.JobRequestId == jobRequestId && item.Status != MilestoneStatus.Cancelled)
+            .Select(item => item.ProjectMilestoneId)
+            .ToListAsync(token);
+        if (activeIds.Count == 0)
+            return false;
+
+        var verifiedCount = await db.ProjectPayments
+            .Where(payment => payment.JobRequestId == jobRequestId
+                && payment.ProjectMilestoneId.HasValue
+                && activeIds.Contains(payment.ProjectMilestoneId.Value)
+                && payment.PaymentStatus == PaymentStatus.Successful)
+            .Select(payment => payment.ProjectMilestoneId!.Value)
+            .Distinct()
+            .CountAsync(token);
+        return verifiedCount == activeIds.Count;
     }
 }

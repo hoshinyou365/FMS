@@ -57,12 +57,12 @@
 .jobs-section-heading { justify-content: flex-start; margin-bottom: 12px; }
 .jobs-section-heading > span { min-width: 23px; padding: 4px; border-radius: 50%; background: #edf2e8; color: #214e3f; font-size: 10px; text-align: center; }
 .proposal-card .job-detail-description { margin-bottom: 0; }
-.milestone-card h3, .milestone-create-form h3 { margin: 15px 0 8px; color: #1d2925; font-size: 16px; font-weight: 600; }
-.milestone-progress { margin: 15px 0; padding: 14px; background: #f6f8f3; color: #536057; font-size: 11px; line-height: 1.6; }
-.milestone-progress p { margin: 5px 0 8px; white-space: pre-wrap; }
-.milestone-update-form { padding: 18px; }
-.milestone-management { margin-top: 12px; }
-.milestone-create-form { max-width: 720px; }
+.project-progress { height: 12px; margin: 12px 0; overflow: hidden; border-radius: 8px; background: #e8ece6; }
+.project-progress span { display: block; height: 100%; border-radius: inherit; background: #214e3f; transition: width .2s ease; }
+.jobs-edit-details { margin-top: 18px; padding: 16px; border: 1px solid #e1e5de; background: #f6f8f3; color: #214e3f; font-size: 12px; }
+.jobs-edit-details summary { cursor: pointer; font-weight: 600; }
+.jobs-edit-details .jobs-form { margin-top: 16px; background: #fff; }
+.jobs-check-row { display: flex; align-items: center; gap: 8px; }
 .form-validation { margin: 18px 0; }
 
 @media (max-width: 640px) {

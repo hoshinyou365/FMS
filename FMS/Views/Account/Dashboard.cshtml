@@ -46,6 +46,11 @@
                             Explore jobs →
                         </a>
 
+                        <a class="freelancer-secondary-btn"
+                           href="/Contracts">
+                            Project contracts →
+                        </a>
+
                     </div>
 
                 </section>
@@ -78,6 +83,19 @@
                         </h2>
 
                         <p>Explore available opportunities</p>
+
+                    </a>
+
+                    <a href="/Jobs"
+                       class="freelancer-stat-card">
+
+                        <span>Assigned Projects</span>
+
+                        <h2>
+                            @(ViewBag.ActiveProjectCount ?? 0)
+                        </h2>
+
+                        <p>View instructions and update your progress</p>
 
                     </a>
 
@@ -179,6 +197,21 @@
                             </p>
 
                             <strong>View proposals →</strong>
+
+                        </a>
+
+                        <a href="/Contracts"
+                           class="freelancer-quick-card">
+
+                            <span>07</span>
+
+                            <h3>Project Contracts</h3>
+
+                            <p>
+                                Review, accept and download your project agreements.
+                            </p>
+
+                            <strong>View contracts →</strong>
 
                         </a>
 
@@ -373,6 +406,20 @@
                         <strong>Services</strong>
 
                         <small>Find freelancers and services →</small>
+
+                    </a>
+
+                    <a href="/Contracts" class="customer-overview-card">
+
+                        <span class="customer-overview-icon orange">▧</span>
+
+                        <span class="customer-overview-label">
+                            Agreements
+                        </span>
+
+                        <strong>Project contracts</strong>
+
+                        <small>Review, accept and download agreements →</small>
 
                     </a>
 
