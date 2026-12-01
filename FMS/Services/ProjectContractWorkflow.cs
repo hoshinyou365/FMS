@@ -161,30 +161,6 @@ public static class ProjectContractWorkflow
         return revised;
     }
 
-    public static async Task<ProjectContract> CreateJobDetailsAmendmentAsync(
-        DB db,
-        JobDetails details,
-        int createdByUserId,
-        CancellationToken token = default)
-    {
-        var current = await db.ProjectContracts.AsNoTracking()
-            .Where(contract => contract.JobRequestId == details.JobRequestId)
-            .OrderByDescending(contract => contract.Version)
-            .FirstOrDefaultAsync(token);
-        if (current is null || current.ContractStatus != ProjectContractStatus.Active)
-            throw new InvalidOperationException("Job details can only amend an active contract.");
-
-        var nextVersion = current.Version + 1;
-        var revised = CreateRevision(
-            current,
-            nextVersion,
-            createdByUserId,
-            "The Job Details were created or updated. Review the revised project instructions above.");
-        ApplyJobDetailsSnapshot(revised, details);
-        db.ProjectContracts.Add(revised);
-        return revised;
-    }
-
     private static void ApplyJobDetailsSnapshot(ProjectContract contract, JobDetails details)
     {
         contract.ProjectTitle = details.JobTitle;

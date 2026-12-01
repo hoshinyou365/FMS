@@ -123,20 +123,18 @@ public sealed class ProjectProgressController(
         }
 
         await db.SaveChangesAsync(token);
-        var revision = await ProjectContractWorkflow.CreateJobDetailsAmendmentAsync(db, details, userId, token);
-        await db.SaveChangesAsync(token);
         var recipients = new[] { job.CustomerId, job.HiredFreelancerId!.Value };
         await notifications.AddToUsersAsync(
             recipients,
             NotificationType.ProjectStatus,
             isNewDetails ? "Job details sent" : "Job details updated",
-            $"Job details for “{job.Title}” were updated. Contract version {revision.Version} now requires both parties' acceptance.",
-            $"job-details:contract:{revision.ProjectContractId}",
+            $"Job details for “{job.Title}” were updated. Review the project workspace for the latest instructions. No contract revision was created.",
+            $"job-details:updated:{job.JobRequestId}:{details.UpdatedAtUtc.Ticks}",
             projectId: job.JobRequestId);
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
 
-        TempData["ContractNotice"] = $"Job details were saved in contract version {revision.Version}. Both parties must accept the revised contract before work resumes.";
+        TempData["ContractNotice"] = "Job details were saved. No new contract version was created.";
         return RedirectToAction("Workspace", "Jobs", new { id = job.JobRequestId });
     }
 
