@@ -1,4 +1,5 @@
 @using FMS.Security
+
 @{
     var headerVariant = ViewData["HeaderVariant"] as string ?? "workspace";
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
@@ -35,7 +36,9 @@
             {
                 @if (isAdmin)
                 {
-                    <a class="sell-link" href="@(isSuperAdmin ? "/SuperAdmin" : "/Admin")">@(isSuperAdmin ? "SuperAdmin" : "Admin")</a>
+                    <a class="sell-link" href="@(isSuperAdmin ? "/SuperAdmin" : "/Admin")">
+                        @(isSuperAdmin ? "SuperAdmin" : "Admin")
+                    </a>
                 }
 
                 <a class="sell-link" href="/Account/Dashboard">My workspace</a>
@@ -92,7 +95,8 @@ else
                 <div class="sidebar-profile-info">
                     <strong>@User.Identity?.Name</strong>
                     <span>
-                        @(isSuperAdmin ? "Super Administrator" : isAdmin ? "Administrator" :
+                        @(isSuperAdmin ? "Super Administrator" :
+                          isAdmin ? "Administrator" :
                           isFreelancer ? "Freelancer" :
                           isCustomer ? "Customer" : "Member")
                     </span>
@@ -108,9 +112,19 @@ else
             {
                 @if (isSuperAdmin)
                 {
-                    <a href="/SuperAdmin" class="sidebar-link @(IsActive("/SuperAdmin", false) || IsActive("/SuperAdmin/Details") ? "is-active" : "")"><span class="sidebar-icon" aria-hidden="true">&#9638;</span><span>Account oversight</span></a>
-                    <a href="/SuperAdmin/Audit" class="sidebar-link @(IsActive("/SuperAdmin/Audit") ? "is-active" : "")"><span class="sidebar-icon" aria-hidden="true">&#9783;</span><span>Audit history</span></a>
+                    <a href="/SuperAdmin"
+                       class="sidebar-link @(IsActive("/SuperAdmin", false) || IsActive("/SuperAdmin/Details") ? "is-active" : "")">
+                        <span class="sidebar-icon" aria-hidden="true">&#9638;</span>
+                        <span>Account oversight</span>
+                    </a>
+
+                    <a href="/SuperAdmin/Audit"
+                       class="sidebar-link @(IsActive("/SuperAdmin/Audit") ? "is-active" : "")">
+                        <span class="sidebar-icon" aria-hidden="true">&#9783;</span>
+                        <span>Audit history</span>
+                    </a>
                 }
+
                 <a href="/Admin"
                    class="sidebar-link @(IsActive("/Admin", false) ? "is-active" : "")"
                    aria-current="@(IsActive("/Admin", false) ? "page" : null)">
@@ -185,6 +199,12 @@ else
 
                 @if (isCustomer)
                 {
+                    <a href="/Freelancers/FindFreelancers"
+                       class="sidebar-link @(IsActive("/Freelancers/FindFreelancers") ? "is-active" : "")">
+                        <span class="sidebar-icon" aria-hidden="true">♙</span>
+                        <span>Find Freelancers</span>
+                    </a>
+
                     <a href="/Enquiries"
                        class="sidebar-link @(IsActive("/Enquiries") ? "is-active" : "")">
                         <span class="sidebar-icon" aria-hidden="true">✉</span>

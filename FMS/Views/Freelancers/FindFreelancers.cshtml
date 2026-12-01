@@ -1,0 +1,205 @@
+﻿@model FMS.Models.FreelancerDirectoryViewModel
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Find Freelancers";
+    ViewData["BodyClass"] = "workspace-page freelancer-directory-page";
+    ViewData["PageStyles"] = new[] { "/css/freelancer-directory.css" };
+}
+
+<main class="directory-main">
+
+    <section class="directory-heading">
+        <div>
+            <p class="eyebrow">FREELANCER MARKETPLACE</p>
+            <h1>Find Freelancers</h1>
+            <p>Discover talented professionals for your next project.</p>
+        </div>
+    </section>
+
+    <section class="directory-search-section">
+        <form method="get" action="/Freelancers/FindFreelancers"
+              class="directory-search-form">
+
+            <div class="directory-search-input">
+                <span aria-hidden="true">&#128269;</span>
+                <input type="search"
+                       name="search"
+                       value="@Model.Search"
+                       placeholder="Search freelancers by name or skills..." />
+            </div>
+
+            <button type="submit" class="directory-search-button">
+                Search
+            </button>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <a href="/Freelancers/FindFreelancers"
+                   class="directory-clear-button">
+                    Clear
+                </a>
+            }
+        </form>
+    </section>
+
+    <div class="directory-content">
+
+        <aside class="directory-filters">
+            <div class="directory-filter-heading">
+                <h2>Filters</h2>
+                <a href="/Freelancers/FindFreelancers">Reset</a>
+            </div>
+
+            <form method="get" action="/Freelancers/FindFreelancers">
+
+                <div class="directory-filter-group">
+                    <label for="filterSearch">Search</label>
+                    <input id="filterSearch"
+                           type="search"
+                           name="search"
+                           value="@Model.Search"
+                           placeholder="Name or skill..." />
+                </div>
+
+                <button type="submit" class="directory-search-button">
+                    Apply Search
+                </button>
+
+            </form>
+
+            <div class="directory-filter-note">
+                <p>Find professionals based on their skills and experience.</p>
+            </div>
+        </aside>
+
+        <section class="directory-results">
+
+            <div class="directory-results-heading">
+                <div>
+                    <h2>Available Freelancers</h2>
+                    <p>
+                        @Model.Freelancers.Count
+                        freelancer(s) found
+                    </p>
+                </div>
+
+                <span class="directory-sort-label">
+                    Sorted by name
+                </span>
+            </div>
+
+            @if (Model.Freelancers.Count > 0)
+            {
+                <div class="freelancer-directory-grid">
+
+                    @foreach (var freelancer in Model.Freelancers)
+                    {
+                        var name = freelancer.User.FullName;
+
+                        var initials = string.Join("",
+                            name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                .Take(2)
+                                .Select(part => char.ToUpperInvariant(part[0])));
+
+                        <article class="directory-freelancer-card">
+
+                            <div class="directory-card-top">
+                                <div class="directory-avatar">
+                                    @if (!string.IsNullOrWhiteSpace(freelancer.User.ProfilePicture)
+                                        && freelancer.User.ProfilePicture.StartsWith(
+                                            "/uploads/profiles/", StringComparison.Ordinal))
+                                    {
+                                        <img src="@freelancer.User.ProfilePicture"
+                                             alt="@name profile photo" />
+                                    }
+                                    else
+                                    {
+                                        <span>@initials</span>
+                                    }
+                                </div>
+
+                                <span class="directory-availability @(freelancer.Availability ? "is-available" : "is-unavailable")">
+                                    @(freelancer.Availability ? "Available" : "Unavailable")
+                                </span>
+                            </div>
+
+                            <div class="directory-card-info">
+                                <h3>@name</h3>
+
+                                <p class="directory-experience">
+                                    @(freelancer.ExperienceLevel?.ToString()
+                                        ?? "Freelancer")
+                                </p>
+
+                                <p class="directory-description">
+                                    @(string.IsNullOrWhiteSpace(freelancer.Description)
+                                        ? "This freelancer has not added a professional introduction yet."
+                                        : freelancer.Description)
+                                </p>
+                            </div>
+
+                            <div class="directory-skills">
+                                @if (freelancer.FreelancerSkills.Count > 0)
+                                {
+                                    @foreach (var skill in freelancer.FreelancerSkills.Take(4))
+                                    {
+                                        <span class="directory-skill-tag">
+                                            @skill.Skill.SkillName
+                                        </span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="directory-no-skills">
+                                        No skills added yet
+                                    </span>
+                                }
+                            </div>
+
+                            <div class="directory-card-footer">
+                                <div class="directory-rate">
+                                    @if (freelancer.HourlyRate.HasValue)
+                                    {
+                                        <strong>
+                                            RM @freelancer.HourlyRate.Value.ToString("N2")
+                                        </strong>
+                                        <span>/ hour</span>
+                                    }
+                                    else
+                                    {
+                                        <strong>Rate not provided</strong>
+                                    }
+                                </div>
+
+                                <a class="directory-view-button"
+                                   href="/Freelancers/Details/@freelancer.FreelancerId">
+                                    View Profile
+                                    <span aria-hidden="true">&#8594;</span>
+                                </a>
+                            </div>
+
+                        </article>
+                    }
+
+                </div>
+            }
+            else
+            {
+                <div class="directory-empty-state">
+                    <span aria-hidden="true">&#128269;</span>
+                    <h3>No freelancers found</h3>
+                    <p>
+                        Try searching with another name or skill.
+                    </p>
+                    <a href="/Freelancers/FindFreelancers">
+                        View all freelancers
+                    </a>
+                </div>
+            }
+
+        </section>
+
+    </div>
+
+</main>
