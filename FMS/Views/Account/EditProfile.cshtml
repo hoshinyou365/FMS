@@ -1,17 +1,24 @@
-@model FMS.Models.EditProfileViewModel
+@model FMS.Models.ProfileManagementViewModel
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Edit profile";
     ViewData["BodyClass"] = "workspace-page profile-page";
     ViewData["PageStyles"] = new[] { "/css/profile.css" };
-    var initials = string.Join("", Model.FullName
+
+    var personal = Model.PersonalInfo;
+    var professional = Model.ProfessionalInfo;
+
+    var initials = string.Join("", (personal.FullName ?? "")
         .Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Take(2)
         .Select(name => char.ToUpperInvariant(name[0])));
-    var profilePicture = Model.ProfilePicture?.StartsWith("/uploads/profiles/", StringComparison.Ordinal) == true
-        ? Model.ProfilePicture
+
+    var profilePicture = personal.ProfilePicture?.StartsWith(
+        "/uploads/profiles/", StringComparison.Ordinal) == true
+        ? personal.ProfilePicture
         : null;
-    var roleName = Model.Role switch
+
+    var roleName = personal.Role switch
     {
         FMS.Models.UserRole.Customer => "Customer",
         FMS.Models.UserRole.Freelancer => "Freelancer",
@@ -20,108 +27,315 @@
         _ => "Member"
     };
 }
-    <main class="profile-main">
-        <div class="profile-heading">
-            <div>
-                <p class="eyebrow">YOUR ACCOUNT</p>
-                <h1>Edit profile</h1>
-                <p>Keep your personal details up to date.</p>
-            </div>
-            <a class="profile-back-link" href="/Account/Dashboard"><span aria-hidden="true">&#8592;</span> Workspace</a>
+
+<main class="profile-main">
+
+    <div class="profile-heading">
+        <div>
+            <p class="eyebrow">YOUR ACCOUNT</p>
+            <h1>Profile Management</h1>
+            <p>Manage your personal and professional information.</p>
         </div>
 
-        @if (TempData["ProfileSaved"] is string successMessage)
-        {
-            <div class="profile-success" role="status">@successMessage</div>
-        }
+        <a class="profile-back-link" href="/Account/Dashboard">
+            <span aria-hidden="true">&#8592;</span> Workspace
+        </a>
+    </div>
 
-        @if (!ViewData.ModelState.IsValid)
-        {
-            @Html.ValidationSummary(false, "", new { @class = "form-validation" })
-        }
+    @if (TempData["ProfileSaved"] is string successMessage)
+    {
+        <div class="profile-success" role="status">@successMessage</div>
+    }
 
-        <div class="profile-layout">
-            <section class="profile-card" aria-labelledby="personal-info-heading">
-                <div class="profile-card-heading">
-                    <div>
-                        <h2 id="personal-info-heading">Personal information</h2>
-                        <p>Update how you appear to the FMS community.</p>
-                    </div>
-                    <span class="profile-step">01</span>
+    @if (TempData["MatchingProfileNotice"] is string notice)
+    {
+        <div class="profile-success" role="status">@notice</div>
+    }
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        @Html.ValidationSummary(false, "", new { @class = "form-validation" })
+    }
+
+    <div class="profile-layout">
+
+        <!-- PERSONAL INFORMATION -->
+        <section class="profile-card" aria-labelledby="personal-info-heading">
+
+            <div class="profile-card-heading">
+                <div>
+                    <h2 id="personal-info-heading">Personal Information</h2>
+                    <p>Update how you appear to the FMS community.</p>
                 </div>
-                <form method="post" action="/Account/EditProfile" enctype="multipart/form-data" class="profile-form">
-                    @Html.AntiForgeryToken()
-                    <div class="profile-photo-row">
-                        <div class="profile-avatar" id="profile-avatar" data-initials="@initials">
-                            @if (profilePicture is not null)
-                            {
-                                <img src="@profilePicture" alt="Profile photo" id="profile-photo-preview" />
-                            }
-                            else
-                            {
-                                <span id="profile-photo-initials">@initials</span>
-                            }
-                        </div>
-                        <div class="profile-photo-controls">
-                            <input id="ProfilePhoto" name="ProfilePhoto" type="file" accept=".jpg,.jpeg,.png,.webp" />
-                            <label class="profile-photo-button" for="ProfilePhoto">Change photo</label>
-                            <p>JPG, PNG or WebP. 5 MB max.</p>
-                            @Html.ValidationMessageFor(model => model.ProfilePhoto, "", new { @class = "profile-field-error" })
-                        </div>
+                <span class="profile-step">01</span>
+            </div>
+
+            <form method="post"
+                  action="/Account/EditProfile"
+                  enctype="multipart/form-data"
+                  class="profile-form">
+
+                @Html.AntiForgeryToken()
+
+                <div class="profile-photo-row">
+                    <div class="profile-avatar"
+                         id="profile-avatar"
+                         data-initials="@initials">
+
+                        @if (profilePicture is not null)
+                        {
+                            <img src="@profilePicture"
+                                 alt="Profile photo"
+                                 id="profile-photo-preview" />
+                        }
+                        else
+                        {
+                            <span id="profile-photo-initials">@initials</span>
+                        }
                     </div>
 
-                    <div class="profile-fields">
-                        <div class="profile-field">
-                            <label for="FullName">Full name</label>
-                            <input id="FullName" name="FullName" value="@Model.FullName" maxlength="100" autocomplete="name" required />
-                            @Html.ValidationMessageFor(model => model.FullName, "", new { @class = "profile-field-error" })
-                        </div>
-                        <div class="profile-field">
-                            <label for="Email">Email address</label>
-                            <input id="Email" name="Email" type="email" value="@Model.Email" maxlength="254" autocomplete="email" required />
-                            @Html.ValidationMessageFor(model => model.Email, "", new { @class = "profile-field-error" })
-                        </div>
-                        <div class="profile-field profile-field-full">
-                            <label for="PhoneNumber">Phone number <span>Optional</span></label>
-                            <input id="PhoneNumber" name="PhoneNumber" type="tel" value="@Model.PhoneNumber" maxlength="32" autocomplete="tel" placeholder="+1 (555) 000-0000" />
-                            @Html.ValidationMessageFor(model => model.PhoneNumber, "", new { @class = "profile-field-error" })
-                        </div>
+                    <div class="profile-photo-controls">
+                        <input id="ProfilePhoto"
+                               name="PersonalInfo.ProfilePhoto"
+                               type="file"
+                               accept=".jpg,.jpeg,.png,.webp" />
+
+                        <label class="profile-photo-button" for="ProfilePhoto">
+                            Change photo
+                        </label>
+
+                        <p>JPG, PNG or WebP. 5 MB max.</p>
+
+                        @Html.ValidationMessageFor(
+                            model => model.PersonalInfo.ProfilePhoto,
+                            "",
+                            new { @class = "profile-field-error" })
+                    </div>
+                </div>
+
+                <div class="profile-fields">
+
+                   
+                    <div class="profile-field profile-field-full">
+                        <label for="Skills">Professional Skills</label>
+
+                        <input id="Skills"
+                               name="Skills"
+                               type="text"
+                               maxlength="1000"
+                               value="@professional.Skills"
+                               placeholder="e.g. HTML, CSS, JavaScript, UI/UX Design" />
+
+                        <small>Separate each skill with a comma. You can enter up to 20 skills.</small>
                     </div>
 
-                    <div class="profile-form-footer">
-                        <a class="profile-cancel" href="/Account/Dashboard">Cancel</a>
-                        <button class="account-submit" type="submit">Save changes <span aria-hidden="true">&#8599;</span></button>
+
+                    <div class="profile-field">
+                        <label for="Email">Email address</label>
+
+                        <input id="Email"
+                               name="PersonalInfo.Email"
+                               type="email"
+                               value="@personal.Email"
+                               maxlength="254"
+                               autocomplete="email"
+                               required />
+
+                        @Html.ValidationMessageFor(
+                            model => model.PersonalInfo.Email,
+                            "",
+                            new { @class = "profile-field-error" })
                     </div>
-                </form>
+
+                    <div class="profile-field profile-field-full">
+                        <label for="PhoneNumber">
+                            Phone number <span>Optional</span>
+                        </label>
+
+                        <input id="PhoneNumber"
+                               name="PersonalInfo.PhoneNumber"
+                               type="tel"
+                               value="@personal.PhoneNumber"
+                               maxlength="32"
+                               autocomplete="tel"
+                               placeholder="+60 12-345 6789" />
+
+                        @Html.ValidationMessageFor(
+                            model => model.PersonalInfo.PhoneNumber,
+                            "",
+                            new { @class = "profile-field-error" })
+                    </div>
+
+                </div>
+
+                <div class="profile-form-footer">
+                    <a class="profile-cancel" href="/Account/Dashboard">Cancel</a>
+
+                    <button class="account-submit" type="submit">
+                        Save changes <span aria-hidden="true">&#8599;</span>
+                    </button>
+                </div>
+
+            </form>
+        </section>
+
+        <!-- PROFILE SIDEBAR -->
+        <aside class="profile-aside">
+
+            <section class="profile-card profile-summary-card"
+                     aria-labelledby="account-type-heading">
+
+                <p class="eyebrow">YOUR FMS PROFILE</p>
+                <h2>@personal.FullName</h2>
+                <p class="profile-summary-email">@personal.Email</p>
+
+                <div class="profile-type">
+                    <span class="profile-type-mark" aria-hidden="true">F</span>
+
+                    <div>
+                        <span id="account-type-heading">Account type</span>
+                        <strong>@roleName</strong>
+                    </div>
+
+                    <span class="profile-locked"
+                          title="Contact support to change your account type"
+                          aria-label="Account type cannot be changed here">
+                        &#128274;
+                    </span>
+                </div>
             </section>
 
-            <aside class="profile-aside">
-                @if (Model.Role == FMS.Models.UserRole.Freelancer)
-                {
-                    <section class="profile-card">
-                        <h2>Professional profile</h2>
-                        <p>Update your skills, experience, and availability for project recommendations.</p>
-                        <a class="profile-back-link" href="/Freelancers/MatchingProfile">Edit professional profile &#8594;</a>
-                    </section>
-                }
-                <section class="profile-card profile-summary-card" aria-labelledby="account-type-heading">
-                    <p class="eyebrow">YOUR FMS PROFILE</p>
-                    <h2>@Model.FullName</h2>
-                    <p class="profile-summary-email">@Model.Email</p>
-                    <div class="profile-type">
-                        <span class="profile-type-mark" aria-hidden="true">F</span>
-                        <div>
-                            <span id="account-type-heading">Account type</span>
-                            <strong>@roleName</strong>
-                        </div>
-                        <span class="profile-locked" title="Contact support to change your account type" aria-label="Account type cannot be changed here">&#128274;</span>
-                    </div>
-                </section>
-                <div class="profile-tip">
-                    <span aria-hidden="true">&#10022;</span>
-                    <p><strong>A small detail goes a long way.</strong><br />A clear photo and up-to-date contact details help people feel confident working with you.</p>
+            <div class="profile-tip">
+                <span aria-hidden="true">&#10022;</span>
+                <p>
+                    <strong>A small detail goes a long way.</strong><br />
+                    A clear photo and up-to-date contact details help
+                    people feel confident working with you.
+                </p>
+            </div>
+
+        </aside>
+
+    </div>
+
+    <!-- PROFESSIONAL DETAILS - FREELANCER ONLY -->
+    @if (personal.Role == FMS.Models.UserRole.Freelancer)
+    {
+        <section class="profile-card" style="margin-top:24px;"
+                 aria-labelledby="professional-info-heading">
+
+            <div class="profile-card-heading">
+                <div>
+                    <h2 id="professional-info-heading">Professional Details</h2>
+                    <p>Tell clients about your experience and professional background.</p>
                 </div>
-            </aside>
-        </div>
-    </main>
-    <script src="/js/profile.js" defer></script>
+                <span class="profile-step">02</span>
+            </div>
+
+            <form method="post"
+                  action="/Freelancers/MatchingProfile"
+                  class="profile-form">
+
+                @Html.AntiForgeryToken()
+
+                <div class="profile-fields">
+
+                    <div class="profile-field profile-field-full">
+                        <label for="Description">Professional introduction</label>
+
+                        <textarea id="Description"
+                                  name="Description"
+                                  maxlength="4000"
+                                  rows="4"
+                                  placeholder="Introduce yourself and describe the services you provide...">@professional.Description</textarea>
+                    </div>
+
+                    <div class="profile-field profile-field-full">
+                        <label for="Experience">Work experience</label>
+
+                        <textarea id="Experience"
+                                  name="Experience"
+                                  maxlength="2000"
+                                  rows="4"
+                                  placeholder="Describe your previous work experience...">@professional.Experience</textarea>
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="ExperienceLevel">Experience level</label>
+
+                        <select id="ExperienceLevel" name="ExperienceLevel">
+                            <option value="">Select experience level</option>
+
+                            @foreach (var level in Enum.GetValues<FMS.Models.ExperienceLevel>())
+                            {
+                                <option value="@level"
+                                        selected="@(professional.ExperienceLevel == level)">
+                                    @level
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="HourlyRate">Hourly rate (RM)</label>
+
+                        <input id="HourlyRate"
+                               name="HourlyRate"
+                               type="number"
+                               min="0"
+                               step="0.01"
+                               value="@professional.HourlyRate"
+                               placeholder="e.g. 50.00" />
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="Languages">Languages</label>
+
+                        <input id="Languages"
+                               name="Languages"
+                               maxlength="300"
+                               value="@professional.Languages"
+                               placeholder="English, Chinese, Malay" />
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="TimeZoneId">Time zone</label>
+
+                        <input id="TimeZoneId"
+                               name="TimeZoneId"
+                               maxlength="100"
+                               value="@professional.TimeZoneId"
+                               placeholder="Asia/Kuala_Lumpur" />
+                    </div>
+
+                    <div class="profile-field profile-field-full">
+                        <label>Work availability</label>
+
+                        <input type="hidden" name="Availability" value="false" />
+
+                        <label style="display:flex; align-items:center; gap:10px;">
+                            <input type="checkbox"
+                                   name="Availability"
+                                   value="true"
+                                   checked="@professional.Availability" />
+
+                            I am currently available for projects
+                        </label>
+                    </div>
+
+                </div>
+
+                <div class="profile-form-footer">
+                    <button class="account-submit" type="submit">
+                        Save professional details
+                        <span aria-hidden="true">&#8599;</span>
+                    </button>
+                </div>
+
+            </form>
+        </section>
+    }
+
+</main>
+
+<script src="/js/profile.js" defer></script>

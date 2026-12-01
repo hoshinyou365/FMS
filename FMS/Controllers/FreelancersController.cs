@@ -151,7 +151,7 @@ public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles
         }
         await db.SaveChangesAsync(token);
         TempData["MatchingProfileNotice"] = "Your professional profile has been updated.";
-        return RedirectToAction(nameof(MatchingProfile));
+        return RedirectToAction("EditProfile", "Account");
     }
 
     [HttpGet]

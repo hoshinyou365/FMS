@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 
 namespace FMS.Models;
@@ -67,4 +68,28 @@ public sealed class AdminDashboardViewModel
     public int FreelancerCount { get; set; }
     public int AdminCount { get; set; }
     public IReadOnlyList<User> Accounts { get; set; } = [];
+}
+
+public sealed class CustomerProfileFormModel
+{
+    [StringLength(200)]
+    [Display(Name = "Company name")]
+    public string? CompanyName { get; set; }
+
+    [StringLength(1000)]
+    [Display(Name = "Billing address")]
+    public string? BillingAddress { get; set; }
+
+    [StringLength(100)]
+    [Display(Name = "Country")]
+    public string? Country { get; set; }
+}
+
+public sealed class ProfileManagementViewModel
+{
+    public EditProfileViewModel PersonalInfo { get; set; } = new();
+
+    public FreelancerMatchingForm ProfessionalInfo { get; set; } = new();
+
+    public CustomerProfileFormModel CustomerInfo { get; set; } = new();
 }

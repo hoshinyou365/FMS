@@ -111,32 +111,75 @@ public sealed class AccountController(
         return RedirectToRoleHome(user.Role);
     }
 
+
     [Authorize]
     [HttpGet]
-    public async Task<IActionResult> EditProfile()
+    public async Task<IActionResult> EditProfile(CancellationToken token)
     {
         var user = await GetCurrentUserAsync();
+
         if (user is null)
         {
             return NotFound();
         }
 
-        return View(new EditProfileViewModel
+        var model = new ProfileManagementViewModel
         {
-            FullName = user.FullName,
-            Email = user.Email,
-            PhoneNumber = user.PhoneNumber,
-            ProfilePicture = user.ProfilePicture,
-            Role = user.Role
-        });
+            PersonalInfo = new EditProfileViewModel
+            {
+                FullName = user.FullName,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                ProfilePicture = user.ProfilePicture,
+                Role = user.Role
+            }
+        };
+
+        if (user.Role == UserRole.Freelancer)
+        {
+            var profile = await db.FreelancerProfiles
+                .AsNoTracking()
+                .Include(item => item.FreelancerSkills)
+                    .ThenInclude(item => item.Skill)
+                .Include(item => item.ResumeFile)
+                .Include(item => item.PortfolioItems)
+                .SingleOrDefaultAsync(
+                    item => item.FreelancerId == user.Id, token);
+
+            if (profile is not null)
+            {
+                model.ProfessionalInfo = new FreelancerMatchingForm
+                {
+                    Description = profile.Description,
+                    Experience = profile.Experience,
+                    HourlyRate = profile.HourlyRate,
+                    Availability = profile.Availability,
+                    ExperienceLevel = profile.ExperienceLevel,
+                    Languages = profile.Languages,
+                    TimeZoneId = profile.TimeZoneId,
+                    Skills = string.Join(", ",
+                        profile.FreelancerSkills.Select(item => item.Skill.SkillName)),
+                    ResumeFile = profile.ResumeFile,
+                    PortfolioItems = profile.PortfolioItems
+                        .OrderByDescending(item => item.CreatedDate)
+                        .ToList()
+                };
+            }
+        }
+
+        return View(model);
     }
+
+
 
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(6 * 1024 * 1024)]
-    public async Task<IActionResult> EditProfile(EditProfileViewModel model)
+    public async Task<IActionResult> EditProfile(ProfileManagementViewModel pageModel)
     {
+        var model = pageModel.PersonalInfo;
+
         var user = await GetCurrentUserAsync();
         if (user is null)
         {
@@ -148,34 +191,52 @@ public sealed class AccountController(
 
         if (!ModelState.IsValid)
         {
-            return View(model);
+            return View(pageModel);
         }
 
         var normalizedEmail = NormalizeEmail(model.Email);
+
         if (await db.Users.AnyAsync(account =>
             account.Id != user.Id && account.NormalizedEmail == normalizedEmail))
         {
-            ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
-            return View(model);
+            ModelState.AddModelError(
+                "PersonalInfo.Email",
+                "An account with this email already exists.");
+
+            return View(pageModel);
         }
 
         string? newProfilePicture = null;
+
         if (model.ProfilePhoto is not null)
         {
-            if (!TryGetProfilePhotoExtension(model.ProfilePhoto, out var extension, out var error))
+            if (!TryGetProfilePhotoExtension(
+                model.ProfilePhoto,
+                out var extension,
+                out var error))
             {
-                ModelState.AddModelError(nameof(model.ProfilePhoto), error);
-                return View(model);
+                ModelState.AddModelError(
+                    "PersonalInfo.ProfilePhoto",
+                    error);
+
+                return View(pageModel);
             }
 
-            newProfilePicture = await SaveProfilePhotoAsync(model.ProfilePhoto, extension);
+            newProfilePicture = await SaveProfilePhotoAsync(
+                model.ProfilePhoto,
+                extension);
         }
 
         var oldProfilePicture = user.ProfilePicture;
+
         user.FullName = model.FullName.Trim();
         user.Email = model.Email.Trim();
         user.NormalizedEmail = normalizedEmail;
-        user.PhoneNumber = string.IsNullOrWhiteSpace(model.PhoneNumber) ? null : model.PhoneNumber.Trim();
+
+        user.PhoneNumber = string.IsNullOrWhiteSpace(model.PhoneNumber)
+            ? null
+            : model.PhoneNumber.Trim();
+
         if (newProfilePicture is not null)
         {
             user.ProfilePicture = newProfilePicture;
@@ -195,17 +256,24 @@ public sealed class AccountController(
             throw;
         }
 
-        if (newProfilePicture is not null && oldProfilePicture is not null)
+        if (newProfilePicture is not null &&
+            oldProfilePicture is not null)
         {
             DeleteProfilePhoto(oldProfilePicture);
         }
 
-        var authentication = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        await SignInAsync(user, authentication.Properties?.IsPersistent ?? false);
+        var authentication = await HttpContext.AuthenticateAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme);
+
+        await SignInAsync(
+            user,
+            authentication.Properties?.IsPersistent ?? false);
 
         TempData["ProfileSaved"] = "Your profile has been updated.";
+
         return RedirectToAction(nameof(EditProfile));
     }
+
 
     [Authorize]
     [HttpPost]
