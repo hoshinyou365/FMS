@@ -1,106 +1,360 @@
 @model FMS.Models.FreelancerMatchingForm
+
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
-    ViewData["Title"] = "Professional profile";
-    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/recommendations.css" };
+    ViewData["Title"] = "Professional Profile";
+    ViewData["PageStyles"] = new[]
+    {
+        "/css/jobs.css",
+        "/css/recommendations.css",
+        "/css/freelancer-profile.css"
+    };
 }
-<main class="jobs-main jobs-form-main">
-    <a href="/Account/EditProfile" class="jobs-back-link">&#8592; Account profile</a>
-    <p class="eyebrow">GET DISCOVERED</p>
-    <h1>Your professional profile.</h1>
-    <p class="jobs-lead">Help clients understand your skills and working preferences. Your published services and portfolio are also used for project recommendations.</p>
-    @if (TempData["MatchingProfileNotice"] is string notice) { <p class="recommendation-notice" role="status">@notice</p> }
-    @if (!ViewData.ModelState.IsValid) { <div class="recommendation-error" role="alert">@Html.ValidationSummary(false)</div> }
-    <form class="jobs-form" method="post" action="/Freelancers/MatchingProfile">
-        @Html.AntiForgeryToken()
-        <label for="Description">Professional summary (optional)</label>
-        <textarea name="Description" id="Description" maxlength="4000" rows="4">@Model.Description</textarea>
-        <label for="Experience">Relevant experience (optional)</label>
-        <textarea name="Experience" id="Experience" maxlength="2000" rows="4">@Model.Experience</textarea>
-        <label for="Skills">Skills (optional, separate with commas)</label>
-        <input name="Skills" id="Skills" maxlength="1000" value="@Model.Skills" placeholder="SEO, copywriting, Google Ads" />
-        <div class="jobs-form-row">
+
+<main class="jobs-main freelancer-profile-page">
+
+    <a href="/Account/EditProfile" class="jobs-back-link">
+        &#8592; Account profile
+    </a>
+
+    <header class="freelancer-profile-header">
+        <p class="eyebrow">GET DISCOVERED</p>
+        <h1>Your professional profile</h1>
+        <p class="jobs-lead">
+            Help clients understand your skills, experience and working preferences.
+            Keep your professional information up to date so clients can learn more about you.
+        </p>
+    </header>
+
+    @if (TempData["MatchingProfileNotice"] is string notice)
+    {
+        <div class="freelancer-profile-notice" role="status">
+            <span aria-hidden="true">&#10003;</span>
+            @notice
+        </div>
+    }
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="freelancer-profile-error" role="alert">
+            <strong>Please check the following information:</strong>
+            @Html.ValidationSummary(false)
+        </div>
+    }
+
+    <!-- PROFESSIONAL DETAILS -->
+    <section class="freelancer-profile-card" aria-labelledby="professional-heading">
+
+        <div class="freelancer-section-heading">
             <div>
-                <label for="ExperienceLevel">Experience level (optional)</label>
-                <select name="ExperienceLevel" id="ExperienceLevel">
-                    <option value="">Not specified</option>
-                    @foreach (var level in Enum.GetValues<FMS.Models.ExperienceLevel>())
-                    { <option value="@level" selected="@(Model.ExperienceLevel == level)">@level</option> }
-                </select>
-            </div>
-            <div>
-                <label for="HourlyRate">Hourly rate (optional)</label>
-                <input name="HourlyRate" id="HourlyRate" value="@Model.HourlyRate" type="number" min="0" step="0.01" />
+                <span class="freelancer-section-number">01</span>
+                <p class="freelancer-section-eyebrow">YOUR PROFESSIONAL IDENTITY</p>
+                <h2 id="professional-heading">Professional Details</h2>
+                <p>Tell clients about your experience, expertise and availability.</p>
             </div>
         </div>
-        <label for="Languages">Working languages (optional, separate with commas)</label>
-        <input name="Languages" id="Languages" maxlength="300" value="@Model.Languages" placeholder="English, Malay" />
-        <label for="TimeZoneId">Working time zone (optional)</label>
-        <select name="TimeZoneId" id="TimeZoneId">
-            <option value="">Not specified</option>
-            @foreach (var zone in TimeZoneInfo.GetSystemTimeZones())
-            { <option value="@zone.Id" selected="@(Model.TimeZoneId == zone.Id)">@zone.DisplayName</option> }
-        </select>
-        <fieldset class="recommendation-constraints">
-            <legend>Availability</legend>
-            <label><input name="Availability" type="checkbox" value="true" checked="@Model.Availability" /> Available for new projects</label>
-            <small>Clear this when you cannot take on new work. Clients will not see you in new project recommendations.</small>
-        </fieldset>
-        <div class="jobs-form-actions"><button class="jobs-button" type="submit">Save professional profile</button></div>
-    </form>
 
-    <section class="jobs-form" aria-labelledby="resume-heading">
-        <h2 id="resume-heading">Private CV</h2>
+        <form method="post" action="/Freelancers/MatchingProfile"
+              class="freelancer-profile-form">
+
+            @Html.AntiForgeryToken()
+
+            <div class="freelancer-field">
+                <label for="Description">Professional introduction</label>
+                <textarea name="Description" id="Description"
+                          maxlength="4000" rows="5"
+                          placeholder="Introduce yourself and explain what services you provide...">@Model.Description</textarea>
+                <small>Give clients a short introduction about yourself and your professional strengths.</small>
+            </div>
+
+            <div class="freelancer-field">
+                <label for="Experience">Work experience</label>
+                <textarea name="Experience" id="Experience"
+                          maxlength="2000" rows="4"
+                          placeholder="Describe your previous work experience and projects...">@Model.Experience</textarea>
+            </div>
+
+            <div class="freelancer-field">
+                <label for="Skills">Professional skills</label>
+                <input name="Skills" id="Skills" maxlength="1000"
+                       value="@Model.Skills"
+                       placeholder="e.g. HTML, CSS, JavaScript, UI/UX Design" />
+                <small>Separate each skill with a comma. You can enter up to 20 skills.</small>
+            </div>
+
+            <div class="freelancer-form-grid">
+
+                <div class="freelancer-field">
+                    <label for="ExperienceLevel">Experience level</label>
+                    <select name="ExperienceLevel" id="ExperienceLevel">
+                        <option value="">Not specified</option>
+                        @foreach (var level in Enum.GetValues<FMS.Models.ExperienceLevel>())
+                        {
+                            <option value="@level" selected="@(Model.ExperienceLevel == level)">
+                                @level
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="freelancer-field">
+                    <label for="HourlyRate">Hourly rate (RM)</label>
+                    <div class="freelancer-input-prefix">
+                        <span>RM</span>
+                        <input name="HourlyRate" id="HourlyRate"
+                               value="@Model.HourlyRate"
+                               type="number" min="0" step="0.01"
+                               placeholder="e.g. 50.00" />
+                    </div>
+                </div>
+
+                <div class="freelancer-field">
+                    <label for="Languages">Working languages</label>
+                    <input name="Languages" id="Languages" maxlength="300"
+                           value="@Model.Languages"
+                           placeholder="e.g. English, Malay, Chinese" />
+                </div>
+
+                <div class="freelancer-field">
+                    <label for="TimeZoneId">Working time zone</label>
+                    <select name="TimeZoneId" id="TimeZoneId">
+                        <option value="">Not specified</option>
+                        @foreach (var zone in TimeZoneInfo.GetSystemTimeZones())
+                        {
+                            <option value="@zone.Id" selected="@(Model.TimeZoneId == zone.Id)">
+                                @zone.DisplayName
+                            </option>
+                        }
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="freelancer-availability">
+                <div>
+                    <strong>Work availability</strong>
+                    <p>Let clients know whether you are accepting new projects.</p>
+                </div>
+
+                <label class="freelancer-availability-toggle">
+                    <input type="checkbox" name="Availability" value="true"
+                           checked="@Model.Availability" />
+                    <span class="freelancer-toggle-track"></span>
+                    <span class="freelancer-toggle-label">
+                        Available for new projects
+                    </span>
+                </label>
+            </div>
+
+            <div class="freelancer-form-footer">
+                <button class="freelancer-save-button" type="submit">
+                    Save professional details
+                    <span aria-hidden="true">&#8599;</span>
+                </button>
+            </div>
+
+        </form>
+    </section>
+
+    <!-- PRIVATE CV -->
+    <section class="freelancer-profile-card" aria-labelledby="resume-heading">
+
+        <div class="freelancer-section-heading">
+            <div>
+                <span class="freelancer-section-number">02</span>
+                <p class="freelancer-section-eyebrow">YOUR DOCUMENT</p>
+                <h2 id="resume-heading">Private CV</h2>
+                <p>Upload your CV to keep it securely stored in your account.</p>
+            </div>
+        </div>
+
         @if (Model.ResumeFile is not null)
         {
-            <p>Current CV: <a href="/Files/Download/@Model.ResumeFile.PrivateFileId">@Model.ResumeFile.OriginalFileName</a></p>
+            <div class="freelancer-current-file">
+                <div class="freelancer-file-icon">&#128196;</div>
+                <div class="freelancer-file-info">
+                    <strong>Current CV</strong>
+                    <span>@Model.ResumeFile.OriginalFileName</span>
+                </div>
+                <span class="freelancer-file-status">Uploaded</span>
+            </div>
         }
-        <form method="post" action="/Freelancers/UploadResume" enctype="multipart/form-data">
+
+        <form method="post" action="/Freelancers/UploadResume"
+              enctype="multipart/form-data" class="freelancer-upload-form">
+
             @Html.AntiForgeryToken()
-            <label for="resume-file">Upload or replace CV (PDF, image, DOCX, ZIP or MP4; max 10 MB)</label>
-            <input id="resume-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" required />
-            <button class="jobs-button" type="submit">Upload CV</button>
+
+            <label for="resume-file">@(Model.ResumeFile is null ? "Choose your CV" : "Replace your CV")</label>
+
+            <input id="resume-file" name="file" type="file"
+                   accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4"
+                   required />
+
+            <small>Accepted formats: PDF, JPG, PNG, WebP, DOCX, ZIP or MP4. Maximum 10 MB.</small>
+
+            <button class="freelancer-save-button" type="submit">
+                @(Model.ResumeFile is null ? "Upload CV" : "Replace CV")
+                <span aria-hidden="true">&#8599;</span>
+            </button>
         </form>
+
+        <p class="freelancer-private-note">
+            Your CV is private and is not displayed on your public freelancer profile.
+        </p>
+
     </section>
 
-    <section class="jobs-form" aria-labelledby="portfolio-heading">
-        <h2 id="portfolio-heading">Portfolio</h2>
-        @foreach (var item in Model.PortfolioItems)
+    <!-- PORTFOLIO -->
+    <section class="freelancer-profile-card" aria-labelledby="portfolio-heading">
+
+        <div class="freelancer-section-heading">
+            <div>
+                <span class="freelancer-section-number">03</span>
+                <p class="freelancer-section-eyebrow">SHOWCASE YOUR WORK</p>
+                <h2 id="portfolio-heading">Portfolio</h2>
+                <p>Show clients examples of your previous projects and work.</p>
+            </div>
+        </div>
+
+        @if (Model.PortfolioItems.Count > 0)
         {
-            <form method="post" action="/Freelancers/SavePortfolio" enctype="multipart/form-data">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="PortfolioId" value="@item.PortfolioId" />
-                <label>Project title</label>
-                <input name="ProjectTitle" maxlength="200" value="@item.ProjectTitle" required />
-                <label>Description</label>
-                <textarea name="Description" maxlength="2000" rows="3">@item.Description</textarea>
-                <label>Project URL</label>
-                <input name="ProjectUrl" type="url" maxlength="2048" value="@item.ProjectUrl" />
-                @if (item.AttachmentFileId.HasValue)
+            <div class="freelancer-portfolio-list">
+
+                @foreach (var item in Model.PortfolioItems)
                 {
-                    <p><a href="/Files/Download/@item.AttachmentFileId">Download current attachment</a></p>
+                    <article class="freelancer-portfolio-item">
+
+                        <div class="freelancer-portfolio-item-heading">
+                            <div>
+                                <span class="freelancer-portfolio-label">PORTFOLIO PROJECT</span>
+                                <h3>@item.ProjectTitle</h3>
+                            </div>
+                        </div>
+
+                        <form method="post" action="/Freelancers/SavePortfolio"
+                              enctype="multipart/form-data"
+                              class="freelancer-profile-form">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden" name="PortfolioId" value="@item.PortfolioId" />
+
+                            <div class="freelancer-field">
+                                <label>Project title</label>
+                                <input name="ProjectTitle" maxlength="200"
+                                       value="@item.ProjectTitle" required />
+                            </div>
+
+                            <div class="freelancer-field">
+                                <label>Description</label>
+                                <textarea name="Description" maxlength="2000"
+                                          rows="3">@item.Description</textarea>
+                            </div>
+
+                            <div class="freelancer-field">
+                                <label>Project URL</label>
+                                <input name="ProjectUrl" type="url" maxlength="2048"
+                                       value="@item.ProjectUrl"
+                                       placeholder="https://example.com" />
+                            </div>
+
+                            @if (item.AttachmentFileId.HasValue)
+                            {
+                                <p class="freelancer-existing-attachment">
+                                    <span>&#128206;</span>
+                                    <a href="/Files/Download/@item.AttachmentFileId">
+                                        Download current attachment
+                                    </a>
+                                </p>
+                            }
+
+                            <div class="freelancer-field">
+                                <label>Replace attachment (optional)</label>
+                                <input name="Attachment" type="file"
+                                       accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
+                                <small>Maximum file size: 10 MB.</small>
+                            </div>
+
+                            <button class="freelancer-save-button" type="submit">
+                                Save changes
+                                <span aria-hidden="true">&#8599;</span>
+                            </button>
+
+                        </form>
+
+                        <form method="post" action="/Freelancers/DeletePortfolio"
+                              class="freelancer-delete-form"
+                              onsubmit="return confirm('Are you sure you want to delete this portfolio item?');">
+
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.PortfolioId" />
+
+                            <button class="freelancer-delete-button" type="submit">
+                                Delete this project
+                            </button>
+                        </form>
+
+                    </article>
                 }
-                <label>Replace attachment (optional, max 10 MB)</label>
-                <input name="Attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
-                <button class="jobs-button" type="submit">Save portfolio item</button>
-            </form>
-            <form method="post" action="/Freelancers/DeletePortfolio">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="id" value="@item.PortfolioId" />
-                <button class="jobs-button jobs-button-secondary" type="submit">Delete portfolio item</button>
-            </form>
+
+            </div>
         }
-        <form method="post" action="/Freelancers/SavePortfolio" enctype="multipart/form-data">
-            @Html.AntiForgeryToken()
-            <label for="new-portfolio-title">Add a project</label>
-            <input id="new-portfolio-title" name="ProjectTitle" maxlength="200" required />
-            <label for="new-portfolio-description">Description</label>
-            <textarea id="new-portfolio-description" name="Description" maxlength="2000" rows="3"></textarea>
-            <label for="new-portfolio-url">Project URL</label>
-            <input id="new-portfolio-url" name="ProjectUrl" type="url" maxlength="2048" />
-            <label for="new-portfolio-attachment">Attachment (optional, max 10 MB)</label>
-            <input id="new-portfolio-attachment" name="Attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
-            <button class="jobs-button" type="submit">Add portfolio item</button>
-        </form>
+        else
+        {
+            <div class="freelancer-empty-portfolio">
+                <div class="freelancer-empty-icon">&#128193;</div>
+                <h3>No portfolio projects yet</h3>
+                <p>Add your previous work so clients can understand your experience.</p>
+            </div>
+        }
+
+        <div class="freelancer-add-portfolio">
+            <h3>Add a new project</h3>
+            <p>Share another example of your work with potential clients.</p>
+
+            <form method="post" action="/Freelancers/SavePortfolio"
+                  enctype="multipart/form-data" class="freelancer-profile-form">
+
+                @Html.AntiForgeryToken()
+
+                <div class="freelancer-field">
+                    <label for="new-portfolio-title">Project title</label>
+                    <input id="new-portfolio-title" name="ProjectTitle"
+                           maxlength="200" required
+                           placeholder="e.g. Restaurant Website Design" />
+                </div>
+
+                <div class="freelancer-field">
+                    <label for="new-portfolio-description">Description</label>
+                    <textarea id="new-portfolio-description" name="Description"
+                              maxlength="2000" rows="4"
+                              placeholder="Describe the project and your contribution..."></textarea>
+                </div>
+
+                <div class="freelancer-field">
+                    <label for="new-portfolio-url">Project URL (optional)</label>
+                    <input id="new-portfolio-url" name="ProjectUrl"
+                           type="url" maxlength="2048"
+                           placeholder="https://example.com" />
+                </div>
+
+                <div class="freelancer-field">
+                    <label for="new-portfolio-attachment">Project attachment (optional)</label>
+                    <input id="new-portfolio-attachment" name="Attachment"
+                           type="file"
+                           accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
+                    <small>Maximum file size: 10 MB.</small>
+                </div>
+
+                <button class="freelancer-save-button" type="submit">
+                    Add portfolio project
+                    <span aria-hidden="true">+</span>
+                </button>
+
+            </form>
+        </div>
+
     </section>
+
 </main>

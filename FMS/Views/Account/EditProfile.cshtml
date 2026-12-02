@@ -1,4 +1,5 @@
 @model FMS.Models.ProfileManagementViewModel
+
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Edit profile";
@@ -30,6 +31,7 @@
 
 <main class="profile-main">
 
+    <!-- PAGE HEADING -->
     <div class="profile-heading">
         <div>
             <p class="eyebrow">YOUR ACCOUNT</p>
@@ -42,16 +44,22 @@
         </a>
     </div>
 
+    <!-- SUCCESS MESSAGE -->
     @if (TempData["ProfileSaved"] is string successMessage)
     {
-        <div class="profile-success" role="status">@successMessage</div>
+        <div class="profile-success" role="status">
+            @successMessage
+        </div>
     }
 
     @if (TempData["MatchingProfileNotice"] is string notice)
     {
-        <div class="profile-success" role="status">@notice</div>
+        <div class="profile-success" role="status">
+            @notice
+        </div>
     }
 
+    <!-- VALIDATION SUMMARY -->
     @if (!ViewData.ModelState.IsValid)
     {
         @Html.ValidationSummary(false, "", new { @class = "form-validation" })
@@ -60,13 +68,15 @@
     <div class="profile-layout">
 
         <!-- PERSONAL INFORMATION -->
-        <section class="profile-card" aria-labelledby="personal-info-heading">
+        <section class="profile-card"
+                 aria-labelledby="personal-info-heading">
 
             <div class="profile-card-heading">
                 <div>
                     <h2 id="personal-info-heading">Personal Information</h2>
                     <p>Update how you appear to the FMS community.</p>
                 </div>
+
                 <span class="profile-step">01</span>
             </div>
 
@@ -77,7 +87,9 @@
 
                 @Html.AntiForgeryToken()
 
+                <!-- PROFILE PHOTO -->
                 <div class="profile-photo-row">
+
                     <div class="profile-avatar"
                          id="profile-avatar"
                          data-initials="@initials">
@@ -90,17 +102,22 @@
                         }
                         else
                         {
-                            <span id="profile-photo-initials">@initials</span>
+                            <span id="profile-photo-initials">
+                                @initials
+                            </span>
                         }
+
                     </div>
 
                     <div class="profile-photo-controls">
+
                         <input id="ProfilePhoto"
                                name="PersonalInfo.ProfilePhoto"
                                type="file"
                                accept=".jpg,.jpeg,.png,.webp" />
 
-                        <label class="profile-photo-button" for="ProfilePhoto">
+                        <label class="profile-photo-button"
+                               for="ProfilePhoto">
                             Change photo
                         </label>
 
@@ -110,25 +127,12 @@
                             model => model.PersonalInfo.ProfilePhoto,
                             "",
                             new { @class = "profile-field-error" })
+
                     </div>
                 </div>
 
+                <!-- PERSONAL FIELDS -->
                 <div class="profile-fields">
-
-                   
-                    <div class="profile-field profile-field-full">
-                        <label for="Skills">Professional Skills</label>
-
-                        <input id="Skills"
-                               name="Skills"
-                               type="text"
-                               maxlength="1000"
-                               value="@professional.Skills"
-                               placeholder="e.g. HTML, CSS, JavaScript, UI/UX Design" />
-
-                        <small>Separate each skill with a comma. You can enter up to 20 skills.</small>
-                    </div>
-
 
                     <div class="profile-field">
                         <label for="Email">Email address</label>
@@ -168,12 +172,19 @@
 
                 </div>
 
+                <!-- PERSONAL INFORMATION BUTTONS -->
                 <div class="profile-form-footer">
-                    <a class="profile-cancel" href="/Account/Dashboard">Cancel</a>
+
+                    <a class="profile-cancel"
+                       href="/Account/Dashboard">
+                        Cancel
+                    </a>
 
                     <button class="account-submit" type="submit">
-                        Save changes <span aria-hidden="true">&#8599;</span>
+                        Save changes
+                        <span aria-hidden="true">&#8599;</span>
                     </button>
+
                 </div>
 
             </form>
@@ -186,11 +197,18 @@
                      aria-labelledby="account-type-heading">
 
                 <p class="eyebrow">YOUR FMS PROFILE</p>
+
                 <h2>@personal.FullName</h2>
-                <p class="profile-summary-email">@personal.Email</p>
+
+                <p class="profile-summary-email">
+                    @personal.Email
+                </p>
 
                 <div class="profile-type">
-                    <span class="profile-type-mark" aria-hidden="true">F</span>
+
+                    <span class="profile-type-mark" aria-hidden="true">
+                        F
+                    </span>
 
                     <div>
                         <span id="account-type-heading">Account type</span>
@@ -202,16 +220,22 @@
                           aria-label="Account type cannot be changed here">
                         &#128274;
                     </span>
+
                 </div>
             </section>
 
+            <!-- PROFILE TIP -->
             <div class="profile-tip">
+
                 <span aria-hidden="true">&#10022;</span>
+
                 <p>
-                    <strong>A small detail goes a long way.</strong><br />
+                    <strong>A small detail goes a long way.</strong>
+                    <br />
                     A clear photo and up-to-date contact details help
                     people feel confident working with you.
                 </p>
+
             </div>
 
         </aside>
@@ -221,36 +245,68 @@
     <!-- PROFESSIONAL DETAILS - FREELANCER ONLY -->
     @if (personal.Role == FMS.Models.UserRole.Freelancer)
     {
-        <section class="profile-card" style="margin-top:24px;"
+        <section class="profile-card professional-details-card"
                  aria-labelledby="professional-info-heading">
 
             <div class="profile-card-heading">
                 <div>
-                    <h2 id="professional-info-heading">Professional Details</h2>
-                    <p>Tell clients about your experience and professional background.</p>
+                    <h2 id="professional-info-heading">
+                        Professional Details
+                    </h2>
+
+                    <p>
+                        Tell clients about your experience and professional background.
+                    </p>
                 </div>
+
                 <span class="profile-step">02</span>
             </div>
 
             <form method="post"
                   action="/Freelancers/MatchingProfile"
-                  class="profile-form">
+                  class="profile-form professional-details-form">
 
                 @Html.AntiForgeryToken()
 
                 <div class="profile-fields">
 
+                    <!-- PROFESSIONAL SKILLS -->
                     <div class="profile-field profile-field-full">
-                        <label for="Description">Professional introduction</label>
+
+                        <label for="Skills">Professional Skills</label>
+
+                        <input id="Skills"
+                               name="Skills"
+                               type="text"
+                               maxlength="1000"
+                               value="@professional.Skills"
+                               placeholder="e.g. HTML, CSS, JavaScript, UI/UX Design" />
+
+                        <small>
+                            Separate each skill with a comma.
+                            You can enter up to 20 skills.
+                        </small>
+
+                    </div>
+
+                    <!-- PROFESSIONAL INTRODUCTION -->
+                    <div class="profile-field profile-field-full">
+
+                        <label for="Description">
+                            Professional introduction
+                        </label>
 
                         <textarea id="Description"
                                   name="Description"
                                   maxlength="4000"
                                   rows="4"
                                   placeholder="Introduce yourself and describe the services you provide...">@professional.Description</textarea>
+
                     </div>
 
+                    <!-- WORK EXPERIENCE -->
                     <div class="profile-field profile-field-full">
+
                         <label for="Experience">Work experience</label>
 
                         <textarea id="Experience"
@@ -258,13 +314,22 @@
                                   maxlength="2000"
                                   rows="4"
                                   placeholder="Describe your previous work experience...">@professional.Experience</textarea>
+
                     </div>
 
+                    <!-- EXPERIENCE LEVEL -->
                     <div class="profile-field">
-                        <label for="ExperienceLevel">Experience level</label>
 
-                        <select id="ExperienceLevel" name="ExperienceLevel">
-                            <option value="">Select experience level</option>
+                        <label for="ExperienceLevel">
+                            Experience level
+                        </label>
+
+                        <select id="ExperienceLevel"
+                                name="ExperienceLevel">
+
+                            <option value="">
+                                Select experience level
+                            </option>
 
                             @foreach (var level in Enum.GetValues<FMS.Models.ExperienceLevel>())
                             {
@@ -273,10 +338,14 @@
                                     @level
                                 </option>
                             }
+
                         </select>
+
                     </div>
 
+                    <!-- HOURLY RATE -->
                     <div class="profile-field">
+
                         <label for="HourlyRate">Hourly rate (RM)</label>
 
                         <input id="HourlyRate"
@@ -286,9 +355,12 @@
                                step="0.01"
                                value="@professional.HourlyRate"
                                placeholder="e.g. 50.00" />
+
                     </div>
 
+                    <!-- LANGUAGES -->
                     <div class="profile-field">
+
                         <label for="Languages">Languages</label>
 
                         <input id="Languages"
@@ -296,43 +368,83 @@
                                maxlength="300"
                                value="@professional.Languages"
                                placeholder="English, Chinese, Malay" />
+
                     </div>
 
+                    <!-- TIME ZONE -->
                     <div class="profile-field">
-                        <label for="TimeZoneId">Time zone</label>
 
-                        <input id="TimeZoneId"
-                               name="TimeZoneId"
-                               maxlength="100"
-                               value="@professional.TimeZoneId"
-                               placeholder="Asia/Kuala_Lumpur" />
+                        <label for="TimeZoneId">Working time zone</label>
+
+                        <select id="TimeZoneId"
+                                name="TimeZoneId">
+
+                            <option value="">Not specified</option>
+
+                            @foreach (var zone in TimeZoneInfo.GetSystemTimeZones())
+                            {
+                                <option value="@zone.Id"
+                                        selected="@(professional.TimeZoneId == zone.Id)">
+                                    @zone.DisplayName
+                                </option>
+                            }
+
+                        </select>
+
                     </div>
 
+                    <!-- WORK AVAILABILITY -->
                     <div class="profile-field profile-field-full">
-                        <label>Work availability</label>
 
-                        <input type="hidden" name="Availability" value="false" />
+                        <div class="availability-panel">
 
-                        <label style="display:flex; align-items:center; gap:10px;">
-                            <input type="checkbox"
+                            <div class="availability-description">
+                                <strong>Work availability</strong>
+
+                                <p>
+                                    Let clients know whether you are accepting new projects.
+                                </p>
+                            </div>
+
+                            <label class="availability-toggle">
+
+                                <input type="checkbox"
+                                       name="Availability"
+                                       value="true"
+                                       checked="@professional.Availability" />
+
+                                <span class="availability-slider"></span>
+
+                                <span class="availability-text">
+                                    @(professional.Availability
+                                        ? "Available for work"
+                                        : "Unavailable")
+                                </span>
+
+                            </label>
+
+                            <input type="hidden"
                                    name="Availability"
-                                   value="true"
-                                   checked="@professional.Availability" />
+                                   value="false" />
 
-                            I am currently available for projects
-                        </label>
+                        </div>
+
                     </div>
 
                 </div>
 
+                <!-- PROFESSIONAL DETAILS BUTTON -->
                 <div class="profile-form-footer">
+
                     <button class="account-submit" type="submit">
                         Save professional details
                         <span aria-hidden="true">&#8599;</span>
                     </button>
+
                 </div>
 
             </form>
+
         </section>
     }
 

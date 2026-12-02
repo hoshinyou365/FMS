@@ -1,37 +1,289 @@
 @model FMS.Models.FreelancerDetailsPage
+
 @{
-    Layout = "~/Views/Shared/_Layout.cshtml"; ViewData["LayoutVariant"] = "review"; ViewData["Title"] = Model.Profile.User.FullName;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["LayoutVariant"] = "review";
+    ViewData["BodyClass"] = "workspace-page review-page freelancer-profile-page";
+    ViewData["Title"] = Model.Profile.User.FullName;
+    ViewData["PageStyles"] = new[]
+    {
+        "/css/jobs.css",
+        "/css/services.css",
+        "/css/reviews.css",
+        "/css/freelancer-profile-view.css"
+    };
+
+    var profile = Model.Profile;
+    var name = profile.User.FullName ?? "Freelancer";
+    var initials = string.Join("", name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2).Select(part => part[0])).ToUpperInvariant();
 }
-<a class="jobs-back-link" href="/Services">&#8592; Browse services</a><p class="eyebrow">MEET THE FREELANCER</p>
-<section class="review-card"><h1>@Model.Profile.User.FullName</h1><p class="review-content">@(Model.Profile.Description ?? "Explore this freelancer's services and customer feedback.")</p><p class="review-date">@(Model.Profile.Availability ? "Available for work" : "Not currently available")</p></section>
-<section class="review-card">
-    <h2>Professional background</h2>
-    <p class="review-content">@(Model.Profile.Experience ?? "Experience details have not been provided.")</p>
-    <p>Skills: @(Model.Profile.FreelancerSkills.Count > 0 ? string.Join(", ", Model.Profile.FreelancerSkills.Select(item => item.Skill.SkillName)) : "Not provided")</p>
-    <p>Experience level: @(Model.Profile.ExperienceLevel?.ToString() ?? "Not provided")</p>
-    <p>Working languages: @(Model.Profile.Languages ?? "Not provided")</p>
-    <p>Working time zone: @(Model.Profile.TimeZoneId ?? "Not provided")</p>
-    @if (Model.Profile.HourlyRate.HasValue) { <p>Listed hourly rate: @Model.Profile.HourlyRate.Value.ToString("C")</p> }
-</section>
-@if (Model.Profile.PortfolioItems.Count > 0)
-{
-    <section class="review-section"><h2>Portfolio</h2>
-        @foreach (var item in Model.Profile.PortfolioItems.OrderByDescending(item => item.CreatedDate))
-        {
-            <article class="review-card">
-                <h3>@item.ProjectTitle</h3>
-                <p class="review-content">@item.Description</p>
-                @if (!string.IsNullOrWhiteSpace(item.ProjectUrl)) { <a class="jobs-text-link" href="@item.ProjectUrl" target="_blank" rel="noopener noreferrer">Visit project</a> }
-                @if (item.AttachmentFileId.HasValue) { <a class="jobs-text-link" href="/Files/Download/@item.AttachmentFileId">Download portfolio attachment</a> }
-            </article>
-        }
-    </section>
-}
-<section class="review-section"><h2>Services</h2><div class="service-grid">@foreach (var service in Model.Services) {
-    <article class="service-card"><h3><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h3><p>@service.Price.ToString("C") &middot; @service.DeliveryDays days</p></article>
-}
-</div>@if (Model.Services.Count == 0) {
-<p class="jobs-lead">No published services yet.</p>
-}
-</section>
-@await Html.PartialAsync("~/Views/Shared/_ReviewList.cshtml", Model.Reviews)
+
+<main class="jobs-main review-main">
+    <div class="freelancer-profile-container">
+
+        <a href="/Freelancers/FindFreelancers" class="freelancer-back-link">
+            &#8592; Back to Find Freelancers
+        </a>
+
+        <!-- PROFILE HEADER -->
+        <section class="freelancer-profile-hero">
+
+            <div class="freelancer-profile-top">
+                <div class="freelancer-profile-identity">
+
+                    <div class="freelancer-profile-avatar">
+                        @if (!string.IsNullOrWhiteSpace(profile.User.ProfilePicture))
+                        {
+                            <img src="@profile.User.ProfilePicture"
+                                 alt="@name profile photo" />
+                        }
+                        else
+                        {
+                            @initials
+                        }
+                    </div>
+
+                    <div class="freelancer-profile-heading">
+                        <p class="freelancer-profile-eyebrow">FMS FREELANCER</p>
+                        <h1>@name</h1>
+                        <p class="freelancer-profile-subtitle">Professional Freelancer</p>
+
+                        <span class="freelancer-availability @(profile.Availability ? "" : "unavailable")">
+                            <span class="availability-dot"></span>
+                            @(profile.Availability ? "Available for work" : "Currently unavailable")
+                        </span>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="freelancer-profile-introduction">
+                <h2>Professional Introduction</h2>
+                <p>
+                    @(string.IsNullOrWhiteSpace(profile.Description)
+                        ? "This freelancer has not added a professional introduction yet."
+                        : profile.Description)
+                </p>
+            </div>
+
+        </section>
+
+        <!-- PROFESSIONAL OVERVIEW -->
+        <section class="freelancer-profile-section">
+
+            <div class="freelancer-section-heading">
+                <p class="freelancer-section-eyebrow">AT A GLANCE</p>
+                <h2>Professional Overview</h2>
+                <p>A quick look at this freelancer's professional information.</p>
+            </div>
+
+            <div class="freelancer-overview-grid">
+
+                <article class="freelancer-overview-card">
+                    <span class="overview-icon">&#9733;</span>
+                    <span class="overview-label">Experience Level</span>
+                    <strong>@(profile.ExperienceLevel?.ToString() ?? "Not provided")</strong>
+                </article>
+
+                <article class="freelancer-overview-card">
+                    <span class="overview-icon">&#128176;</span>
+                    <span class="overview-label">Hourly Rate</span>
+                    <strong>
+                        @(profile.HourlyRate.HasValue
+                            ? profile.HourlyRate.Value.ToString("C")
+                            : "Not provided")
+                    </strong>
+                </article>
+
+                <article class="freelancer-overview-card">
+                    <span class="overview-icon">&#127760;</span>
+                    <span class="overview-label">Languages</span>
+                    <strong>@(profile.Languages ?? "Not provided")</strong>
+                </article>
+
+                <article class="freelancer-overview-card">
+                    <span class="overview-icon">&#128336;</span>
+                    <span class="overview-label">Time Zone</span>
+                    <strong>@(profile.TimeZoneId ?? "Not provided")</strong>
+                </article>
+
+                <article class="freelancer-overview-card">
+                    <span class="overview-icon">&#10003;</span>
+                    <span class="overview-label">Availability</span>
+                    <strong>@(profile.Availability ? "Available" : "Unavailable")</strong>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- WORK EXPERIENCE -->
+        <section class="freelancer-profile-section">
+
+            <div class="freelancer-section-heading">
+                <p class="freelancer-section-eyebrow">BACKGROUND</p>
+                <h2>Work Experience</h2>
+            </div>
+
+            <div class="freelancer-about-card">
+                <p>
+                    @(string.IsNullOrWhiteSpace(profile.Experience)
+                        ? "Work experience has not been provided yet."
+                        : profile.Experience)
+                </p>
+            </div>
+
+        </section>
+
+        <!-- SKILLS -->
+        <section class="freelancer-profile-section">
+
+            <div class="freelancer-section-heading">
+                <p class="freelancer-section-eyebrow">EXPERTISE</p>
+                <h2>Professional Skills</h2>
+            </div>
+
+            @if (profile.FreelancerSkills.Any())
+            {
+                <div class="freelancer-skills-list">
+                    @foreach (var item in profile.FreelancerSkills)
+                    {
+                        <span class="freelancer-skill-tag">
+                            @item.Skill.SkillName
+                        </span>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="freelancer-empty-state">
+                    No professional skills have been added yet.
+                </div>
+            }
+
+        </section>
+
+        <!-- PORTFOLIO -->
+        <section class="freelancer-profile-section">
+
+            <div class="freelancer-section-heading">
+                <p class="freelancer-section-eyebrow">PREVIOUS WORK</p>
+                <h2>Portfolio</h2>
+                <p>Explore this freelancer's previous projects.</p>
+            </div>
+
+            @if (profile.PortfolioItems.Any())
+            {
+                <div class="freelancer-portfolio-grid">
+
+                    @foreach (var item in profile.PortfolioItems.OrderByDescending(x => x.CreatedDate))
+                    {
+                        <article class="freelancer-portfolio-card">
+
+                            <div class="portfolio-card-icon">
+                                &#128196;
+                            </div>
+
+                            <div class="portfolio-card-content">
+                                <h3>@item.ProjectTitle</h3>
+
+                                <p>
+                                    @(item.Description ?? "No project description provided.")
+                                </p>
+
+                                <div class="portfolio-card-links">
+
+                                    @if (!string.IsNullOrWhiteSpace(item.ProjectUrl))
+                                    {
+                                        <a href="@item.ProjectUrl"
+                                           target="_blank"
+                                           rel="noopener noreferrer">
+                                            View Project &#8599;
+                                        </a>
+                                    }
+
+                                    @if (item.AttachmentFileId.HasValue)
+                                    {
+                                        <a href="/Files/Download/@item.AttachmentFileId">
+                                            Download Attachment
+                                        </a>
+                                    }
+
+                                </div>
+                            </div>
+
+                        </article>
+                    }
+
+                </div>
+            }
+            else
+            {
+                <div class="freelancer-empty-state">
+                    No portfolio projects have been added yet.
+                </div>
+            }
+
+        </section>
+
+        <!-- SERVICES -->
+        <section class="freelancer-profile-section">
+
+            <div class="freelancer-section-heading">
+                <p class="freelancer-section-eyebrow">WHAT THEY OFFER</p>
+                <h2>Published Services</h2>
+                <p>Explore services offered by this freelancer.</p>
+            </div>
+
+            @if (Model.Services.Any())
+            {
+                <div class="freelancer-services-grid">
+
+                    @foreach (var service in Model.Services)
+                    {
+                        <article class="freelancer-service-card">
+
+                            <div class="service-card-symbol">
+                                &#128187;
+                            </div>
+
+                            <div class="service-card-content">
+                                <h3>@service.ServiceTitle</h3>
+
+                                <div class="service-card-meta">
+                                    <span>@service.Price.ToString("C")</span>
+                                    <span>@service.DeliveryDays days delivery</span>
+                                </div>
+                            </div>
+
+                            <a href="/Services/Details/@service.ServiceId"
+                               class="freelancer-service-button">
+                                View Service &#8594;
+                            </a>
+
+                        </article>
+                    }
+
+                </div>
+            }
+            else
+            {
+                <div class="freelancer-empty-state">
+                    This freelancer has not published any services yet.
+                </div>
+            }
+
+        </section>
+
+        <!-- REVIEWS -->
+        <section class="freelancer-profile-section freelancer-reviews-section">
+            <div class="freelancer-section-heading">
+                <p class="freelancer-section-eyebrow">CUSTOMER FEEDBACK</p>
+                <h2>Ratings &amp; Reviews</h2>
+            </div>
+
+            @await Html.PartialAsync("~/Views/Shared/_ReviewList.cshtml", Model.Reviews)
+        </section>
+
+    </div>
+</main>
