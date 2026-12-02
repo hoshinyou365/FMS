@@ -32,8 +32,8 @@
             && (!Model.UsesJobDetails || Model.Job.PaymentPlan == FMS.Models.ProjectPaymentPlan.PerMilestone))
         {
             <section class="payment-breakdown">
-                <h2>Milestone payment breakdown</h2>
-                <p>For projects with legacy milestone payment records, set amounts here so they add up to the accepted proposal. New projects use full-project payment.</p>
+                <h2>Job-step payment breakdown</h2>
+                <p>For per-step payments, set amounts so they add up to the accepted proposal. Full-project payment remains available before the payment plan is locked.</p>
                 @foreach (var milestone in Model.Job.Milestones.Where(milestone => milestone.Status != FMS.Models.MilestoneStatus.Cancelled))
                 {
                     <div class="payment-breakdown-row">
@@ -42,23 +42,23 @@
                     </div>
                     @if (Model.Job.PaymentPlan is null && Model.Payments.Count == 0)
                     {
-                        <form class="payment-installment-form" method="post" action="/Jobs/UpdateMilestoneAmount">
+                        <form class="payment-installment-form" method="post" action="/Jobs/UpdateJobStepPaymentAmount">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="ProjectMilestoneId" value="@milestone.ProjectMilestoneId" />
-                            <label for="amount-@milestone.ProjectMilestoneId">Legacy payment allocation (optional)</label>
+                            <label for="amount-@milestone.ProjectMilestoneId">Step payment amount (optional)</label>
                             <input id="amount-@milestone.ProjectMilestoneId" name="PaymentAmount" type="number" min="0.01" step="0.01" value="@milestone.PaymentAmount" />
                             <button class="jobs-inline-button" type="submit">Save allocation</button>
                         </form>
                     }
                 }
                 <div class="payment-breakdown-row payment-breakdown-total">
-                    <span>Milestone total</span>
+                    <span>Step total</span>
                     <strong>@milestoneTotal.ToString("C") / @Model.AcceptedBidAmount.ToString("C")</strong>
                 </div>
                 @if (milestoneTotal != Model.AcceptedBidAmount)
                 {
-                    <p class="payment-error">Set milestone amounts that total exactly @Model.AcceptedBidAmount.ToString("C") before checkout.</p>
-                    <p class="payment-error">Save legacy allocations above so the total equals the accepted proposal.</p>
+                    <p class="payment-error">Set step amounts that total exactly @Model.AcceptedBidAmount.ToString("C") before checkout.</p>
+                    <p class="payment-error">Save step amounts above so the total equals the accepted proposal.</p>
                 }
             </section>
         }
@@ -113,8 +113,8 @@
             && (Model.Job.PaymentPlan is null or FMS.Models.ProjectPaymentPlan.PerMilestone))
         {
             <section class="payment-checkout">
-                <h2>Separate payments by milestone</h2>
-                <p>Choose and pay for one completed milestone at a time. This plan locks after your first payment attempt; milestone amounts must total the accepted proposal.</p>
+                <h2>Separate payments by job step</h2>
+                <p>Choose and pay for one completed job step at a time. This plan locks after your first payment attempt; step amounts must total the accepted proposal.</p>
                 @foreach (var milestone in Model.Job.Milestones.Where(milestone => milestone.Status == FMS.Models.MilestoneStatus.Completed))
                 {
                     var installment = Model.Payments.SingleOrDefault(payment => payment.ProjectMilestoneId == milestone.ProjectMilestoneId);
@@ -135,7 +135,7 @@
                             <label for="reference-@milestone.ProjectMilestoneId">Transaction reference</label>
                             <input id="reference-@milestone.ProjectMilestoneId" name="TransactionReference" maxlength="200" required />
                             <p class="payment-help">Complete the transfer outside FMS and enter its reference. No card or account credentials are collected here.</p>
-                            <button class="jobs-button" type="submit">Submit this milestone payment</button>
+                            <button class="jobs-button" type="submit">Submit this step payment</button>
                         </form>
                     }
                 }

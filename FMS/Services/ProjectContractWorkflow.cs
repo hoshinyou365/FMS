@@ -135,7 +135,7 @@ public static class ProjectContractWorkflow
             .SingleAsync(token);
         var milestones = await db.ProjectMilestones.AsNoTracking()
             .Where(milestone => milestone.JobRequestId == jobRequestId)
-            .OrderBy(milestone => milestone.DueDateUtc)
+            .OrderBy(milestone => milestone.SortOrder)
             .ThenBy(milestone => milestone.CreatedAtUtc)
             .ToListAsync(token);
         var jobDetails = await db.JobDetails.AsNoTracking()
@@ -184,35 +184,35 @@ public static class ProjectContractWorkflow
     {
         var activeMilestones = milestones
             .Where(milestone => milestone.Status != MilestoneStatus.Cancelled)
-            .OrderBy(milestone => milestone.DueDateUtc)
+            .OrderBy(milestone => milestone.SortOrder)
             .ThenBy(milestone => milestone.CreatedAtUtc)
             .ToList();
         if (plan == ProjectPaymentPlan.FullProject)
             return $"Full-project payment: {agreedAmount:C}.";
 
         var milestoneSchedule = activeMilestones.Count == 0
-            ? "No active milestones are currently recorded."
+            ? "No active job steps are currently recorded."
             : string.Join(Environment.NewLine, activeMilestones.Select(milestone =>
                 $"{milestone.Title}: {milestone.PaymentAmount?.ToString("C") ?? "amount not set"}" +
                 (milestone.DueDateUtc.HasValue ? $", due {milestone.DueDateUtc.Value:yyyy-MM-dd}" : "")));
 
         return plan == ProjectPaymentPlan.PerMilestone
-            ? $"Per-milestone payments (agreed total {agreedAmount:C}):{Environment.NewLine}{milestoneSchedule}"
-            : $"The payment plan is selected by the client in FMS before the first payment: full-project or per-milestone. Agreed total: {agreedAmount:C}.{Environment.NewLine}{milestoneSchedule}";
+            ? $"Per-step payments (agreed total {agreedAmount:C}):{Environment.NewLine}{milestoneSchedule}"
+            : $"The payment plan is selected by the client in FMS before the first payment: full-project or per-step. Agreed total: {agreedAmount:C}.{Environment.NewLine}{milestoneSchedule}";
     }
 
     private static string BuildDeliverables(IEnumerable<ProjectMilestone> milestones)
     {
         var deliverables = milestones
             .Where(milestone => milestone.Status != MilestoneStatus.Cancelled)
-            .OrderBy(milestone => milestone.DueDateUtc)
+            .OrderBy(milestone => milestone.SortOrder)
             .ThenBy(milestone => milestone.CreatedAtUtc)
             .Select(milestone =>
                 $"{milestone.Title}: {milestone.Description ?? "No additional description."}" +
                 (milestone.DueDateUtc.HasValue ? $" Due {milestone.DueDateUtc.Value:yyyy-MM-dd}." : ""))
             .ToArray();
         return deliverables.Length == 0
-            ? "No milestone deliverables were recorded at contract creation. The parties should define them in the project workspace."
+            ? "No job steps were recorded when the contract was created."
             : string.Join(Environment.NewLine, deliverables);
     }
 

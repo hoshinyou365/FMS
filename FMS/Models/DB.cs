@@ -539,6 +539,7 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(milestone => milestone.Title).HasMaxLength(200).IsRequired();
             entity.Property(milestone => milestone.Description).HasMaxLength(2000);
             entity.Property(milestone => milestone.ProgressUpdate).HasMaxLength(2000);
+            entity.Property(milestone => milestone.SortOrder).HasDefaultValue(0);
             entity.Property(milestone => milestone.PaymentAmount).HasPrecision(18, 2);
             entity.Property(milestone => milestone.Status).HasConversion<int>()
                 .HasSentinel(default(MilestoneStatus)).HasDefaultValue(MilestoneStatus.Pending);
@@ -1163,6 +1164,7 @@ public class ProjectMilestone
     public int JobRequestId { get; set; }
     public required string Title { get; set; }
     public string? Description { get; set; }
+    public int SortOrder { get; set; }
     public DateTime? DueDateUtc { get; set; }
     public MilestoneStatus Status { get; set; } = MilestoneStatus.Pending;
     public string? ProgressUpdate { get; set; }
@@ -1332,6 +1334,9 @@ public class JobRequestFormModel : IValidatableObject
     public bool RequireAllSkills { get; set; }
     public bool StrictBudget { get; set; }
     public bool StrictDeadline { get; set; }
+    [StringLength(80)]
+    public string ProgressTemplateKey { get; set; } = "";
+    public List<JobProgressStepFormModel> ProgressSteps { get; set; } = [];
 
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
     [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
@@ -1352,6 +1357,11 @@ public class JobRequestFormModel : IValidatableObject
             yield return new("Enter at most 20 skills, separated by commas.", [nameof(RequiredSkills)]);
         if (!string.IsNullOrWhiteSpace(RequiredTimeZoneId) && !TimeZoneInfo.TryFindSystemTimeZoneById(RequiredTimeZoneId, out _))
             yield return new("Choose a valid time zone.", [nameof(RequiredTimeZoneId)]);
+        if (ProgressSteps.Count is < 1 or > 30)
+            yield return new("Add between 1 and 30 job progress steps.", [nameof(ProgressSteps)]);
+        if (ProgressSteps.Any(step => step.DueDateUtc.HasValue
+            && step.DueDateUtc.Value.Date < DateTime.UtcNow.Date))
+            yield return new("Step due dates cannot be in the past.", [nameof(ProgressSteps)]);
     }
 }
 
@@ -1388,10 +1398,8 @@ public class ProjectSubmissionFormModel
     public IFormFile? File { get; set; }
 }
 
-public class ProjectMilestoneFormModel
+public class JobProgressStepFormModel
 {
-    public int JobRequestId { get; set; }
-
     [Required, StringLength(200)]
     public string Title { get; set; } = "";
 
@@ -1400,12 +1408,9 @@ public class ProjectMilestoneFormModel
 
     [DataType(DataType.Date)]
     public DateTime? DueDateUtc { get; set; }
-
-    [Range(typeof(decimal), "0.01", "9999999999999999")]
-    public decimal? PaymentAmount { get; set; }
 }
 
-public class MilestonePaymentAmountFormModel
+public class JobStepPaymentAmountFormModel
 {
     public int ProjectMilestoneId { get; set; }
 
@@ -1413,24 +1418,7 @@ public class MilestonePaymentAmountFormModel
     public decimal? PaymentAmount { get; set; }
 }
 
-public class ProjectMilestoneEditFormModel
-{
-    public int ProjectMilestoneId { get; set; }
-
-    [Required, StringLength(200)]
-    public string Title { get; set; } = "";
-
-    [StringLength(2000)]
-    public string? Description { get; set; }
-
-    [DataType(DataType.Date)]
-    public DateTime? DueDateUtc { get; set; }
-
-    [Range(typeof(decimal), "0.01", "9999999999999999")]
-    public decimal? PaymentAmount { get; set; }
-}
-
-public class MilestoneProgressFormModel
+public class JobStepProgressFormModel
 {
     public int ProjectMilestoneId { get; set; }
 
@@ -1441,7 +1429,22 @@ public class MilestoneProgressFormModel
     public MilestoneStatus Status { get; set; }
 }
 
-public class MilestoneRevisionFormModel
+public class JobStepEditFormModel
+{
+    public int JobRequestId { get; set; }
+    public int ProjectMilestoneId { get; set; }
+
+    [Required, StringLength(200)]
+    public string Title { get; set; } = "";
+
+    [StringLength(2000)]
+    public string? Description { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateTime? DueDateUtc { get; set; }
+}
+
+public class JobStepRevisionFormModel
 {
     public int ProjectMilestoneId { get; set; }
 
@@ -1467,16 +1470,12 @@ public class JobRequestDetailsViewModel
     public bool CanSubmitProposal { get; set; }
     public bool IsHiredFreelancer { get; set; }
     public IReadOnlyList<ProjectMilestone> Milestones { get; set; } = [];
-    public ProjectMilestoneFormModel MilestoneForm { get; set; } = new();
     public decimal? AcceptedBidAmount { get; set; }
     public ProjectPaymentPlan? PaymentPlan { get; set; }
-    public bool CanEditMilestoneAmounts { get; set; }
-    public bool CanEditMilestoneDetails { get; set; }
     public IReadOnlyList<ProjectPayment> ProjectPayments { get; set; } = [];
     public IReadOnlyList<ProjectUpdate> ProjectUpdates { get; set; } = [];
     public IReadOnlyList<ProjectSubmission> ProjectSubmissions { get; set; } = [];
     public IReadOnlyList<Review> ProjectReviews { get; set; } = [];
-    public ProjectUpdateFormModel ProjectUpdateForm { get; set; } = new();
     public ProjectSubmissionFormModel ProjectSubmissionForm { get; set; } = new();
     public bool CanReviewProject { get; set; }
     public bool CanReviewCustomer { get; set; }
@@ -1485,12 +1484,18 @@ public class JobRequestDetailsViewModel
     public bool HasCustomerProjectReview { get; set; }
     public bool HasFreelancerProjectReview { get; set; }
     public JobDetails? JobDetails { get; set; }
-    public bool CanViewJobDetails { get; set; }
-    public JobDetailsFormModel JobDetailsForm { get; set; } = new();
-    public ProgressUpdateFormModel ProgressUpdateForm { get; set; } = new();
     public IReadOnlyList<ProgressUpdate> ProgressUpdates { get; set; } = [];
     public int? LatestProgressPercentage { get; set; }
-    public bool CanManageJobDetails { get; set; }
-    public bool CanCreateProgressUpdate { get; set; }
     public bool CanApproveProject { get; set; }
+}
+
+public class JobStepWorkspaceViewModel
+{
+    public required JobRequest Job { get; set; }
+    public required ProjectMilestone Step { get; set; }
+    public bool IsOwner { get; set; }
+    public bool IsHiredFreelancer { get; set; }
+    public bool CanProceedUnderContract { get; set; }
+    public IReadOnlyList<ProjectUpdate> Updates { get; set; } = [];
+    public IReadOnlyList<ProjectSubmission> Submissions { get; set; } = [];
 }

@@ -90,7 +90,7 @@ public sealed class NotificationService(DB db)
             : null;
         var workName = milestoneTitle is null
             ? $"project “{payment.JobRequest.Title}”"
-            : $"milestone “{milestoneTitle}” on “{payment.JobRequest.Title}”";
+            : $"job step “{milestoneTitle}” on “{payment.JobRequest.Title}”";
         var content = payment.PaymentStatus == PaymentStatus.Successful
             ? $"Payment for {workName} was verified: {payment.Amount:C}."
             : payment.PaymentStatus == PaymentStatus.Failed

@@ -35,6 +35,26 @@
             </div>
             <h2>Project brief</h2>
             <p class="job-detail-description">@job.Description</p>
+            @if (job.Status == FMS.Models.JobRequestStatus.Open && Model.Milestones.Count > 0)
+            {
+                <h2>Planned job steps</h2>
+                <ol class="job-step-preview">
+                    @foreach (var step in Model.Milestones.OrderBy(step => step.SortOrder))
+                    {
+                        <li>
+                            <strong>@step.Title</strong>
+                            @if (!string.IsNullOrWhiteSpace(step.Description))
+                            {
+                                <span> — @step.Description</span>
+                            }
+                            @if (step.DueDateUtc.HasValue)
+                            {
+                                <small> · Due @step.DueDateUtc.Value.ToLocalTime().ToString("MMM d, yyyy")</small>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
             @if (Model.IsOwner || Model.IsHiredFreelancer)
             {
                 <p><a class="jobs-button jobs-button-small" href="/Jobs/Workspace/@job.JobRequestId">Open project workspace</a></p>

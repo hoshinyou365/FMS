@@ -1,4 +1,6 @@
 @model FMS.Models.JobRequestFormModel
+@using System.Text.Json
+@using FMS.Services
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Post a job";
@@ -16,9 +18,37 @@
         <form class="jobs-form" method="post" action="/Jobs/Create">
             @Html.AntiForgeryToken()
             @await Html.PartialAsync("~/Views/Shared/_JobRequirements.cshtml", Model)
+            <section class="jobs-section progress-template-picker"
+                     id="progress-template-picker"
+                     data-templates="@JsonSerializer.Serialize(JobProgressTemplateCatalog.Templates)">
+                <h2>Choose a Job Progress Template</h2>
+                <p class="jobs-lead">Choose a starting point for the freelancer's job steps. Review and customize the steps before publishing.</p>
+                <p id="recommended-template-label" role="status"></p>
+                <div class="jobs-form-actions">
+                    <button class="jobs-button jobs-button-small" type="button" id="use-recommended-template">Use Recommended Template</button>
+                    <label for="another-progress-template">Choose another template</label>
+                    <select id="another-progress-template">
+                        @foreach (var template in JobProgressTemplateCatalog.Templates)
+                        {
+                            <option value="@template.Key">@template.Name</option>
+                        }
+                    </select>
+                    <button class="jobs-inline-button" type="button" id="preview-another-template">Preview Selected Template</button>
+                    <button class="jobs-inline-button" type="button" id="use-another-template">Use Selected Template</button>
+                    <button class="jobs-inline-button" type="button" id="create-custom-steps">Create My Own Job Steps</button>
+                </div>
+                <div id="progress-template-preview" class="job-card" aria-live="polite"></div>
+                <input type="hidden" id="ProgressTemplateKey" name="ProgressTemplateKey" value="@Model.ProgressTemplateKey" />
+                <div id="progress-step-editor"
+                     class="jobs-list"
+                     data-initial-steps="@JsonSerializer.Serialize(Model.ProgressSteps)"
+                     aria-live="polite"></div>
+                <button class="jobs-inline-button" type="button" id="add-progress-step">Add job step</button>
+            </section>
             <div class="jobs-form-actions">
                 <button class="jobs-button" type="submit">Publish job <span aria-hidden="true">→</span></button>
                 <a class="jobs-text-link" href="/Jobs">Cancel</a>
             </div>
         </form>
     </main>
+    <script src="/js/job-progress-templates.js" defer></script>

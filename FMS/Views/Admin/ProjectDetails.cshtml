@@ -56,7 +56,7 @@
         }
     </section>
     <section class="jobs-section">
-        <h2>Legacy payment milestones (@Model.Milestones.Count)</h2>
+        <h2>Project steps and payment history (@Model.Milestones.Count)</h2>
         @foreach (var milestone in Model.Milestones) { <article class="job-card"><h3>@milestone.Title · @milestone.Status</h3><p>@milestone.Description</p><p>@milestone.ProgressUpdate</p></article> }
     </section>
     <section class="jobs-section">

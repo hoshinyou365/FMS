@@ -52,7 +52,7 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
         }
         else if (!job.Milestones.Any(milestone => milestone.Status == MilestoneStatus.Completed))
         {
-            return BadRequest("A completed legacy payment milestone is required before payment.");
+            return BadRequest("A completed job step is required before payment.");
         }
 
         return View(BuildViewModel(job, acceptedBid.Value, usesJobDetails, latestProgress));
@@ -113,7 +113,7 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
             if (model.PaymentPlan != expectedPlan)
                 return BadRequest("The selected payment plan is locked and cannot be changed.");
             if (expectedPlan == ProjectPaymentPlan.FullProject && model.ProjectMilestoneId.HasValue)
-                return BadRequest("A full-project payment cannot be linked to a milestone.");
+                return BadRequest("A full-project payment cannot be linked to a job step.");
             if (!job.FinalSubmittedAtUtc.HasValue || latestProgress != 100)
                 return BadRequest("The freelancer must submit the completed project at 100% before payment.");
         }
@@ -122,7 +122,7 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
             .ToList();
         if ((!usesJobDetails || job.PaymentPlan == ProjectPaymentPlan.PerMilestone)
             && completedMilestones.Count == 0)
-            return BadRequest("A completed legacy payment milestone is required before payment.");
+            return BadRequest("A completed job step is required before payment.");
 
         if (model.PaymentPlan == ProjectPaymentPlan.PerMilestone)
         {
@@ -133,7 +133,7 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
                 || payableMilestones.Sum(milestone => milestone.PaymentAmount!.Value) != acceptedBid.Value)
             {
                 TempData["PaymentNotice"] =
-                    $"Set every active milestone amount so the total equals the accepted proposal ({acceptedBid.Value:C}) before paying by milestone.";
+                    $"Set every active job-step amount so the total equals the accepted proposal ({acceptedBid.Value:C}) before paying by step.";
                 return RedirectToAction(nameof(Project), new { id = job.JobRequestId });
             }
         }
@@ -200,7 +200,7 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
         {
             if (model.ProjectMilestoneId is not int milestoneId)
             {
-                return BadRequest("Choose a completed milestone to pay.");
+                return BadRequest("Choose a completed job step to pay.");
             }
 
             var milestone = completedMilestones.SingleOrDefault(item => item.ProjectMilestoneId == milestoneId);

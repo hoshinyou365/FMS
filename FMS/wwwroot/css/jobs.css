@@ -56,6 +56,13 @@
 .jobs-section > h2, .jobs-section-heading h2 { margin: 0; font-size: 20px; font-weight: 600; }
 .jobs-section-heading { justify-content: flex-start; margin-bottom: 12px; }
 .jobs-section-heading > span { min-width: 23px; padding: 4px; border-radius: 50%; background: #edf2e8; color: #214e3f; font-size: 10px; text-align: center; }
+.jobs-add-step { margin-left: auto; }
+.jobs-add-step-trigger { display: inline-flex; align-items: center; gap: 8px; color: #214e3f; font-size: 11px; font-weight: 700; cursor: pointer; list-style: none; }
+.jobs-add-step-trigger::-webkit-details-marker { display: none; }
+.jobs-add-step-icon { width: 26px; height: 26px; display: inline-grid; place-items: center; border-radius: 50%; background: #214e3f; color: #fff; font-size: 20px; font-weight: 400; line-height: 1; }
+.jobs-add-step > .jobs-form { position: relative; z-index: 1; min-width: min(320px, 85vw); margin-top: 12px; padding: 18px; box-shadow: 0 8px 26px rgba(34, 52, 42, .08); }
+.jobs-step-title-link { color: #214e3f; font-size: 13px; font-weight: 700; text-decoration: none; }
+.jobs-step-title-link:hover { color: #46735f; text-decoration: underline; }
 .proposal-card .job-detail-description { margin-bottom: 0; }
 .project-progress { height: 12px; margin: 12px 0; overflow: hidden; border-radius: 8px; background: #e8ece6; }
 .project-progress span { display: block; height: 100%; border-radius: inherit; background: #214e3f; transition: width .2s ease; }

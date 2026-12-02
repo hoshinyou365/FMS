@@ -10,7 +10,9 @@
             <option value="">Any category</option>
             @foreach (var category in Model.Categories)
             {
-                <option value="@category.CategoryId" selected="@(Model.CategoryId == category.CategoryId)">@category.CategoryName</option>
+                <option value="@category.CategoryId"
+                        data-template-key="@FMS.Services.JobProgressTemplateCatalog.Recommend(category.CategoryName)"
+                        selected="@(Model.CategoryId == category.CategoryId)">@category.CategoryName</option>
             }
         </select>
     </div>
