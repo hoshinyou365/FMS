@@ -44,6 +44,28 @@ public sealed class LoginViewModel
     public bool RememberMe { get; set; }
 }
 
+public sealed class ForgotPasswordViewModel
+{
+    [Required, EmailAddress, StringLength(254)]
+    [Display(Name = "Email address")]
+    public string Email { get; set; } = "";
+}
+
+public sealed class ResetPasswordViewModel
+{
+    [Required]
+    public string Token { get; set; } = "";
+
+    [Required, StringLength(100, MinimumLength = 8)]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = "";
+
+    [Required, Compare(nameof(Password))]
+    [DataType(DataType.Password)]
+    [Display(Name = "Confirm password")]
+    public string ConfirmPassword { get; set; } = "";
+}
+
 public sealed class EditProfileViewModel
 {
     [Required, StringLength(100)]

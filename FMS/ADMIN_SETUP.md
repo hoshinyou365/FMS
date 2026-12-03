@@ -43,6 +43,23 @@ Sign in at `/Account/Login`. Admin redirects to `/Admin`; SuperAdmin redirects t
 
 The SuperAdmin dashboard provides role/status totals, combined search and filters, 20-account pages, and account details. Account details provide role and status changes with required reasons. `/SuperAdmin/Audit` provides read-only, searchable 20-record pages. Navigation links reuse `/Admin/Projects`, `/Admin/Payments`, `/Enquiries`, and `/Reviews/Moderation`.
 
+### Password reset email
+
+Forgot-password links are protected, expire after one hour, and can be used only once. Configure the following keys through User Secrets locally or protected deployment environment variables; do not commit SMTP credentials:
+
+| Key | Purpose |
+| --- | --- |
+| `PasswordResetEmail__SmtpHost` | SMTP server hostname |
+| `PasswordResetEmail__SmtpPort` | SMTP server port (defaults to 587) |
+| `PasswordResetEmail__SmtpUserName` / `PasswordResetEmail__SmtpPassword` | Optional SMTP credentials (supply both or neither) |
+| `PasswordResetEmail__EnableSsl` | Enable SMTP TLS (defaults to `true`) |
+| `PasswordResetEmail__FromAddress` | Valid sender email address |
+| `PasswordResetEmail__FromName` | Sender display name (defaults to `FMS`) |
+| `PasswordResetEmail__PublicBaseUrl` | Public site origin, e.g. `https://fms.example.com`, with no path, query, or fragment |
+
+Password reset is unavailable until SMTP and the public origin are configured. Successful resets increment the account authorization version, invalidating existing sign-in sessions and the reset link.
+For multi-instance deployments, persist and share the ASP.NET Core Data Protection key ring between instances so a link created by one instance can be validated by another.
+
 Administrative access does not grant Client/Freelancer identities or bypass marketplace ownership rules. Payment verification retains its existing behavior: the app does not process card, bank, or e-wallet transactions. Check the submitted reference against actual received funds before marking a payment successful.
 
 ## Account changes and audit behavior

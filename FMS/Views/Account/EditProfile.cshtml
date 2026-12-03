@@ -134,6 +134,23 @@
                 <!-- PERSONAL FIELDS -->
                 <div class="profile-fields">
 
+                    <div class="profile-field profile-field-full">
+                        <label for="FullName">Full name</label>
+
+                        <input id="FullName"
+                               name="PersonalInfo.FullName"
+                               type="text"
+                               value="@personal.FullName"
+                               maxlength="100"
+                               autocomplete="name"
+                               required />
+
+                        @Html.ValidationMessageFor(
+                            model => model.PersonalInfo.FullName,
+                            "",
+                            new { @class = "profile-field-error" })
+                    </div>
+
                     <div class="profile-field">
                         <label for="Email">Email address</label>
 

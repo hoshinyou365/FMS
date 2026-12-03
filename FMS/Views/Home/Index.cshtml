@@ -9,7 +9,7 @@
     ViewData["HeaderVariant"] = "landing";
 }
 
-    <main>
+    <main id="top">
         <section class="hero" aria-labelledby="hero-title">
             <div class="hero-copy">
                 <p class="eyebrow"><span class="eyebrow-dot"></span> GOOD WORK, GREAT PEOPLE</p>
@@ -40,13 +40,49 @@
         <section class="trust-strip" aria-label="Marketplace highlights">
             <span>MADE FOR THE WAY YOU WORK</span>
             <p><strong>One great connection</strong> can change everything.</p>
-            <div class="trust-stat"><strong>140+</strong><span>creative fields</span></div>
+            <div class="trust-stat"><strong>6</strong><span>professional categories</span></div>
             <div class="trust-stat">
                 @if (ViewData["PublicReviewAverage"] is double average)
                 { <strong>@average.ToString("0.0")<span class="rating-star" aria-hidden="true">&#9733;</span></strong><span>from @ViewData["PublicReviewCount"] public reviews</span> }
                 else { <strong>No reviews yet</strong><span>client feedback</span> }
             </div>
             <div class="trust-stat"><strong>24/7</strong><span>ideas in motion</span></div>
+        </section>
+
+        <section class="category-showcase section-wrap" aria-labelledby="category-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">A PLACE FOR EVERY KIND OF GOOD WORK</p>
+                    <h2 id="category-title">Find your kind of creative.</h2>
+                </div>
+                <a class="text-link" href="/Services">Explore all services <span aria-hidden="true">&#8594;</span></a>
+            </div>
+            <div class="category-cards">
+                <a class="category-card category-design" href="/Services?q=Graphic%20Design">
+                    <span class="category-card-number">01 / VISUAL</span>
+                    <strong>Graphic design</strong>
+                    <span>Identity, illustration and the details people remember.</span>
+                    <span class="category-card-arrow" aria-hidden="true">&#8599;</span>
+                </a>
+                <a class="category-card category-web" href="/Services?q=Web%20Development">
+                    <span class="category-card-number">02 / DIGITAL</span>
+                    <strong>Web development</strong>
+                    <span>Websites, apps and tools made to move ideas forward.</span>
+                    <span class="category-card-arrow" aria-hidden="true">&#8599;</span>
+                </a>
+                <a class="category-card category-writing" href="/Services?q=Writing">
+                    <span class="category-card-number">03 / WORDS</span>
+                    <strong>Writing &amp; content</strong>
+                    <span>Clear words and stories that connect with your audience.</span>
+                    <span class="category-card-arrow" aria-hidden="true">&#8599;</span>
+                </a>
+                <a class="category-card category-video" href="/Services?q=Video">
+                    <span class="category-card-number">04 / MOTION</span>
+                    <strong>Video &amp; animation</strong>
+                    <span>Bring your message to life, frame by thoughtful frame.</span>
+                    <span class="category-card-arrow" aria-hidden="true">&#8599;</span>
+                </a>
+            </div>
         </section>
 
         <section class="discover section-wrap" id="explore" aria-labelledby="discover-title">
@@ -85,11 +121,105 @@
             <div class="browse-more"><a class="browse-button" href="/Services">Browse all services <span aria-hidden="true">&#8599;</span></a><span>Discover services from independent freelancers.</span></div>
         </section>
 
-        <section class="join-band" id="how-it-works">
-            <div class="join-band-inner"><p class="eyebrow">YOUR NEXT GREAT COLLABORATION</p><h2>Make room for<br /><em>good work.</em></h2><p>Bring your next idea to a community built around making it real.</p><a href="#join" class="join-band-button">Meet your people <span aria-hidden="true">&#8599;</span></a></div>
+        <section class="about-section section-wrap" id="about" aria-labelledby="about-title">
+            <div class="about-copy">
+                <p class="eyebrow">A MARKETPLACE BUILT AROUND PEOPLE</p>
+                <h2 id="about-title">Good work is personal.</h2>
+                <p>FMS brings clients and independent freelancers together to make projects happen. Explore services, compare the work on offer, and start a conversation with someone whose skills fit your idea.</p>
+                <p>Freelancers can share their expertise, publish services and respond to project opportunities—all from one workspace.</p>
+                <a class="text-link" href="/Account/Register">Get started with FMS <span aria-hidden="true">&#8594;</span></a>
+            </div>
+            <div class="about-note">
+                <span class="about-note-mark" aria-hidden="true">F</span>
+                <p>Thoughtful people.<br /><strong>Work worth doing.</strong></p>
+                <span class="about-note-caption">CLIENTS + INDEPENDENT TALENT</span>
+            </div>
+        </section>
+
+        <section class="how-section section-wrap" id="how-it-works" aria-labelledby="how-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">SIMPLE BY DESIGN</p>
+                    <h2 id="how-title">From first thought to finished work.</h2>
+                </div>
+                <p class="how-intro">A clear place to find talent, shape the project and keep the collaboration moving.</p>
+            </div>
+            <div class="how-steps">
+                <article class="how-step">
+                    <span>01</span>
+                    <h3>Explore your options</h3>
+                    <p>Browse services or find freelancers by the skills and experience your project needs.</p>
+                </article>
+                <article class="how-step">
+                    <span>02</span>
+                    <h3>Make a connection</h3>
+                    <p>Share your brief, compare proposals and agree on the details before work begins.</p>
+                </article>
+                <article class="how-step">
+                    <span>03</span>
+                    <h3>Manage the work</h3>
+                    <p>Use your workspace to follow project updates, contracts, payments and reviews.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="faq-section section-wrap" id="faq" aria-labelledby="faq-title">
+            <div class="faq-heading">
+                <p class="eyebrow">A FEW HELPFUL ANSWERS</p>
+                <h2 id="faq-title">Good questions.</h2>
+                <p>Everything you need to get started with FMS.</p>
+            </div>
+            <div class="faq-list">
+                <details>
+                    <summary>Is FMS for clients or freelancers?</summary>
+                    <p>Both. Clients can discover talent and post project opportunities; freelancers can build a profile, publish services and submit proposals.</p>
+                </details>
+                <details>
+                    <summary>How do I get started?</summary>
+                    <p>Create a free account and choose whether you’re joining as a Client or Freelancer. Your workspace will show the tools available for your role.</p>
+                </details>
+                <details>
+                    <summary>How do I reset my password?</summary>
+                    <p>Choose “Forgot your password?” on the log-in page and enter your account email. If that email belongs to an active account, we’ll send a link that expires after one hour.</p>
+                </details>
+                <details>
+                    <summary>Where can I get help with an account or project?</summary>
+                    <p>Sign in and open an enquiry from your workspace to contact the FMS support team.</p>
+                </details>
+            </div>
+        </section>
+
+        <section class="join-band">
+            <div class="join-band-inner"><p class="eyebrow">YOUR NEXT GREAT COLLABORATION</p><h2>Make room for<br /><em>good work.</em></h2><p>Bring your next idea to a community built around making it real.</p><a href="/Account/Register" class="join-band-button">Meet your people <span aria-hidden="true">&#8599;</span></a></div>
             <div class="join-band-art" aria-hidden="true"><div class="band-art-image"></div><span class="band-stamp">GOOD<br />WORK<br /><b>↗</b></span></div>
         </section>
     </main>
 
-    <footer class="site-footer" id="join"><a class="wordmark footer-wordmark" href="/">fms<span>.</span></a><span>Good work happens together.</span><span>© 2026 FMS Marketplace</span></footer>
-    <script src="/js/site.js"></script>
+    <footer class="site-footer">
+        <div class="footer-brand">
+            <a class="wordmark footer-wordmark" href="/" aria-label="FMS home">fms<span>.</span></a>
+            <p>Good work happens together.</p>
+        </div>
+        <div class="footer-column">
+            <strong>Explore</strong>
+            <a href="/Services">Browse services</a>
+            <a href="/Jobs">Find projects</a>
+            <a href="/Freelancers/FindFreelancers">Find freelancers</a>
+        </div>
+        <div class="footer-column">
+            <strong>About FMS</strong>
+            <a href="#about">Our community</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#faq">FAQs</a>
+        </div>
+        <div class="footer-column">
+            <strong>Your account</strong>
+            <a href="/Account/Login">Log in</a>
+            <a href="/Account/Register">Join FMS</a>
+            <a href="/Account/ForgotPassword">Reset password</a>
+        </div>
+        <div class="footer-bottom">
+            <span>© @DateTime.UtcNow.Year FMS Marketplace</span>
+            <a href="#top" aria-label="Back to top">Back to top ↑</a>
+        </div>
+    </footer>

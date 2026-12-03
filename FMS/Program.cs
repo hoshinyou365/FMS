@@ -19,6 +19,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 builder.Services.AddFmsAuthorization();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.Configure<PasswordResetEmailOptions>(
+    builder.Configuration.GetSection(PasswordResetEmailOptions.SectionName));
+builder.Services.AddScoped<PasswordResetEmailSender>();
 builder.Services.AddScoped<AccountAdministrationService>();
 builder.Services.AddScoped<PrivilegedAccountProvisioner>();
 builder.Services.AddScoped<NotificationService>();
@@ -39,6 +42,14 @@ builder.Services.AddScoped<FreelancerRecommendationService>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("password-reset", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(15),
+            QueueLimit = 0
+        }));
     options.AddPolicy("recommendations", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));

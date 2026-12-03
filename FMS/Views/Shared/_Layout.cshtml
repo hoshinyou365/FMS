@@ -38,6 +38,13 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+        try {
+            if (localStorage.getItem("fms-theme") === "dark") {
+                document.documentElement.dataset.theme = "dark";
+            }
+        } catch { }
+    </script>
 
     @if (ViewData["Description"] is string description)
     {
@@ -65,6 +72,7 @@
     }
 
     <link rel="stylesheet" href="/css/workspace-layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/dark-mode.css" asp-append-version="true" />
 </head>
 
 <body class="@bodyClass">
@@ -184,6 +192,7 @@
         <script src="/js/reviews.js" asp-append-version="true" defer></script>
     }
     @await RenderSectionAsync("Scripts", required: false)
+    <script src="/js/site.js" asp-append-version="true" defer></script>
 
 </body>
 </html>

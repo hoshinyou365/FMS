@@ -19,6 +19,10 @@
             <p class="eyebrow">YOUR FMS ACCOUNT</p>
             <h2 id="login-title">Welcome back.</h2>
             <p class="form-subtitle">Log in to continue to your workspace.</p>
+            @if (TempData["PasswordResetNotice"] is string resetNotice)
+            {
+                <p class="password-reset-notice" role="status">@resetNotice</p>
+            }
             @if (!ViewData.ModelState.IsValid)
             {
                 @Html.ValidationSummary(false, "", new { @class = "form-validation" })
@@ -31,6 +35,7 @@
                 <label for="Password">Password</label>
                 <input id="Password" name="Password" type="password" autocomplete="current-password" required />
 
+                <p class="account-switch login-reset-link"><a href="/Account/ForgotPassword">Forgot your password?</a></p>
                 <label class="remember-option"><input type="checkbox" name="RememberMe" value="true" /> Keep me signed in</label>
                 <button class="account-submit" type="submit">Log in <span aria-hidden="true">&#8599;</span></button>
             </form>

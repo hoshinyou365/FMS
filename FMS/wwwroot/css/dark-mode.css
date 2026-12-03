@@ -1,0 +1,194 @@
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #edf2ed;
+    --muted: #a8b4aa;
+    --line: #36443b;
+    --paper: #121914;
+    --white: #1b251e;
+    --green: #9dc5a5;
+    --lime: #c4ee76;
+    --coral: #ef9479;
+}
+
+html[data-theme="dark"] body {
+    background: #121914;
+    color: #edf2ed;
+}
+
+html[data-theme="dark"] .site-header.menu-bar,
+html[data-theme="dark"] .account-header.menu-bar {
+    border-color: #303d34;
+    background: #151e18;
+}
+
+html[data-theme="dark"] .main-nav a,
+html[data-theme="dark"] .sell-link,
+html[data-theme="dark"] .login-link,
+html[data-theme="dark"] .site-header .login-link,
+html[data-theme="dark"] .site-header .sell-link {
+    color: #d1dbd2;
+}
+
+html[data-theme="dark"] .account-header .wordmark,
+html[data-theme="dark"] .hero h1,
+html[data-theme="dark"] .section-heading h2,
+html[data-theme="dark"] .about-copy h2,
+html[data-theme="dark"] .faq-heading h2,
+html[data-theme="dark"] .how-step h3,
+html[data-theme="dark"] .gig-title,
+html[data-theme="dark"] .job-post-card .gig-title {
+    color: #edf2ed;
+}
+
+html[data-theme="dark"] .account-page,
+html[data-theme="dark"] .profile-page,
+html[data-theme="dark"] .workspace-page,
+html[data-theme="dark"] .admin-page {
+    background: #121914;
+    color: #edf2ed;
+}
+
+html[data-theme="dark"] .profile-page {
+    background: radial-gradient(ellipse at 86% 14%, rgba(196, 238, 118, .07), transparent 30rem), #121914;
+}
+
+html[data-theme="dark"] .workspace-sidebar,
+html[data-theme="dark"] .profile-card,
+html[data-theme="dark"] .account-form-panel,
+html[data-theme="dark"] [class*="-card"],
+html[data-theme="dark"] [class*="-panel"],
+html[data-theme="dark"] .notification-popover {
+    border-color: #36443b;
+    background-color: #1b251e;
+    color: #edf2ed;
+}
+
+html[data-theme="dark"] .sidebar-brand,
+html[data-theme="dark"] .sidebar-profile-info strong,
+html[data-theme="dark"] .profile-type strong,
+html[data-theme="dark"] .profile-card-heading h2,
+html[data-theme="dark"] .profile-summary-card h2,
+html[data-theme="dark"] .account-form-panel h2,
+html[data-theme="dark"] .profile-field label,
+html[data-theme="dark"] .professional-details-form .availability-panel strong,
+html[data-theme="dark"] .notification-popover-heading strong {
+    color: #edf2ed;
+}
+
+html[data-theme="dark"] .sidebar-link,
+html[data-theme="dark"] .sidebar-profile-info span,
+html[data-theme="dark"] .profile-heading > div > p:last-child,
+html[data-theme="dark"] .profile-card-heading p,
+html[data-theme="dark"] .profile-summary-email,
+html[data-theme="dark"] .profile-tip p,
+html[data-theme="dark"] .account-intro > p:not(.eyebrow),
+html[data-theme="dark"] .form-subtitle,
+html[data-theme="dark"] .account-switch,
+html[data-theme="dark"] .job-post-description,
+html[data-theme="dark"] .faq-list details p {
+    color: #a8b4aa;
+}
+
+html[data-theme="dark"] .sidebar-link:hover,
+html[data-theme="dark"] .workspace-sidebar .notification-bell-link,
+html[data-theme="dark"] .notification-bell-link,
+html[data-theme="dark"] .profile-tip,
+html[data-theme="dark"] .professional-details-form .availability-panel,
+html[data-theme="dark"] .how-section {
+    border-color: #36443b;
+    background: #202c24;
+}
+
+html[data-theme="dark"] .profile-field input,
+html[data-theme="dark"] .professional-details-form .profile-field input:not([type="hidden"]),
+html[data-theme="dark"] .professional-details-form .profile-field textarea,
+html[data-theme="dark"] .professional-details-form .profile-field select,
+html[data-theme="dark"] .account-form > input,
+html[data-theme="dark"] .account-form > select,
+html[data-theme="dark"] .search-form,
+html[data-theme="dark"] .sort-button {
+    border-color: #435248;
+    background: #131b16;
+    color: #edf2ed;
+}
+
+html[data-theme="dark"] .hero,
+html[data-theme="dark"] .category-showcase,
+html[data-theme="dark"] .about-section,
+html[data-theme="dark"] .discover,
+html[data-theme="dark"] .faq-section {
+    background-color: #121914;
+}
+
+html[data-theme="dark"] .trust-strip,
+html[data-theme="dark"] .how-section {
+    border-color: #303d34;
+    background-color: #1a241d;
+}
+
+html[data-theme="dark"] .trust-strip,
+html[data-theme="dark"] .trust-strip > p,
+html[data-theme="dark"] .category-card,
+html[data-theme="dark"] .how-step {
+    color: #edf2ed;
+}
+
+html[data-theme="dark"] .category-card,
+html[data-theme="dark"] .category-web,
+html[data-theme="dark"] .category-writing,
+html[data-theme="dark"] .category-video,
+html[data-theme="dark"] .about-note,
+html[data-theme="dark"] .how-step {
+    border-color: #36443b;
+    background: #202c24;
+}
+
+html[data-theme="dark"] .category-card-number,
+html[data-theme="dark"] .category-card > span:nth-last-child(2),
+html[data-theme="dark"] .how-intro {
+    color: #a8b4aa;
+}
+
+html[data-theme="dark"] .about-note p,
+html[data-theme="dark"] .faq-list summary {
+    color: #edf2ed;
+}
+
+html[data-theme="dark"] .category-card-arrow,
+html[data-theme="dark"] .faq-list summary::after {
+    color: #b7d7bb;
+}
+
+html[data-theme="dark"] .site-footer {
+    background: #0c120e;
+}
+
+html[data-theme="dark"] .join-band {
+    background: #203d30;
+}
+
+html[data-theme="dark"] .theme-toggle {
+    border-color: #526457;
+    background: transparent;
+    color: #d7e5d8;
+}
+
+html[data-theme="dark"] .theme-toggle:hover,
+html[data-theme="dark"] .sidebar-link:hover {
+    background: #26352b;
+}
+
+html[data-theme="dark"] .sidebar-link.is-active {
+    background: #315a43;
+    color: #fff;
+}
+
+html[data-theme="dark"] .account-header p,
+html[data-theme="dark"] .account-header p a {
+    color: #d7e5d8;
+}
+
+html[data-theme="dark"] .account-intro h1 em,
+html[data-theme="dark"] .hero h1 em {
+    color: #a9d2ad;
+}

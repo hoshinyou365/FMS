@@ -29,9 +29,15 @@
             <a href="#explore">Explore</a>
             <a href="/Services">Browse services</a>
             <a href="#how-it-works">How it works</a>
+            <a href="#about">About</a>
+            <a href="#faq">FAQ</a>
         </nav>
 
         <div class="header-actions">
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
+                <span aria-hidden="true">&#9681;</span>
+                <span class="theme-toggle-label">Dark mode</span>
+            </button>
             @if (isAuthenticated)
             {
                 @if (isAdmin)
@@ -75,6 +81,10 @@ else if (headerVariant == "account")
                 @ViewData["AccountHeaderLink"]
             </a>
         </p>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
+            <span aria-hidden="true">&#9681;</span>
+            <span class="theme-toggle-label">Dark mode</span>
+        </button>
     </header>
 }
 else
@@ -255,6 +265,11 @@ else
         </nav>
 
         <div id="workspace-account" class="sidebar-bottom">
+
+            <button class="sidebar-link theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
+                <span aria-hidden="true">&#9681;</span>
+                <span class="theme-toggle-label">Dark mode</span>
+            </button>
 
             @if (isAuthenticated)
             {

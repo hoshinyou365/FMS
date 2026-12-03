@@ -5,9 +5,13 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text.Json;
+using System.Net.Mail;
 
 namespace FMS.Controllers;
 
@@ -15,10 +19,16 @@ public sealed class AccountController(
     DB db,
     IPasswordHasher<User> passwordHasher,
     IWebHostEnvironment environment,
-    GeminiProfileIntroductionService geminiProfileIntroduction) : Controller
+    GeminiProfileIntroductionService geminiProfileIntroduction,
+    PasswordResetEmailSender passwordResetEmailSender,
+    IDataProtectionProvider dataProtectionProvider,
+    ILogger<AccountController> logger) : Controller
 {
     private const long MaxProfilePhotoLength = 5 * 1024 * 1024;
     private const string ProfilePhotoDirectory = "uploads/profiles";
+    private static readonly TimeSpan PasswordResetTokenLifetime = TimeSpan.FromHours(1);
+    private readonly IDataProtector passwordResetProtector =
+        dataProtectionProvider.CreateProtector("FMS.PasswordReset.v1");
 
     [AllowAnonymous]
     [HttpGet]
@@ -112,6 +122,133 @@ public sealed class AccountController(
 
         await SignInAsync(user, model.RememberMe);
         return RedirectToRoleHome(user.Role);
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult ForgotPassword()
+    {
+        return View(new ForgotPasswordViewModel());
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("password-reset")]
+    public async Task<IActionResult> ForgotPassword(
+        ForgotPasswordViewModel model,
+        CancellationToken token)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        if (passwordResetEmailSender.ConfigurationError is string configurationError)
+        {
+            ModelState.AddModelError(string.Empty, configurationError);
+            return View(model);
+        }
+
+        var normalizedEmail = NormalizeEmail(model.Email);
+        var user = await db.Users.SingleOrDefaultAsync(
+            account => account.NormalizedEmail == normalizedEmail
+                && account.AccountStatus == AccountStatus.Active,
+            token);
+
+        if (user is not null)
+        {
+            var resetToken = CreatePasswordResetToken(user);
+            var resetUrl = passwordResetEmailSender.CreateResetUrl(resetToken);
+
+            try
+            {
+                await passwordResetEmailSender.SendPasswordResetAsync(
+                    user.Email,
+                    user.FullName,
+                    resetUrl,
+                    token);
+            }
+            catch (SmtpException exception)
+            {
+                logger.LogError(exception, "Password reset email delivery failed.");
+                ModelState.AddModelError(
+                    string.Empty,
+                    "The reset email could not be sent right now. Please try again later.");
+                return View(model);
+            }
+        }
+
+        TempData["PasswordResetNotice"] =
+            "If an active account uses that email, a password reset link has been sent.";
+        return RedirectToAction(nameof(ForgotPassword));
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> ResetPassword(string? token, CancellationToken cancellationToken)
+    {
+        if (!TryReadPasswordResetToken(token, out var resetData))
+        {
+            return InvalidPasswordReset();
+        }
+
+        var userExists = await db.Users.AsNoTracking().AnyAsync(
+            user => user.Id == resetData.UserId
+                && user.AccountStatus == AccountStatus.Active
+                && user.AuthorizationVersion == resetData.AuthorizationVersion,
+            cancellationToken);
+
+        if (!userExists)
+        {
+            return InvalidPasswordReset();
+        }
+
+        return View(new ResetPasswordViewModel { Token = token! });
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(
+        ResetPasswordViewModel model,
+        CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        if (!TryReadPasswordResetToken(model.Token, out var resetData))
+        {
+            return InvalidPasswordReset(model);
+        }
+
+        var user = await db.Users.SingleOrDefaultAsync(
+            account => account.Id == resetData.UserId
+                && account.AccountStatus == AccountStatus.Active
+                && account.AuthorizationVersion == resetData.AuthorizationVersion,
+            cancellationToken);
+
+        if (user is null)
+        {
+            return InvalidPasswordReset(model);
+        }
+
+        user.PasswordHash = passwordHasher.HashPassword(user, model.Password);
+        user.AuthorizationVersion = checked(user.AuthorizationVersion + 1);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return InvalidPasswordReset(model);
+        }
+
+        TempData["PasswordResetNotice"] = "Your password has been reset. Sign in with your new password.";
+        return RedirectToAction(nameof(Login));
     }
 
 
@@ -555,4 +692,60 @@ public sealed class AccountController(
     {
         return email.Trim().ToUpperInvariant();
     }
+
+    private string CreatePasswordResetToken(User user)
+    {
+        var payload = new PasswordResetToken(
+            user.Id,
+            user.AuthorizationVersion,
+            DateTimeOffset.UtcNow.Add(PasswordResetTokenLifetime).ToUnixTimeSeconds());
+        return passwordResetProtector.Protect(JsonSerializer.Serialize(payload));
+    }
+
+    private bool TryReadPasswordResetToken(string? token, out PasswordResetToken resetData)
+    {
+        resetData = default!;
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return false;
+        }
+
+        try
+        {
+            var payload = passwordResetProtector.Unprotect(token);
+            var parsed = JsonSerializer.Deserialize<PasswordResetToken>(payload);
+            if (parsed is null
+                || parsed.UserId <= 0
+                || parsed.AuthorizationVersion < 0
+                || parsed.ExpiresAtUnixSeconds <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+            {
+                return false;
+            }
+
+            resetData = parsed;
+            return true;
+        }
+        catch (CryptographicException)
+        {
+            return false;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private IActionResult InvalidPasswordReset(ResetPasswordViewModel? model = null)
+    {
+        ViewData["InvalidPasswordReset"] = true;
+        ModelState.AddModelError(
+            string.Empty,
+            "This password reset link is invalid or has expired. Request a new link.");
+        return View("ResetPassword", model ?? new ResetPasswordViewModel());
+    }
+
+    private sealed record PasswordResetToken(
+        int UserId,
+        long AuthorizationVersion,
+        long ExpiresAtUnixSeconds);
 }
