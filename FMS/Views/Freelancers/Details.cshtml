@@ -275,15 +275,9 @@
 
         </section>
 
-        <!-- REVIEWS -->
-        <section class="freelancer-profile-section freelancer-reviews-section">
-            <div class="freelancer-section-heading">
-                <p class="freelancer-section-eyebrow">CLIENT FEEDBACK</p>
-                <h2>Ratings &amp; Reviews</h2>
-            </div>
-
+        <div class="freelancer-reviews-section">
             @await Html.PartialAsync("~/Views/Shared/_ReviewList.cshtml", Model.Reviews)
-        </section>
+        </div>
 
     </div>
 </main>

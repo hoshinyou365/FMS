@@ -1,0 +1,8 @@
+@model double
+@{
+    var fill = (Math.Clamp(Model, 0, 5) * 20).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+<span class="review-stars-display" aria-hidden="true">
+    <span>&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+    <span class="review-stars-fill" style="width: @(fill)%">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+</span>

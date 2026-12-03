@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Http.Extensions;
 
 namespace FMS.Controllers;
 
@@ -25,6 +26,9 @@ public sealed class ReviewErrorFilter(ILogger<ReviewErrorFilter> logger) : IExce
     {
         var data = new ViewDataDictionary(context.HttpContext.RequestServices.GetRequiredService<IModelMetadataProvider>(), context.ModelState);
         data["ReviewError"] = message;
+        var request = context.HttpContext.Request;
+        if (status == 503 && HttpMethods.IsGet(request.Method))
+            data["ReviewRetry"] = request.GetEncodedPathAndQuery();
         return new ViewResult { ViewName = "~/Views/Reviews/Error.cshtml", ViewData = data, StatusCode = status };
     }
 }

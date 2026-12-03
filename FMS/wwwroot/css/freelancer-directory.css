@@ -288,15 +288,31 @@
     gap: 12px;
 }
 
-.directory-rate strong {
-    display: block;
-    color: #214e3f;
-    font-size: 15px;
+.directory-card-metrics {
+    display: grid;
+    gap: 4px;
 }
 
-.directory-rate span {
-    color: #879189;
-    font-size: 11px;
+.directory-rating {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 5px;
+    margin: 0;
+    color: var(--green);
+    font-size: 14px;
+}
+
+.directory-rating-count,
+.directory-rate,
+.directory-rating-empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.directory-rating-count {
+    white-space: nowrap;
 }
 
 .directory-view-button {

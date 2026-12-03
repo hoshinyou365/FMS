@@ -2,7 +2,7 @@
 @{ Layout = "~/Views/Shared/_Layout.cshtml"; ViewData["LayoutVariant"] = "review"; ViewData["Title"] = "Delete review"; }
 <a class="jobs-back-link" href="/Reviews">&#8592; My reviews</a><h1>Delete this review?</h1>
 <p class="jobs-lead">It will be removed from public listings and rating calculations. Internal moderation records are retained.</p>
-<article class="review-card"><h2>@Model.Title</h2><p>@Model.Rating out of 5 stars</p><p class="review-content">@Model.Comment</p></article>
+<article class="review-card"><h2>@(string.IsNullOrWhiteSpace(Model.Title) ? "Your rating" : Model.Title)</h2><p>@Model.Rating out of 5 stars</p><p class="review-content">@Model.Comment</p></article>
 <form method="post" action="/Reviews/Delete/@Model.ReviewId">@Html.AntiForgeryToken()<input type="hidden" name="rowVersion" value="@Convert.ToBase64String(Model.RowVersion)" />
     <div class="jobs-form-actions"><button type="submit" class="jobs-danger-button">Yes, delete my review</button><a class="jobs-text-link" href="/Reviews">Keep review</a></div>
 </form>

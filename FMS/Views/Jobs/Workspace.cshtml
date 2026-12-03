@@ -3,7 +3,7 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = $"Workspace — {Model.Job.Title}";
     ViewData["BodyClass"] = "workspace-page";
-    ViewData["PageStyles"] = new[] { "/css/jobs.css" };
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/reviews.css" };
     var activeSteps = Model.Milestones.Where(step => step.Status != FMS.Models.MilestoneStatus.Cancelled).ToList();
     var currentProgress = Model.LatestProgressPercentage ?? 0;
     var canManageSteps = Model.IsOwner
@@ -323,32 +323,34 @@
         <section class="jobs-section">
             <h2>Project complete</h2>
             <p>The client approved the final project and the full agreed payment was verified. Both parties can leave a review.</p>
-            @if (Model.IsOwner && Model.CanReviewProject)
+            @if ((Model.IsOwner && Model.CanReviewProject) || (Model.IsHiredFreelancer && Model.CanReviewCustomer))
             {
-                <a class="jobs-button" href="/Reviews/CreateProject?jobRequestId=@Model.Job.JobRequestId">Review this freelancer</a>
-            }
-            else if (Model.IsOwner && Model.HasCustomerProjectReview)
-            {
-                <p>You have submitted your review for the freelancer.</p>
-            }
-            @if (Model.IsHiredFreelancer && Model.CanReviewCustomer)
-            {
-                <a class="jobs-button" href="/Reviews/CreateProject?jobRequestId=@Model.Job.JobRequestId">Review this client</a>
-            }
-            else if (Model.IsHiredFreelancer && Model.HasFreelancerProjectReview)
-            {
-                <p>You have submitted your review for the client.</p>
+                <a class="jobs-button" href="/Reviews/CreateProject?jobRequestId=@Model.Job.JobRequestId">Write a review</a>
             }
             @foreach (var review in Model.ProjectReviews)
             {
                 <article class="review-card">
                     <div class="review-card-top">
                         <strong>@review.Author.FullName</strong>
-                        <span class="review-stars" aria-label="@review.Rating out of 5 stars">@(new string('\u2605', review.Rating))@(new string('\u2606', 5 - review.Rating))</span>
+                        <p class="review-rating-line">
+                            @await Html.PartialAsync("_ReviewStars", (double)review.Rating)
+                            <span>@review.Rating out of 5</span>
+                        </p>
                     </div>
                     <p class="review-date">@(review.AuthorUserId == review.CustomerId ? "Client review" : "Freelancer review") · @review.ReviewDate.ToLocalTime().ToString("MMM d, yyyy")</p>
-                    <h3>@review.Title</h3>
-                    <p class="review-content">@review.Comment</p>
+                    @if (!string.IsNullOrWhiteSpace(review.Title))
+                    {
+                        <h3>@review.Title</h3>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(review.Comment))
+                    {
+                        <p class="review-content">@review.Comment</p>
+                    }
+                    @if ((Model.IsOwner && review.AuthorUserId == Model.Job.CustomerId)
+                        || (Model.IsHiredFreelancer && review.AuthorUserId == Model.Job.HiredFreelancerId))
+                    {
+                        <a class="jobs-text-link review-text-action" href="/Reviews/Edit/@review.ReviewId">Edit review</a>
+                    }
                 </article>
             }
         </section>

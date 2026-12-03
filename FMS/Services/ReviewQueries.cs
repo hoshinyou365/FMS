@@ -5,6 +5,60 @@ namespace FMS.Services;
 
 public static class ReviewQueries
 {
+    internal static IQueryable<Order> OrdersReadyForReview(DB db, int customerId) =>
+        db.Orders.AsNoTracking().Where(order => order.CustomerId == customerId
+            && order.OrderStatus == OrderStatus.Completed
+            && !db.Reviews.Any(review => review.OrderId == order.OrderId));
+
+    internal static IQueryable<JobRequest> ProjectsAwaitingReview(DB db, int userId, bool isFreelancer = false) =>
+        db.JobRequests.AsNoTracking().Where(job => (isFreelancer ? job.HiredFreelancerId == userId : job.CustomerId == userId)
+            && job.Status == JobRequestStatus.Closed
+            && !db.Reviews.Any(review => review.JobRequestId == job.JobRequestId && review.AuthorUserId == userId));
+
+    public static async Task SetCustomerActionsAsync(DB db, ReviewPage page, int customerId, int freelancerId, int? serviceId = null)
+    {
+        if (customerId == freelancerId) return;
+
+        var ownReviews = await db.Reviews.AsNoTracking()
+            .Where(review => review.AuthorUserId == customerId && review.CustomerId == customerId
+                && ((review.OrderItem != null && review.Order!.OrderStatus == OrderStatus.Completed
+                    && (serviceId.HasValue ? review.OrderItem.ServiceId == serviceId : review.OrderItem.Service.FreelancerId == freelancerId))
+                    || (!serviceId.HasValue && review.JobRequest != null && review.JobRequest.HiredFreelancerId == freelancerId
+                        && review.JobRequest.Status == JobRequestStatus.Closed)))
+            .OrderByDescending(review => review.ReviewDate).ThenByDescending(review => review.ReviewId)
+            .Select(review => new OwnReviewRating(review.ReviewId, review.Rating, review.IsHidden, review.JobRequestId))
+            .ToListAsync();
+        foreach (var review in ownReviews)
+        {
+            if (review.JobRequestId is int jobId && !await ProjectCompletion.IsCompleteAsync(db, jobId)) continue;
+            page.OwnReview = review;
+            break;
+        }
+
+        var orderItemId = await OrdersReadyForReview(db, customerId).SelectMany(order => order.OrderItems)
+            .Where(item => serviceId.HasValue ? item.ServiceId == serviceId : item.Service.FreelancerId == freelancerId)
+            .OrderByDescending(item => item.OrderId).ThenBy(item => item.OrderItemId)
+            .Select(item => (int?)item.OrderItemId).FirstOrDefaultAsync();
+        if (orderItemId.HasValue)
+        {
+            page.WriteReviewUrl = $"/Reviews/Create?orderItemId={orderItemId}";
+            return;
+        }
+
+        if (serviceId.HasValue) return;
+
+        var projectIds = await ProjectsAwaitingReview(db, customerId)
+            .Where(job => job.HiredFreelancerId == freelancerId)
+            .OrderByDescending(job => job.ProjectApprovedAtUtc).ThenByDescending(job => job.JobRequestId)
+            .Select(job => job.JobRequestId).ToListAsync();
+        foreach (var jobId in projectIds)
+        {
+            if (!await ProjectCompletion.IsCompleteAsync(db, jobId)) continue;
+            page.WriteReviewUrl = $"/Reviews/CreateProject?jobRequestId={jobId}";
+            break;
+        }
+    }
+
     public static IQueryable<Review> Public(IQueryable<Review> reviews) => reviews.Where(review => !review.IsHidden
         && review.DeletedAtUtc == null
         && ((review.OrderItem != null
@@ -48,6 +102,7 @@ public static class ReviewQueries
             Reviews = await ordered.AsNoTracking().Include(review => review.Author)
                 .Include(review => review.CustomerProfile).ThenInclude(profile => profile.User)
                 .Include(review => review.OrderItem).ThenInclude(item => item!.Service)
+                    .ThenInclude(service => service.FreelancerProfile).ThenInclude(profile => profile.User)
                 .Include(review => review.JobRequest).ThenInclude(job => job!.HiredFreelancer).ThenInclude(profile => profile!.User)
                 .Skip((filter.Page - 1) * 10).Take(10).ToListAsync()
         };

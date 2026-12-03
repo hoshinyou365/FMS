@@ -213,6 +213,14 @@ try
         return;
     }
 
+    if (args.Contains("--reviews-only", StringComparer.Ordinal))
+    {
+        await ReviewChecks.RunAsync(customer, other, admin, freelancer, anonymous, options, failures, Check);
+        Console.WriteLine($"\nAll {assertions} review and database checks passed.");
+        completed = true;
+        return;
+    }
+
     Check((await anonymous.GetAsync("/Enquiries")).StatusCode == HttpStatusCode.Unauthorized, "Anonymous visitors cannot access enquiries");
     Check((await freelancer.GetAsync("/Enquiries")).StatusCode == HttpStatusCode.Forbidden, "Freelancers cannot access the customer support module");
     Check((await admin.GetAsync("/Enquiries/Create")).StatusCode == HttpStatusCode.Forbidden, "Admins cannot submit enquiries as customers");

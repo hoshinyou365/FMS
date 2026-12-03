@@ -1,20 +1,19 @@
 @model FMS.Models.ReviewFormPage
-@{ Layout = "~/Views/Shared/_Layout.cshtml"; ViewData["LayoutVariant"] = "review"; ViewData["Title"] = Model.Id.HasValue ? "Edit review" : "Write a review"; }
-<a class="jobs-back-link" href="/Reviews">&#8592; My reviews</a><p class="eyebrow">YOUR EXPERIENCE, IN YOUR WORDS</p><h1>@ViewData["Title"]</h1>
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["LayoutVariant"] = "review";
+    ViewData["Title"] = Model.Id.HasValue ? "Edit review" : "Write a review";
+    var action = Model.Id.HasValue ? $"/Reviews/Edit/{Model.Id}" : $"/Reviews/Create?orderItemId={Model.Item.OrderItemId}";
+}
+<a class="jobs-back-link" href="/Reviews">&#8592; My reviews</a>
+<h1>@ViewData["Title"]</h1>
 <p class="jobs-lead">@Model.Item.Service.ServiceTitle &middot; Order #@Model.Item.OrderId</p>
-<form class="jobs-form review-form" method="post" action="@(Model.Id.HasValue ? $"/Reviews/Edit/{Model.Id}" : $"/Reviews/Create?orderItemId={Model.Item.OrderItemId}")">
+<form class="jobs-form review-form" method="post" action="@action" data-review-form>
     @Html.AntiForgeryToken()
-    @if (Model.Id.HasValue) { <input type="hidden" name="RowVersion" value="@Model.Form.RowVersion" /> }
-    <fieldset class="review-rating-input"><legend>Your rating (required)</legend><p id="rating-help">Use Tab to enter the star group, then arrow keys to choose a rating.</p>
-        <div class="review-star-options">
-            @for (var star = 1; star <= 5; star++) { <label><input type="radio" name="Rating" value="@star" checked="@(Model.Form.Rating == star)" required aria-describedby="rating-help rating-error" /><span><span aria-hidden="true">&#9733;</span> @star star@(star == 1 ? "" : "s")</span></label> }
-        </div>
-        @Html.ValidationMessage("Rating", null, new { id = "rating-error", @class = "review-field-error" })
-    </fieldset>
-    <label for="Title">Review title (required)</label><input id="Title" name="Title" value="@Model.Form.Title" minlength="3" maxlength="120" required aria-describedby="title-error" placeholder="A short summary of your experience" />
-    @Html.ValidationMessage("Title", null, new { id = "title-error", @class = "review-field-error" })
-    <label for="Comment">Your feedback (required)</label><textarea id="Comment" name="Comment" rows="7" minlength="10" maxlength="2000" required aria-describedby="comment-help comment-error">@Model.Form.Comment</textarea>
-    <small id="comment-help">Use 10 to 2,000 characters. Describe the work and collaboration. Do not include private information.</small>
-    @Html.ValidationMessage("Comment", null, new { id = "comment-error", @class = "review-field-error" })
-    <div class="jobs-form-actions"><button type="submit" class="jobs-button">@(Model.Id.HasValue ? "Save changes" : "Publish review") <span aria-hidden="true">&#8599;</span></button><a class="jobs-text-link" href="/Reviews">Cancel</a></div>
+    @await Html.PartialAsync("_ReviewFields", Model.Form)
+    <div class="jobs-form-actions">
+        <button type="submit" class="jobs-button">@(Model.Id.HasValue ? "Save changes" : "Publish review")</button>
+        <a class="jobs-text-link review-text-action" href="/Reviews">Cancel</a>
+    </div>
+    <p class="review-loading" role="status" data-review-status></p>
 </form>

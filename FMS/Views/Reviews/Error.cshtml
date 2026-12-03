@@ -1,2 +1,14 @@
 @{ Layout = "~/Views/Shared/_Layout.cshtml"; ViewData["LayoutVariant"] = "review"; ViewData["Title"] = "Reviews unavailable"; }
-<section class="jobs-empty"><h1>Let's try that again.</h1><p>@ViewData["ReviewError"]</p><a class="jobs-button" href="/Reviews">Back to reviews</a> <a class="jobs-text-link" href="/Services">Browse services</a></section>
+<section class="jobs-empty review-unavailable" aria-labelledby="review-error-title">
+    <h1 id="review-error-title">Reviews unavailable</h1>
+    <p>@ViewData["ReviewError"]</p>
+    @if (ViewData["ReviewRetry"] is string retryUrl)
+    {
+        <a class="jobs-button" href="@retryUrl">Try again</a>
+    }
+    else if (User.Identity?.IsAuthenticated == true)
+    {
+        <a class="jobs-button" href="/Reviews">Back to reviews</a>
+    }
+    <a class="jobs-text-link review-text-action" href="/Services">Browse services</a>
+</section>

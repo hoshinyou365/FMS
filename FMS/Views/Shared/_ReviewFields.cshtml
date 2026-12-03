@@ -1,0 +1,28 @@
+@model FMS.Models.ReviewInput
+@if (!string.IsNullOrEmpty(Model.RowVersion))
+{
+    <input type="hidden" name="RowVersion" value="@Model.RowVersion" />
+}
+<fieldset class="review-rating-input">
+    <legend>Your rating <span>(required)</span></legend>
+    <div class="review-star-options">
+        @for (var star = 1; star <= 5; star++)
+        {
+            <label>
+                <input type="radio" name="Rating" value="@star" checked="@(Model.Rating == star)" required aria-describedby="rating-error" />
+                <span>
+                    <span aria-hidden="true">&#9733;</span>
+                    @star star@(star == 1 ? "" : "s")
+                </span>
+            </label>
+        }
+    </div>
+    @Html.ValidationMessage("Rating", null, new { id = "rating-error", @class = "review-field-error" })
+</fieldset>
+<label for="Comment">Your feedback <span>(optional)</span></label>
+<textarea id="Comment" name="Comment" rows="5" maxlength="2000" aria-describedby="comment-help comment-error">@Model.Comment</textarea>
+<small id="comment-help">Up to 2,000 characters. Please leave out private information.</small>
+@Html.ValidationMessage("Comment", null, new { id = "comment-error", @class = "review-field-error" })
+<label for="Title">Review title <span>(optional)</span></label>
+<input id="Title" name="Title" value="@Model.Title" maxlength="120" aria-describedby="title-error" />
+@Html.ValidationMessage("Title", null, new { id = "title-error", @class = "review-field-error" })

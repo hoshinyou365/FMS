@@ -36,6 +36,7 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
 
         var page = await ReviewQueries.PageAsync(query, filter, "/Reviews", customerActions: customer);
         page.CurrentUserId = UserId;
+        page.WriteReviewUrl = "/Reviews/Eligible";
         return View(page);
     }
 
@@ -45,15 +46,11 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
         var isFreelancer = User.IsInRole("Freelancer");
         var orders = isFreelancer
             ? db.Orders.AsNoTracking().Where(_ => false)
-            : db.Orders.AsNoTracking().Where(order => order.CustomerId == UserId && order.OrderStatus == OrderStatus.Completed
-                && order.OrderItems.Any(item => item.Service.FreelancerId != UserId)
-                && !db.Reviews.Any(review => review.OrderId == order.OrderId));
+            : ReviewQueries.OrdersReadyForReview(db, UserId)
+                .Where(order => order.OrderItems.Any(item => item.Service.FreelancerId != UserId));
         var pages = Math.Max(1, (int)Math.Ceiling(await orders.CountAsync() / 10d));
         page = Math.Clamp(page, 1, pages);
-        var candidates = await db.JobRequests.AsNoTracking()
-            .Where(job => (isFreelancer ? job.HiredFreelancerId == UserId : job.CustomerId == UserId)
-                && job.Status == JobRequestStatus.Closed
-                && !db.Reviews.Any(review => review.JobRequestId == job.JobRequestId && review.AuthorUserId == UserId))
+        var candidates = await ReviewQueries.ProjectsAwaitingReview(db, UserId, isFreelancer)
             .Include(job => job.CustomerProfile).ThenInclude(profile => profile.User)
             .Include(job => job.HiredFreelancer).ThenInclude(profile => profile!.User)
             .OrderByDescending(job => job.HiredAtUtc)
@@ -92,12 +89,11 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
     {
         var item = await PurchasedItem(orderItemId);
         if (item is null) return Unavailable();
-        Validate(form);
         if (!EligibleItem(item)) ModelState.AddModelError("", "This purchase is not eligible. Orders must be completed and cannot be your own service.");
         if (await db.Reviews.AnyAsync(review => review.OrderId == item.OrderId)) ModelState.AddModelError("", "This order already has a review.");
         if (!ModelState.IsValid) return View("Form", new ReviewFormPage { Item = item, Form = form });
         db.Reviews.Add(new Review { OrderId = item.OrderId, OrderItemId = item.OrderItemId, CustomerId = UserId, AuthorUserId = UserId,
-            Rating = form.Rating!.Value, Title = form.Title.Trim(), Comment = form.Comment.Trim(), ReviewDate = DateTime.UtcNow });
+            Rating = form.Rating!.Value, Title = form.Title?.Trim() ?? "", Comment = form.Comment?.Trim(), ReviewDate = DateTime.UtcNow });
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
         { ModelState.AddModelError("", "This order already has a review. Open My reviews to see it."); }
@@ -133,7 +129,6 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
         var job = await ReviewJob(jobRequestId);
         if (job is null)
             return Unavailable();
-        Validate(form);
         if (!await ProjectCompletion.IsCompleteAsync(db, jobRequestId))
             ModelState.AddModelError("", "This project is not complete and eligible for review.");
         if (await db.Reviews.AnyAsync(review => review.JobRequestId == jobRequestId && review.AuthorUserId == UserId))
@@ -147,8 +142,8 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
             CustomerId = job.CustomerId,
             AuthorUserId = UserId,
             Rating = form.Rating!.Value,
-            Title = form.Title.Trim(),
-            Comment = form.Comment.Trim(),
+            Title = form.Title?.Trim() ?? "",
+            Comment = form.Comment?.Trim(),
             ReviewDate = DateTime.UtcNow
         });
         try { await db.SaveChangesAsync(); }
@@ -198,7 +193,6 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
     {
         var review = await OwnedReview(id);
         if (review is null) return Unavailable();
-        Validate(form);
         Version(review, form.RowVersion);
         if (review.JobRequestId is int jobRequestId)
         {
@@ -213,7 +207,9 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
             ModelState.AddModelError("", "This order is no longer eligible for review editing.");
         if (ModelState.IsValid)
         {
-            review.Rating = form.Rating!.Value; review.Title = form.Title.Trim(); review.Comment = form.Comment.Trim();
+            review.Rating = form.Rating!.Value;
+            review.Title = form.Title?.Trim() ?? "";
+            review.Comment = form.Comment?.Trim();
             review.UpdatedAtUtc = DateTime.UtcNow;
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateConcurrencyException) { ReviewConflict(); }
@@ -300,12 +296,6 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
         return Success(form.Hide ? "Review hidden. Public ratings have been updated." : "Review restored. Public ratings have been updated.", true);
     }
 
-    private void Validate(ReviewInput form)
-    {
-        form.Title ??= ""; form.Comment ??= "";
-        if (form.Title.Trim().Length < 3) ModelState.AddModelError(nameof(form.Title), "Enter a title with at least 3 characters.");
-        if (form.Comment.Trim().Length < 10) ModelState.AddModelError(nameof(form.Comment), "Write at least 10 characters of feedback.");
-    }
     private void Version(Review review, string? value)
     {
         var bytes = new byte[8];

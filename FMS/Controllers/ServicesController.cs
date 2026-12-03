@@ -67,6 +67,7 @@ public sealed class ServicesController(DB db, IWebHostEnvironment environment) :
     [AllowAnonymous]
     [HttpGet]
     [TypeFilter(typeof(ReviewErrorFilter))]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Details(int id, [FromQuery] ReviewFilter filter)
     {
         var service = await db.Services
@@ -91,15 +92,17 @@ public sealed class ServicesController(DB db, IWebHostEnvironment environment) :
             return NotFound();
         }
 
+        var reviews = await ReviewQueries.PageAsync(
+            ReviewQueries.Public(db.Reviews).Where(review => review.OrderItem!.ServiceId == id),
+            filter, $"/Services/Details/{id}");
+        if (User.IsInRole(nameof(UserRole.Customer)) && TryGetUserId(out userId))
+            await ReviewQueries.SetCustomerActionsAsync(db, reviews, userId, service.FreelancerId, id);
+
         return View(new ServiceDetailsViewModel
         {
             Service = service,
             IsOwner = isOwner,
-            Reviews = await ReviewQueries.PageAsync(
-                ReviewQueries.Public(db.Reviews)
-                    .Where(review => review.OrderItem.ServiceId == id),
-                filter,
-                $"/Services/Details/{id}")
+            Reviews = reviews
         });
     }
 

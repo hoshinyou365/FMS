@@ -158,17 +158,22 @@
                             </div>
 
                             <div class="directory-card-footer">
-                                <div class="directory-rate">
-                                    @if (freelancer.HourlyRate.HasValue)
+                                <div class="directory-card-metrics">
+                                    @if (Model.Ratings.TryGetValue(freelancer.FreelancerId, out var rating))
                                     {
-                                        <strong>
-                                            RM @freelancer.HourlyRate.Value.ToString("N2")
-                                        </strong>
-                                        <span>/ hour</span>
+                                        <p class="directory-rating">
+                                            <span aria-hidden="true">&#9733;</span>
+                                            <strong>@rating.Average.ToString("0.0") out of 5</strong>
+                                            <span class="directory-rating-count">@rating.Count.ToString("N0") rating@(rating.Count == 1 ? "" : "s")</span>
+                                        </p>
                                     }
                                     else
                                     {
-                                        <strong>Rate not provided</strong>
+                                        <p class="directory-rating-empty">No ratings yet</p>
+                                    }
+                                    @if (freelancer.HourlyRate.HasValue)
+                                    {
+                                        <p class="directory-rate">RM @freelancer.HourlyRate.Value.ToString("N2") / hour</p>
                                     }
                                 </div>
 

@@ -7,10 +7,10 @@ public sealed class ReviewInput
 {
     [Required(ErrorMessage = "Choose a star rating."), Range(1, 5, ErrorMessage = "Choose between 1 and 5 stars.")]
     public int? Rating { get; set; }
-    [Required, StringLength(120, MinimumLength = 3)]
-    public string Title { get; set; } = "";
-    [Required, StringLength(2000, MinimumLength = 10)]
-    public string Comment { get; set; } = "";
+    [StringLength(120)]
+    public string? Title { get; set; }
+    [StringLength(2000)]
+    public string? Comment { get; set; }
     public string RowVersion { get; set; } = "";
 }
 
@@ -53,12 +53,22 @@ public sealed class ReviewPage
     public double? Average { get; set; }
     public Dictionary<int, int> Distribution { get; set; } = [];
     public IReadOnlyList<Review> Reviews { get; set; } = [];
-    public string PageUrl(int page) => QueryHelpers.AddQueryString(Path, new Dictionary<string, string?>
+    public OwnReviewRating? OwnReview { get; set; }
+    public string? WriteReviewUrl { get; set; }
+    public bool HasFilters => Filter.Rating.HasValue || !string.IsNullOrEmpty(Filter.Search)
+        || (AdminActions && Filter.Visibility != "all");
+
+    public string PageUrl(int page) => ResultsUrl(page, Filter.Rating);
+    public string RatingUrl(int? rating) => ResultsUrl(1, rating);
+
+    private string ResultsUrl(int page, int? rating) => QueryHelpers.AddQueryString(Path, new Dictionary<string, string?>
     {
-        ["search"] = Filter.Search, ["rating"] = Filter.Rating?.ToString(),
-        ["sort"] = Filter.Sort, ["visibility"] = Filter.Visibility, ["page"] = page.ToString()
-    });
+        ["search"] = Filter.Search, ["rating"] = rating?.ToString(),
+        ["sort"] = Filter.Sort, ["visibility"] = AdminActions ? Filter.Visibility : null, ["page"] = page.ToString()
+    }) + "#review-results";
 }
+
+public sealed record OwnReviewRating(int ReviewId, int Rating, bool IsHidden, int? JobRequestId);
 
 public sealed class ReviewFormPage
 {

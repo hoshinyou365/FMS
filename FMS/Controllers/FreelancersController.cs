@@ -256,11 +256,25 @@ public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles
         var freelancers = await query
             .OrderBy(profile => profile.User.FullName)
             .ToListAsync(token);
+        var freelancerIds = freelancers.Select(profile => profile.FreelancerId).ToArray();
+        var ratings = await ReviewQueries.Public(db.Reviews)
+            .Select(review => new
+            {
+                FreelancerId = review.OrderItem != null
+                    ? review.OrderItem.Service.FreelancerId
+                    : review.JobRequest!.HiredFreelancerId!.Value,
+                review.Rating
+            })
+            .Where(review => freelancerIds.Contains(review.FreelancerId))
+            .GroupBy(review => review.FreelancerId)
+            .Select(group => new { FreelancerId = group.Key, Average = group.Average(review => (double)review.Rating), Count = group.Count() })
+            .ToDictionaryAsync(item => item.FreelancerId, item => new FreelancerRatingSummary(item.Average, item.Count), token);
 
         return View(new FreelancerDirectoryViewModel
         {
             Search = search,
-            Freelancers = freelancers
+            Freelancers = freelancers,
+            Ratings = ratings
         });
     }
 
@@ -269,6 +283,7 @@ public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles
     // =====================================================
 
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Details(int id, [FromQuery] ReviewFilter filter)
     {
         var profile = await db.FreelancerProfiles.AsNoTracking()
@@ -288,6 +303,15 @@ public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles
             return View("~/Views/Reviews/Error.cshtml");
         }
 
+        var reviews = await ReviewQueries.PageAsync(
+            ReviewQueries.Public(db.Reviews).Where(review =>
+                (review.OrderItem != null && review.OrderItem.Service.FreelancerId == id)
+                || (review.JobRequest != null && review.JobRequest.HiredFreelancerId == id)),
+            filter, $"/Freelancers/Details/{id}");
+        if (User.IsInRole(nameof(UserRole.Customer))
+            && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            await ReviewQueries.SetCustomerActionsAsync(db, reviews, userId, id);
+
         return View(new FreelancerDetailsPage
         {
             Profile = profile,
@@ -297,16 +321,7 @@ public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles
                     service.ServiceStatus == ServiceStatus.Active)
                 .OrderByDescending(service => service.ServiceId)
                 .ToListAsync(),
-
-            Reviews = await ReviewQueries.PageAsync(
-                ReviewQueries.Public(db.Reviews).Where(review =>
-                    (review.OrderItem != null &&
-                     review.OrderItem.Service.FreelancerId == id)
-                    ||
-                    (review.JobRequest != null &&
-                     review.JobRequest.HiredFreelancerId == id)),
-                filter,
-                $"/Freelancers/Details/{id}")
+            Reviews = reviews
         });
     }
 }

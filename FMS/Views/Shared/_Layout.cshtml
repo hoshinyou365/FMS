@@ -179,6 +179,10 @@
         @RenderBody()
     }
 
+    @if (pageStyles.Contains("/css/reviews.css"))
+    {
+        <script src="/js/reviews.js" asp-append-version="true" defer></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 
 </body>
