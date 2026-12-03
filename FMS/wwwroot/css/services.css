@@ -553,3 +553,129 @@
         font-size: 20px;
     }
 }
+
+/* =========================================
+   FREELANCER - MY SERVICES MANAGEMENT
+========================================= */
+
+.service-manage-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.service-manage-card {
+    width: 100%;
+    padding: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
+    border: 1px solid #e1e5de;
+    background: #fff;
+    box-sizing: border-box;
+    transition: border-color .2s ease, transform .2s ease;
+}
+
+    .service-manage-card:hover {
+        border-color: #214e3f;
+        transform: translateY(-2px);
+    }
+
+.service-manage-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+    .service-manage-copy h2 {
+        margin: 12px 0 8px;
+        color: #172b24;
+        font-family: "Manrope", sans-serif;
+        font-size: 21px;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+        .service-manage-copy h2 a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+            .service-manage-copy h2 a:hover {
+                color: #e7795d;
+            }
+
+    .service-manage-copy > p {
+        margin: 5px 0;
+        color: #68716b;
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+.service-state {
+    padding: 6px 10px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+    .service-state.is-active {
+        background: #edf2e8;
+        color: #214e3f;
+    }
+
+    .service-state.is-inactive {
+        background: #fff1ed;
+        color: #c66b55;
+    }
+
+.service-manage-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+    .service-manage-actions form {
+        margin: 0;
+    }
+
+    .service-manage-actions .jobs-inline-button {
+        min-width: 65px;
+        min-height: 40px;
+        padding: 0 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #dce2da;
+        background: #fff;
+        color: #214e3f;
+        font-family: "DM Sans", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        transition: .2s ease;
+    }
+
+        .service-manage-actions .jobs-inline-button:hover {
+            border-color: #214e3f;
+            background: #214e3f;
+            color: #fff;
+        }
+
+@media (max-width: 650px) {
+    .service-manage-card {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 22px;
+        gap: 20px;
+    }
+
+    .service-manage-actions {
+        width: 100%;
+    }
+
+        .service-manage-actions .jobs-inline-button {
+            flex: 1;
+        }
+}
