@@ -712,3 +712,71 @@
         transition: none;
     }
 }
+
+/* AI professional introduction generator */
+.ai-introduction-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.ai-generate-button {
+    border: 1px solid #dce8df;
+    border-radius: 4px;
+    background: #f2f7f1;
+    color: #214e3f;
+    padding: 9px 13px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease;
+}
+
+    .ai-generate-button:hover:not(:disabled) {
+        background: #e7f0e6;
+        border-color: #b8cdbd;
+    }
+
+    .ai-generate-button:disabled {
+        opacity: .65;
+        cursor: wait;
+    }
+
+.ai-introduction-help {
+    margin: 7px 0 10px;
+    color: #78827b;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.ai-introduction-status {
+    min-height: 0;
+    margin-bottom: 8px;
+    color: #68716b;
+    font-size: 11px;
+}
+
+    .ai-introduction-status:empty {
+        display: none;
+    }
+
+    .ai-introduction-status.is-success {
+        color: #28734f;
+    }
+
+    .ai-introduction-status.is-error {
+        color: #b5473b;
+    }
+
+@media (max-width: 560px) {
+    .ai-introduction-heading {
+        align-items: flex-start;
+    }
+
+    .ai-generate-button {
+        width: 100%;
+    }
+}

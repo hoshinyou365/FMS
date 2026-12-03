@@ -21,7 +21,7 @@
 
     var roleName = personal.Role switch
     {
-        FMS.Models.UserRole.Customer => "Client",
+        FMS.Models.UserRole.Customer => "Customer",
         FMS.Models.UserRole.Freelancer => "Freelancer",
         FMS.Models.UserRole.Admin => "Administrator",
         FMS.Models.UserRole.SuperAdmin => "Super Administrator",
@@ -292,9 +292,14 @@
                     <!-- PROFESSIONAL INTRODUCTION -->
                     <div class="profile-field profile-field-full">
 
-                        <label for="Description">
-                            Professional introduction
-                        </label>
+                        <div class="ai-introduction-heading">
+                            <label for="Description">Professional introduction</label>
+                            <button type="button" class="ai-generate-button" id="generate-profile-introduction">
+                                <span aria-hidden="true">&#10022;</span> Generate with AI
+                            </button>
+                        </div>
+                        <p class="ai-introduction-help">Let AI create an introduction using your skills, services, portfolio and work experience. You can edit it before saving.</p>
+                        <div id="ai-introduction-status" class="ai-introduction-status" role="status" aria-live="polite"></div>
 
                         <textarea id="Description"
                                   name="Description"
@@ -451,3 +456,4 @@
 </main>
 
 <script src="/js/profile.js" defer></script>
+<script src="/js/ai-profile-introduction.js" defer></script>

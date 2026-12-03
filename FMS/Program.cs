@@ -22,6 +22,8 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<AccountAdministrationService>();
 builder.Services.AddScoped<PrivilegedAccountProvisioner>();
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddHttpClient("Gemini", client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddScoped<GeminiProfileIntroductionService>();
 builder.Services.AddSingleton<PrivateFileStorage>();
 builder.Services.AddHostedService<NotificationReminderService>();
 builder.Services.AddSingleton(TimeProvider.System);

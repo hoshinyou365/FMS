@@ -7,13 +7,15 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.Text.Json;
 
 namespace FMS.Controllers;
 
 public sealed class AccountController(
     DB db,
     IPasswordHasher<User> passwordHasher,
-    IWebHostEnvironment environment) : Controller
+    IWebHostEnvironment environment,
+    GeminiProfileIntroductionService geminiProfileIntroduction) : Controller
 {
     private const long MaxProfilePhotoLength = 5 * 1024 * 1024;
     private const string ProfilePhotoDirectory = "uploads/profiles";
@@ -37,7 +39,7 @@ public sealed class AccountController(
     {
         if (model.Role is not (UserRole.Customer or UserRole.Freelancer))
         {
-            ModelState.AddModelError(nameof(model.Role), "Choose Client or Freelancer.");
+            ModelState.AddModelError(nameof(model.Role), "Choose Customer or Freelancer.");
         }
 
         if (!ModelState.IsValid || !model.Role.HasValue)
@@ -172,6 +174,63 @@ public sealed class AccountController(
     }
 
 
+
+    [Authorize(Roles = nameof(UserRole.Freelancer))]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> GenerateProfileIntroduction(CancellationToken token)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Forbid();
+
+        var profile = await db.FreelancerProfiles
+            .AsNoTracking()
+            .Include(item => item.FreelancerSkills).ThenInclude(item => item.Skill)
+            .Include(item => item.Services)
+            .Include(item => item.PortfolioItems)
+            .SingleOrDefaultAsync(item => item.FreelancerId == userId, token);
+
+        if (profile is null)
+            return BadRequest(new { message = "Please save your professional profile information first." });
+
+        var user = await db.Users.AsNoTracking()
+            .Where(item => item.Id == userId)
+            .Select(item => new { item.FullName })
+            .SingleAsync(token);
+
+        try
+        {
+            var introduction = await geminiProfileIntroduction.GenerateAsync(
+                user.FullName,
+                profile.Experience,
+                profile.ExperienceLevel?.ToString(),
+                profile.Languages,
+                profile.FreelancerSkills.Select(item => item.Skill.SkillName),
+                profile.Services.Select(item => (item.ServiceTitle, item.Description)),
+                profile.PortfolioItems.Select(item => (item.ProjectTitle, item.Description ?? "")),
+                token);
+
+            return Json(new { introduction });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { message = exception.Message });
+        }
+        catch (HttpRequestException exception)
+        {
+            // Keep provider details in the server log only; never expose the API key or raw response to the browser.
+            Console.Error.WriteLine($"Gemini profile introduction request failed: {exception.Message}");
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { message = "The AI service is temporarily unavailable. Please try again later." });
+        }
+        catch (JsonException exception)
+        {
+            Console.Error.WriteLine($"Gemini profile introduction response could not be read: {exception.Message}");
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { message = "The AI returned an unexpected response. Please try again." });
+        }
+    }
 
     [Authorize]
     [HttpPost]
@@ -332,9 +391,14 @@ public sealed class AccountController(
             var conversations = await db.CustomerEnquiries.AsNoTracking()
                 .Where(e => e.CustomerId == userId && e.Status != EnquiryStatus.Closed)
                 .OrderByDescending(e => e.UpdatedAtUtc)
-                .Select(e => new { e.CustomerEnquiryId, e.Subject, e.Status, StaffReplied = e.Replies
+                .Select(e => new {
+                    e.CustomerEnquiryId,
+                    e.Subject,
+                    e.Status,
+                    StaffReplied = e.Replies
                     .OrderByDescending(r => r.CreatedAtUtc).ThenByDescending(r => r.EnquiryReplyId)
-                    .Select(r => r.IsStaffReply).FirstOrDefault() }).ToListAsync();
+                    .Select(r => r.IsStaffReply).FirstOrDefault()
+                }).ToListAsync();
             tasks.AddRange(conversations.Select(e => new WorkspaceTask(e.Subject, e.Status.Label(),
                 e.StaffReplied ? "Support replied. Read the message, follow up or close your enquiry." : "Your enquiry is with support.",
                 e.StaffReplied ? "Read support reply" : "View enquiry", $"/Enquiries/Details/{e.CustomerEnquiryId}", e.StaffReplied)));
