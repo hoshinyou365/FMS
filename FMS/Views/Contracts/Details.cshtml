@@ -3,145 +3,165 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
     var contract = Model.Contract;
     ViewData["Title"] = $"Contract FMS-{contract.ProjectContractId:000000}";
-    ViewData["BodyClass"] = "workspace-page";
+    ViewData["BodyClass"] = "workspace-page contracts-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css" };
 }
-<main class="jobs-main">
+<main class="jobs-main contract-detail-main">
     <a class="jobs-back-link" href="@(Model.IsAdministrator ? "/Contracts/Admin" : "/Contracts")">&#8592; Contracts</a>
     @if (TempData["ContractNotice"] is string notice)
     {
-        <div class="jobs-notice" role="status">@notice</div>
+        <div class="contract-alert" role="status">@notice</div>
     }
-    <div class="job-card-top">
-        <span class="job-status">@contract.ContractStatus.ToDisplayName()</span>
-        <span class="job-date">Version @contract.Version · Created @contract.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")</span>
-    </div>
-    <h1>Project contract</h1>
-    <p class="jobs-lead">Contract ID: <strong>FMS-@contract.ProjectContractId.ToString("000000")</strong></p>
+    <header class="contract-detail-heading">
+        <div>
+            <p class="eyebrow">FMS PROJECT AGREEMENT</p>
+            <h1>Project contract</h1>
+            <p class="contract-reference">FMS-@contract.ProjectContractId.ToString("000000") <span aria-hidden="true">&#183;</span> Version @contract.Version <span aria-hidden="true">&#183;</span> Created @contract.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</p>
+        </div>
+        <div class="contract-heading-actions">
+            <span class="contract-status-pill contract-status-@contract.ContractStatus.ToString().ToLowerInvariant()">@contract.ContractStatus.ToDisplayName()</span>
+            <a class="jobs-button jobs-button-secondary" href="/Contracts/Download/@contract.ProjectContractId">Download PDF <span aria-hidden="true">&#8595;</span></a>
+        </div>
+    </header>
 
     @if (!Model.IsAdministrator)
     {
-        <div class="workspace-next">
-            @if (Model.History.First().ProjectContractId != contract.ProjectContractId)
-            {
-                <p>This is an earlier version.</p><a href="/Contracts/Details/@Model.History.First().ProjectContractId">Review current contract</a>
-            }
-            else if (Model.CanAccept || Model.CanCreateRevision)
-            {
-                <p>@(Model.CanAccept ? "Your acceptance is needed. Read the terms below." : "The other party requested changes. Review their feedback and prepare a new version.")</p>
-                <a href="#contract-actions">@(Model.CanAccept ? "Go to contract response" : "Respond to requested changes")</a>
-            }
-            else
-            {
-                <p>@(contract.ContractStatus == FMS.Models.ProjectContractStatus.RevisionRequested ? "Waiting for the other party to prepare a revised contract." : contract.ContractStatus.ToDisplayName())</p>
-            }
-            <a class="jobs-text-link" href="/Jobs/Workspace/@contract.JobRequestId">Open project workspace</a>
+        <div class="contract-next-step">
+            <div>
+                <strong>Contract status</strong>
+                @if (Model.History.First().ProjectContractId != contract.ProjectContractId)
+                {
+                    <p>This is an earlier version. The latest agreement is the one that should be reviewed.</p>
+                    <a href="/Contracts/Details/@Model.History.First().ProjectContractId">Review current contract &#8594;</a>
+                }
+                else if (Model.CanAccept || Model.CanCreateRevision)
+                {
+                    <p>@(Model.CanAccept ? "Please review the agreement carefully. Your acceptance will be recorded against this version." : "The other party requested changes. Review the feedback and prepare a revised version.")</p>
+                    <a href="#contract-actions">@(Model.CanAccept ? "Respond to contract" : "Respond to requested changes") &#8594;</a>
+                }
+                else
+                {
+                    <p>@(contract.ContractStatus == FMS.Models.ProjectContractStatus.RevisionRequested ? "Waiting for the other party to prepare a revised agreement." : contract.ContractStatus.ToDisplayName())</p>
+                }
+            </div>
+            <a class="contract-workspace-link" href="/Jobs/Workspace/@contract.JobRequestId">Open project workspace &#8594;</a>
         </div>
     }
-    <article class="job-detail-card">
-        <h2>Project details</h2>
-        <p><strong>@contract.ProjectTitle</strong></p>
-        <h3>Project description and scope</h3>
-        <p style="white-space: pre-line">@contract.ProjectDescription</p>
-        <p style="white-space: pre-line">@contract.ScopeOfWork</p>
-        <h3>Expected deliverables</h3>
-        <p style="white-space: pre-line">@contract.ExpectedDeliverables</p>
-        <h3>Project requirements</h3>
-        <p style="white-space: pre-line">@contract.Requirements</p>
-        <h3>Freelancer proposal</h3>
-        <p style="white-space: pre-line">@contract.FreelancerProposal</p>
-    </article>
 
-    <article class="job-detail-card">
-        <h2>Parties</h2>
-        <p><strong>Client:</strong> @contract.ClientFullName · @contract.ClientEmail</p>
-        <p><strong>Freelancer:</strong> @contract.FreelancerFullName · @contract.FreelancerEmail</p>
-    </article>
+    <section class="contract-document">
+        <div class="contract-document-intro">
+            <span class="contract-document-kicker">AGREEMENT OVERVIEW</span>
+            <h2>@contract.ProjectTitle</h2>
+            <p>This agreement records the project scope, payment arrangement, delivery expectations and responsibilities accepted by both parties.</p>
+        </div>
+        <div class="contract-section-grid">
+            <article class="contract-section contract-section-wide">
+                <span class="contract-section-number">01</span><div><h3>Project description and scope</h3><p class="contract-preserve">@contract.ProjectDescription</p><p class="contract-preserve">@contract.ScopeOfWork</p></div>
+            </article>
+            <article class="contract-section">
+                <span class="contract-section-number">02</span><div><h3>Expected deliverables</h3><p class="contract-preserve">@contract.ExpectedDeliverables</p></div>
+            </article>
+            <article class="contract-section">
+                <span class="contract-section-number">03</span><div><h3>Project requirements</h3><p class="contract-preserve">@contract.Requirements</p></div>
+            </article>
+            <article class="contract-section contract-section-wide">
+                <span class="contract-section-number">04</span><div><h3>Freelancer proposal</h3><p class="contract-preserve">@contract.FreelancerProposal</p></div>
+            </article>
+        </div>
 
-    <article class="job-detail-card">
-        <h2>Payment</h2>
-        <p><strong>Total agreed project price:</strong> @contract.AgreedAmount.ToString("C")</p>
-        <p><strong>Payment method:</strong> @contract.PaymentMethod</p>
-        <h3>Payment terms</h3>
-        <p>@contract.PaymentTerms</p>
-        <h3>Payment schedule</h3>
-        <p>@contract.PaymentSchedule</p>
-    </article>
+        <section class="contract-document-block">
+            <h3>Parties involved</h3>
+            <div class="contract-parties-grid">
+                <div><span class="contract-field-label">CLIENT</span><strong>@contract.ClientFullName</strong><a href="mailto:@contract.ClientEmail">@contract.ClientEmail</a></div>
+                <div><span class="contract-field-label">FREELANCER</span><strong>@contract.FreelancerFullName</strong><a href="mailto:@contract.FreelancerEmail">@contract.FreelancerEmail</a></div>
+            </div>
+        </section>
 
-    <article class="job-detail-card">
-        <h2>Deadline</h2>
-        <p><strong>Project start:</strong> @contract.StartDateUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
-        <p><strong>Expected completion:</strong> @contract.ExpectedCompletionDateUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
-        <p><strong>Agreed delivery deadline:</strong> @contract.DeadlineUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
-    </article>
+        <section class="contract-document-block">
+            <h3>Payment agreement</h3>
+            <div class="contract-payment-summary"><span>Agreed project amount</span><strong>@contract.AgreedAmount.ToString("C")</strong></div>
+            <div class="contract-facts-grid">
+                <div><span class="contract-field-label">PAYMENT METHOD</span><strong>@contract.PaymentMethod</strong></div>
+                <div><span class="contract-field-label">PAYMENT TERMS</span><p>@contract.PaymentTerms</p></div>
+                <div class="contract-fact-wide"><span class="contract-field-label">PAYMENT SCHEDULE</span><p>@contract.PaymentSchedule</p></div>
+            </div>
+        </section>
 
-    <article class="job-detail-card">
-        <h2>Client responsibilities</h2>
-        <p>@contract.ClientResponsibilities</p>
-        <h2>Freelancer responsibilities</h2>
-        <p>@contract.FreelancerResponsibilities</p>
-    </article>
+        <section class="contract-document-block">
+            <h3>Project timeline</h3>
+            <div class="contract-timeline-grid">
+                <div><span class="contract-field-label">PROJECT START</span><strong>@contract.StartDateUtc.ToLocalTime().ToString("dd MMM yyyy")</strong></div>
+                <div><span class="contract-field-label">EXPECTED COMPLETION</span><strong>@contract.ExpectedCompletionDateUtc.ToLocalTime().ToString("dd MMM yyyy")</strong></div>
+                <div><span class="contract-field-label">AGREED DEADLINE</span><strong>@contract.DeadlineUtc.ToLocalTime().ToString("dd MMM yyyy")</strong></div>
+            </div>
+        </section>
 
-    <article class="job-detail-card">
-        <h2>Terms and conditions</h2>
-        <p>@contract.TermsAndConditions</p>
-        @if (!string.IsNullOrWhiteSpace(contract.Addendum))
-        {
-            <h3>Version @contract.Version addendum</h3>
-            <p style="white-space: pre-line">@contract.Addendum</p>
-        }
-    </article>
+        <section class="contract-document-block">
+            <h3>Responsibilities</h3>
+            <div class="contract-parties-grid">
+                <div><span class="contract-field-label">CLIENT RESPONSIBILITIES</span><p class="contract-preserve">@contract.ClientResponsibilities</p></div>
+                <div><span class="contract-field-label">FREELANCER RESPONSIBILITIES</span><p class="contract-preserve">@contract.FreelancerResponsibilities</p></div>
+            </div>
+        </section>
 
-    <article class="job-detail-card">
-        <h2>Acceptance record</h2>
-        <p><strong>Client:</strong> @(contract.ClientAcceptedAtUtc.HasValue ? $"Accepted {contract.ClientAcceptedAtUtc.Value.ToUniversalTime():yyyy-MM-dd HH:mm 'UTC'}" : "Not accepted")</p>
-        <p><strong>Freelancer:</strong> @(contract.FreelancerAcceptedAtUtc.HasValue ? $"Accepted {contract.FreelancerAcceptedAtUtc.Value.ToUniversalTime():yyyy-MM-dd HH:mm 'UTC'}" : "Not accepted")</p>
-        @if (!string.IsNullOrWhiteSpace(contract.RevisionRequest))
-        {
-            <h3>Requested changes</h3>
-            <p>@(contract.RevisionRequestedById == contract.ClientId ? "Requested by client" : "Requested by freelancer")</p>
-            <p style="white-space: pre-line">@contract.RevisionRequest</p>
-        }
-        <p><strong>Contract created:</strong> @contract.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
-        <p><a class="jobs-button jobs-button-small" href="/Contracts/Download/@contract.ProjectContractId">Download contract PDF</a></p>
-    </article>
+        <section class="contract-document-block">
+            <h3>Terms and conditions</h3>
+            <p class="contract-preserve">@contract.TermsAndConditions</p>
+            @if (!string.IsNullOrWhiteSpace(contract.Addendum))
+            {
+                <div class="contract-addendum"><span class="contract-field-label">VERSION @contract.Version ADDENDUM</span><p class="contract-preserve">@contract.Addendum</p></div>
+            }
+        </section>
+
+        <section class="contract-document-block contract-acceptance-block">
+            <h3>Acceptance record</h3>
+            <div class="contract-acceptance-grid">
+                <div><span class="contract-field-label">CLIENT</span><strong class="@(contract.ClientAcceptedAtUtc.HasValue ? "is-accepted" : "is-waiting")">@(contract.ClientAcceptedAtUtc.HasValue ? "Accepted" : "Not yet accepted")</strong>@if (contract.ClientAcceptedAtUtc.HasValue) { <small>@contract.ClientAcceptedAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy, h:mm tt")</small> }</div>
+                <div><span class="contract-field-label">FREELANCER</span><strong class="@(contract.FreelancerAcceptedAtUtc.HasValue ? "is-accepted" : "is-waiting")">@(contract.FreelancerAcceptedAtUtc.HasValue ? "Accepted" : "Not yet accepted")</strong>@if (contract.FreelancerAcceptedAtUtc.HasValue) { <small>@contract.FreelancerAcceptedAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy, h:mm tt")</small> }</div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(contract.RevisionRequest))
+            {
+                <div class="contract-addendum"><span class="contract-field-label">REQUESTED CHANGES</span><p>@(contract.RevisionRequestedById == contract.ClientId ? "Requested by client" : "Requested by freelancer")</p><p class="contract-preserve">@contract.RevisionRequest</p></div>
+            }
+            <p class="contract-created-note">Agreement generated on @contract.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy, h:mm tt")</p>
+        </section>
+    </section>
 
     @if (!Model.IsAdministrator && (Model.CanAccept || Model.CanRequestRevision || Model.CanCreateRevision))
     {
-        <section class="jobs-section" id="contract-actions">
+        <section class="contract-actions-panel" id="contract-actions">
+            <p class="eyebrow">YOUR RESPONSE</p>
+            <h2>Next steps</h2>
             @if (Model.CanAccept)
             {
-                <h2>Accept this contract version</h2>
-                <p>By accepting, you confirm that you have reviewed this version and agree to its terms.</p>
-                <form method="post" action="/Contracts/Accept">
+                <p>By accepting, you confirm that you have reviewed this version and agree to the project scope, payment and terms.</p>
+                <form method="post" action="/Contracts/Accept" onsubmit="return confirm('Are you sure you want to accept this contract version?');">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@contract.ProjectContractId" />
-                    <button class="jobs-button" type="submit">Agree and accept contract</button>
+                    <button class="jobs-button" type="submit">Agree and accept contract <span aria-hidden="true">&#8594;</span></button>
                 </form>
             }
-
             @if (Model.CanRequestRevision)
             {
-                <h2>Request changes</h2>
-                <form class="jobs-form" method="post" action="/Contracts/RequestRevision">
+                <h3>Request changes</h3>
+                <form class="jobs-form contract-response-form" method="post" action="/Contracts/RequestRevision">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="ProjectContractId" value="@contract.ProjectContractId" />
-                    <label for="revision-reason">Describe the changes you want</label>
-                    <textarea id="revision-reason" name="Reason" maxlength="2000" minlength="10" rows="4" required>@ViewData.ModelState["Reason"]?.AttemptedValue</textarea>
+                    <label for="revision-reason">What needs to be changed?</label>
+                    <textarea id="revision-reason" name="Reason" maxlength="2000" minlength="10" rows="4" required placeholder="Explain the changes clearly (at least 10 characters).">@ViewData.ModelState["Reason"]?.AttemptedValue</textarea>
                     @Html.ValidationMessage("Reason")
-                    <button class="jobs-button jobs-button-small" type="submit">Request contract changes</button>
+                    <button class="jobs-button jobs-button-secondary" type="submit">Send change request</button>
                 </form>
             }
-
             @if (Model.CanCreateRevision)
             {
-                <h2>Submit a revised contract version</h2>
-                <p>Describe agreed supplementary terms. The accepted proposal price and project deadline remain fixed; milestone and payment changes are captured in new versions automatically. Both parties must accept this new version.</p>
-                <form class="jobs-form" method="post" action="/Contracts/CreateRevision">
+                <h3>Prepare a revised contract</h3>
+                <p>Describe the agreed supplementary terms. The accepted proposal price and project deadline remain fixed. Both parties must accept the new version.</p>
+                <form class="jobs-form contract-response-form" method="post" action="/Contracts/CreateRevision">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="ProjectContractId" value="@contract.ProjectContractId" />
                     <label for="revision-addendum">Revised terms / addendum</label>
-                    <textarea id="revision-addendum" name="Addendum" maxlength="4000" minlength="10" rows="5" required>@ViewData.ModelState["Addendum"]?.AttemptedValue</textarea>
+                    <textarea id="revision-addendum" name="Addendum" maxlength="4000" minlength="10" rows="5" required placeholder="Enter the agreed changes (at least 10 characters).">@ViewData.ModelState["Addendum"]?.AttemptedValue</textarea>
                     @Html.ValidationMessage("Addendum")
                     <button class="jobs-button" type="submit">Create revised version</button>
                 </form>
@@ -151,17 +171,14 @@
 
     @if (Model.History.Count > 1)
     {
-        <section class="jobs-section">
-            <h2>Contract version history</h2>
-            <div class="jobs-list">
+        <section class="contract-history-section">
+            <h2>Previous versions</h2>
+            <div class="contracts-list">
                 @foreach (var version in Model.History)
                 {
-                    <article class="job-card">
-                        <div class="job-card-top">
-                            <span class="job-status">@version.ContractStatus</span>
-                            <span class="job-date">Version @version.Version</span>
-                        </div>
-                        <a class="jobs-text-link" href="/Contracts/Details/@version.ProjectContractId">View version @version.Version</a>
+                    <article class="contract-card contract-history-card" data-card-link="/Contracts/Details/@version.ProjectContractId" tabindex="0" role="link" aria-label="View contract version @version.Version">
+                        <div class="contract-card-main"><div class="contract-card-top"><span class="contract-status-pill">@version.ContractStatus.ToDisplayName()</span><span class="contract-version">Version @version.Version</span></div><h2>Contract version @version.Version</h2></div>
+                        <div class="contract-card-side"><span class="contract-open-label">View version &#8594;</span></div>
                     </article>
                 }
             </div>

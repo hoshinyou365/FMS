@@ -73,6 +73,20 @@
 
     <link rel="stylesheet" href="/css/workspace-layout.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/dark-mode.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/fms-polish.css" asp-append-version="true" />
+
+    @if (pageStyles.Contains("/css/marketplace-polish.css"))
+    {
+        <link rel="stylesheet" href="/css/marketplace-polish.css" asp-append-version="true" />
+    }
+    @if (pageStyles.Contains("/css/workspace-redesign.css"))
+    {
+        <link rel="stylesheet" href="/css/workspace-redesign.css" asp-append-version="true" />
+    }
+    @if (pageStyles.Contains("/css/detail-review-polish.css"))
+    {
+        <link rel="stylesheet" href="/css/detail-review-polish.css" asp-append-version="true" />
+    }
 </head>
 
 <body class="@bodyClass">
@@ -193,6 +207,7 @@
     }
     @await RenderSectionAsync("Scripts", required: false)
     <script src="/js/site.js" asp-append-version="true" defer></script>
+    <script src="/js/card-navigation.js" asp-append-version="true" defer></script>
 
 </body>
 </html>

@@ -20,14 +20,16 @@
         <div class="jobs-list">
             @foreach (var contract in Model)
             {
-                <article class="job-card">
+                <article class="contract-card" data-card-link="/Contracts/Details/@contract.ProjectContractId" tabindex="0" role="link" aria-label="Open contract record">
+                    <div class="contract-card-main">
                     <div class="job-card-top">
                         <span class="job-status">@contract.ContractStatus.ToDisplayName()</span>
                         <span class="job-date">Version @contract.Version · @contract.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")</span>
                     </div>
                     <h2>@contract.ProjectTitle</h2>
-                    <p>FMS-@contract.ProjectContractId.ToString("000000") · Client: @contract.ClientFullName · Freelancer: @contract.FreelancerFullName</p>
-                    <a class="jobs-button jobs-button-small" href="/Contracts/Details/@contract.ProjectContractId">View evidence</a>
+                    <p class="contract-card-meta">FMS-@contract.ProjectContractId.ToString("000000") <span aria-hidden="true">&#183;</span> Client: @contract.ClientFullName <span aria-hidden="true">&#183;</span> Freelancer: @contract.FreelancerFullName</p>
+                    </div>
+                    <div class="contract-card-side"><span class="contract-open-label">View evidence &#8594;</span></div>
                 </article>
             }
         </div>

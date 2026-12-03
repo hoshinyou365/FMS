@@ -11,7 +11,7 @@ public sealed class ProjectPaymentPageViewModel
     public int? LatestProgressPercentage { get; init; }
 }
 
-public sealed class ProjectPaymentCheckoutModel
+public sealed class ProjectPaymentCheckoutModel : IValidatableObject
 {
     public int JobRequestId { get; set; }
     public int? ProjectMilestoneId { get; set; }
@@ -22,8 +22,19 @@ public sealed class ProjectPaymentCheckoutModel
     [EnumDataType(typeof(PaymentMethod))]
     public PaymentMethod PaymentMethod { get; set; }
 
-    [Required, StringLength(200)]
+    [Required, StringLength(200, MinimumLength = 3)]
+    [RegularExpression(@"^(?=.*\S).+$", ErrorMessage = "Enter a valid transaction reference.")]
     public string TransactionReference { get; set; } = "";
+
+    public bool ConfirmTransfer { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!ConfirmTransfer)
+            yield return new ValidationResult(
+                "Confirm that you completed the transfer before submitting the payment.",
+                [nameof(ConfirmTransfer)]);
+    }
 }
 
 public sealed class AdminProjectPaymentsViewModel

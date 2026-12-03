@@ -1,4 +1,4 @@
-﻿@model IReadOnlyList<FMS.Models.Service>
+﻿@model FMS.Models.HomePageViewModel
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Find the right talent for your next project";
@@ -7,6 +7,7 @@
     ViewData["ThemeColor"] = "#f7f8f3";
     ViewData["BodyClass"] = "fms-homepage";
     ViewData["HeaderVariant"] = "landing";
+    ViewData["PageStyles"] = new[] { "/css/marketplace-polish.css" };
 }
 
 <main id="top" class="fms-home">
@@ -157,6 +158,51 @@
         </div>
     </section>
 
+    <!-- OPEN JOB OPPORTUNITIES -->
+    <section class="home-open-jobs section-wrap" id="open-jobs" aria-labelledby="open-jobs-title">
+        <div class="section-heading home-section-heading">
+            <div>
+                <p class="eyebrow">Opportunities for freelancers</p>
+                <h2 id="open-jobs-title">Recently posted jobs</h2>
+                <p class="home-jobs-intro">Explore projects posted by clients and find your next opportunity.</p>
+            </div>
+            <a class="text-link" href="/Jobs">Browse all jobs <span aria-hidden="true">&#8594;</span></a>
+        </div>
+
+        @if (Model?.OpenJobs != null && Model.OpenJobs.Count > 0)
+        {
+            <div class="home-job-grid">
+                @foreach (var job in Model.OpenJobs)
+                {
+                    <article class="home-job-card">
+                        <div class="home-job-card-top">
+                            <span class="home-job-category">@(job.Category?.CategoryName ?? "General")</span>
+                            <span class="home-job-status">Open</span>
+                        </div>
+                        <h3><a href="/Jobs/Details/@job.JobRequestId">@job.Title</a></h3>
+                        <p class="home-job-description">@job.Description</p>
+                        <div class="home-job-meta">
+                            <span><small>Budget</small><strong>@(job.Budget.HasValue ? job.Budget.Value.ToString("C") : "Negotiable")</strong></span>
+                            <span><small>Deadline</small><strong>@(job.DeadlineUtc.HasValue ? job.DeadlineUtc.Value.ToLocalTime().ToString("dd MMM yyyy") : "Flexible")</strong></span>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(job.RequiredSkills))
+                        {
+                            <p class="home-job-skills">Skills: @job.RequiredSkills</p>
+                        }
+                        <a class="home-job-link" href="/Jobs/Details/@job.JobRequestId">View job details <span aria-hidden="true">&#8594;</span></a>
+                    </article>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="home-empty-state">
+                <strong>No open jobs at the moment.</strong>
+                <p>New client opportunities will appear here when they are posted.</p>
+            </div>
+        }
+    </section>
+
     <!-- LATEST SERVICES -->
     <section class="discover section-wrap" id="explore" aria-labelledby="discover-title">
 
@@ -172,11 +218,11 @@
             </div>
         </div>
 
-        @if (Model != null && Model.Count > 0)
+        @if (Model?.Services != null && Model.Services.Count > 0)
         {
             <div class="gig-grid home-service-grid">
 
-                @foreach (var service in Model)
+                @foreach (var service in Model.Services)
                 {
                     var categoryName = service.Category?.CategoryName ?? "General Service";
                     var categoryLower = categoryName.ToLowerInvariant();

@@ -183,6 +183,21 @@ public sealed class AdminController(DB db, NotificationService notifications, Ac
         payment.PaymentStatus = PaymentStatus.Successful;
         payment.VerifiedAtUtc = DateTime.UtcNow;
         payment.VerifiedByAdminId = adminId;
+        // Record the 8% platform commission once per verified payment.
+        if (!await db.PlatformCommissions.AnyAsync(item => item.ProjectPaymentId == payment.ProjectPaymentId))
+        {
+            var commission = decimal.Round(payment.Amount * 0.08m, 2, MidpointRounding.AwayFromZero);
+            db.PlatformCommissions.Add(new PlatformCommission
+            {
+                ProjectPaymentId = payment.ProjectPaymentId,
+                JobRequestId = payment.JobRequestId,
+                FreelancerId = payment.FreelancerId,
+                GrossAmount = payment.Amount,
+                CommissionRate = 8m,
+                CommissionAmount = commission,
+                CreatedAtUtc = DateTime.UtcNow
+            });
+        }
         await db.SaveChangesAsync();
         await notifications.NotifyProjectPaymentStatusAsync(payment.ProjectPaymentId);
         await db.SaveChangesAsync();

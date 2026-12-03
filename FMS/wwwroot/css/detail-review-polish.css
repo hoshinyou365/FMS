@@ -1,0 +1,24 @@
+/* Consistent detail and review presentation, layered after existing FMS styles. */
+.job-details-page { width:min(100% - 48px,1080px); padding-top:30px; padding-bottom:72px; }
+.job-details-page .job-details-hero { padding:clamp(24px,4vw,42px); border:1px solid #e0e8dd; border-radius:22px; background:linear-gradient(145deg,#f5f8f2,#fff 68%); box-shadow:0 12px 34px rgba(34,61,43,.055); }
+.job-details-page .job-details-hero h1 { max-width:850px; color:#203d2b; font-size:clamp(30px,4vw,44px); line-height:1.12; letter-spacing:-.035em; }
+.job-details-page .job-details-hero h2,.job-details-page .job-details-section h2 { color:#294b35; letter-spacing:-.02em; }
+.job-details-page .job-details-hero .job-meta { display:flex; flex-wrap:wrap; gap:10px; margin:20px 0 26px; }
+.job-details-page .job-details-hero .job-meta span { padding:9px 13px; border:1px solid #e0e9dc; border-radius:999px; background:#fff; color:#49624e; font-size:13px; font-weight:700; }
+.job-details-page .job-details-section { margin:18px 0; padding:clamp(20px,3vw,30px); border:1px solid #e2e8df; border-radius:18px; background:#fff; box-shadow:0 8px 25px rgba(32,61,43,.04); }
+.job-details-page .proposal-card,.job-details-page .job-card { border-radius:14px; }
+.job-workspace-shortcut { white-space:normal; }
+.freelancer-profile-page .freelancer-profile-container { max-width:1080px; }
+.freelancer-profile-page .freelancer-profile-hero { overflow:hidden; border:1px solid #e0e8dd; border-radius:22px; box-shadow:0 12px 34px rgba(34,61,43,.055); }
+.freelancer-profile-page .freelancer-profile-section { margin-top:20px; padding:clamp(20px,3vw,30px); border:1px solid #e2e8df; border-radius:18px; background:#fff; box-shadow:0 8px 25px rgba(32,61,43,.04); }
+.freelancer-profile-page .freelancer-section-heading h2 { color:#294b35; letter-spacing:-.025em; }
+.freelancer-profile-page .freelancer-overview-card { border-radius:14px; }
+.review-page .jobs-heading { align-items:center; gap:18px; margin-bottom:22px; padding:clamp(22px,3vw,32px); border:1px solid #e0e8dd; border-radius:20px; background:linear-gradient(135deg,#f5f8f2,#fff); }
+.review-page .jobs-heading h1 { color:#203d2b; font-size:clamp(28px,3.5vw,38px); letter-spacing:-.035em; }
+.review-page .review-section { border-radius:18px; box-shadow:0 8px 25px rgba(32,61,43,.04); }
+.review-page .review-entry { padding:19px; border:1px solid #e5ebe3; border-radius:14px; background:#fcfdfb; }
+.review-page .review-entry + .review-entry { margin-top:13px; }
+.review-page .review-entry-header h4 { color:#294b35; }
+.review-page .review-summary { border-radius:15px; }
+.review-page .review-empty-results { padding:24px; border:1px dashed #d5e0d2; border-radius:14px; background:#fafcf9; }
+@media(max-width:760px) { .job-details-page { width:min(100% - 28px,1080px); padding-top:20px; } .job-details-page .job-details-hero { padding:23px; } .review-page .jobs-heading { padding:20px; } }

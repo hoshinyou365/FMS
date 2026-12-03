@@ -3,7 +3,7 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = Model.IsCustomer ? "My job requests" : "My projects & open jobs";
     ViewData["BodyClass"] = "workspace-page";
-    ViewData["PageStyles"] = new[] { "/css/jobs.css" };
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/marketplace-polish.css" };
     var title = Model.IsCustomer ? "My job requests" : "My projects & open jobs";
 }
 <main class="jobs-main">
@@ -47,12 +47,15 @@
                     : job.HiredFreelancerId.HasValue && !Model.IsCustomer
                         ? "Hired"
                         : job.Status.ToString();
-                <article class="job-card">
+                <article class="job-card job-marketplace-card"
+                         data-card-link="/Jobs/Details/@job.JobRequestId"
+                         role="link" tabindex="0"
+                         aria-label="View job: @job.Title">
                     <div class="job-card-top">
                         <span class="job-status status-@statusLabel.ToLowerInvariant()">@statusLabel</span>
                         <span class="job-date">Posted @job.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
                     </div>
-                    <h2><a href="/Jobs/Details/@job.JobRequestId">@job.Title</a></h2>
+                    <h2>@job.Title</h2>
                     @if (!Model.IsCustomer)
                     {
                         <p class="job-client">Posted by @job.CustomerProfile.User.FullName</p>
@@ -67,11 +70,26 @@
                         }
                     </div>
                     <div class="job-card-actions">
+                        @if (Model.IsCustomer && job.HiredFreelancerId.HasValue)
+                        {
+                            <a class="jobs-button jobs-button-small job-workspace-shortcut" href="/Jobs/Workspace/@job.JobRequestId">Go to Project Workspace <span aria-hidden="true">→</span></a>
+                        }
                         @if (Model.IsCustomer && job.Status == FMS.Models.JobRequestStatus.Open && job.HiredFreelancerId is null)
                         {
                             <a class="jobs-text-link" href="/Recommendations/Index/@job.JobRequestId">Find recommended freelancers</a>
                         }
-                        <a class="jobs-text-link" href="@(job.HiredFreelancerId.HasValue && !Model.IsCustomer ? $"/Jobs/Workspace/{job.JobRequestId}" : $"/Jobs/Details/{job.JobRequestId}")">@(job.HiredFreelancerId.HasValue && !Model.IsCustomer ? "Open project workspace" : Model.IsCustomer ? "View proposals and manage" : "View job and submit proposal") <span aria-hidden="true">→</span></a>
+                        @if (job.HiredFreelancerId.HasValue && !Model.IsCustomer)
+                        {
+                            <a class="jobs-button jobs-button-small" href="/Jobs/Workspace/@job.JobRequestId">Open project workspace <span aria-hidden="true">→</span></a>
+                        }
+                        else if (!Model.IsCustomer)
+                        {
+                            <span class="job-card-hint">Select this card to view details and apply <span aria-hidden="true">↗</span></span>
+                        }
+                        else if (Model.IsCustomer && !job.HiredFreelancerId.HasValue)
+                        {
+                            <span class="job-card-hint">Select this card to review applications <span aria-hidden="true">↗</span></span>
+                        }
                         @if (Model.IsCustomer && job.Status != FMS.Models.JobRequestStatus.Cancelled)
                         {
                             <form method="post" action="/Jobs/UpdateStatus">

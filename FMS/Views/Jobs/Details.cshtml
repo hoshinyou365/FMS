@@ -3,12 +3,13 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = Model.Job.Title;
     ViewData["BodyClass"] = "workspace-page";
-    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/payments.css" };
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/payments.css", "/css/marketplace-polish.css",
+        "/css/detail-review-polish.css" };
     var job = Model.Job;
     var myApplication = Model.CurrentProposal;
     var statusLabel = Model.ProjectIsComplete ? "Completed" : job.Status.ToString();
 }
-<main class="jobs-main">
+<main class="jobs-main job-details-page">
     <a class="jobs-back-link" href="/Jobs">← Back to jobs</a>
     @if (TempData["PaymentNotice"] is string paymentNotice)
     {
@@ -22,7 +23,7 @@
     {
         @Html.ValidationSummary(false, "", new { @class = "form-validation" })
     }
-    <article class="job-detail-card">
+    <article class="job-detail-card job-details-hero">
         <div class="job-card-top">
             <span class="job-status status-@statusLabel.ToLowerInvariant()">@statusLabel</span>
             <span class="job-date">Posted @job.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
@@ -108,7 +109,7 @@
 
     @if (Model.CurrentContract is not null)
     {
-        <section class="jobs-section">
+        <section class="jobs-section job-details-section">
             <div class="jobs-section-heading">
                 <h2>Project contract</h2>
                 <span>Version @Model.CurrentContract.Version</span>
@@ -128,7 +129,7 @@
 
     @if (Model.IsOwner)
     {
-        <section class="jobs-section">
+        <section class="jobs-section job-details-section">
             <div class="jobs-section-heading">
                 <h2>Applications</h2>
                 <span>@Model.Proposals.Count</span>
@@ -182,7 +183,7 @@
     }
     else if (Model.CanSubmitProposal)
     {
-        <section class="jobs-section">
+        <section class="jobs-section job-details-section">
             <h2>Apply for this project</h2>
             <p class="jobs-lead">Your professional profile and private CV are included with the application when available. <a href="/Freelancers/MatchingProfile">Manage your profile and CV</a>.</p>
             <form class="jobs-form" method="post" action="/Jobs/SubmitProposal">
@@ -206,7 +207,7 @@
     }
     else if (User.IsInRole(nameof(FMS.Models.UserRole.Freelancer)) && myApplication is not null)
     {
-        <section class="jobs-section">
+        <section class="jobs-section job-details-section">
             <h2>Your application: @myApplication.Status</h2>
             @if (myApplication.Status == FMS.Models.JobApplicationStatus.Withdrawn)
             {

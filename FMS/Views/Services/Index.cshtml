@@ -67,6 +67,7 @@
                     <article class="service-card">
                         <div class="service-card-top">
                             <span class="service-category">@service.Category.CategoryName</span>
+                            @if (Model.PromotedServiceIds.Contains(service.ServiceId)) { <span class="service-sponsored">Sponsored</span> }
                             <span class="service-price">@service.Price.ToString("C")</span>
                         </div>
                         <h2><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h2>

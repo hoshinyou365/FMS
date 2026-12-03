@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 
 namespace FMS.Models;
@@ -37,6 +37,9 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<CustomerEnquiry> CustomerEnquiries { get; set; } = null!;
     public DbSet<EnquiryReply> EnquiryReplies { get; set; } = null!;
     public DbSet<AccountAudit> AccountAudits { get; set; } = null!;
+    public DbSet<PlatformCommission> PlatformCommissions { get; set; } = null!;
+    public DbSet<ServicePromotion> ServicePromotions { get; set; } = null!;
+    public DbSet<FreelancerSubscription> FreelancerSubscriptions { get; set; } = null!;
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -591,6 +594,38 @@ public class DB(DbContextOptions options) : DbContext(options)
                     "CK_ProjectPayments_SuccessVerified",
                     "[PaymentStatus] <> 2 OR ([VerifiedAtUtc] IS NOT NULL AND [VerifiedByAdminId] IS NOT NULL)");
             });
+        });
+
+        modelBuilder.Entity<PlatformCommission>(entity =>
+        {
+            entity.Property(item => item.GrossAmount).HasPrecision(18, 2);
+            entity.Property(item => item.CommissionRate).HasPrecision(5, 2);
+            entity.Property(item => item.CommissionAmount).HasPrecision(18, 2);
+            entity.HasIndex(item => item.ProjectPaymentId).IsUnique();
+            entity.HasOne(item => item.ProjectPayment).WithMany().HasForeignKey(item => item.ProjectPaymentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(item => item.JobRequest).WithMany().HasForeignKey(item => item.JobRequestId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(item => item.FreelancerProfile).WithMany().HasForeignKey(item => item.FreelancerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<ServicePromotion>(entity =>
+        {
+            entity.Property(item => item.PackageCode).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.TransactionReference).HasMaxLength(200).IsRequired();
+            entity.Property(item => item.Amount).HasPrecision(18, 2);
+            entity.Property(item => item.PaymentStatus).HasConversion<int>();
+            entity.HasIndex(item => new { item.ServiceId, item.ExpiresAtUtc });
+            entity.HasOne(item => item.Service).WithMany().HasForeignKey(item => item.ServiceId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(item => item.FreelancerProfile).WithMany().HasForeignKey(item => item.FreelancerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<User>().WithMany().HasForeignKey(item => item.VerifiedByAdminId).OnDelete(DeleteBehavior.SetNull);
+        });
+        modelBuilder.Entity<FreelancerSubscription>(entity =>
+        {
+            entity.Property(item => item.PlanCode).HasMaxLength(30).IsRequired();
+            entity.Property(item => item.TransactionReference).HasMaxLength(200).IsRequired();
+            entity.Property(item => item.Amount).HasPrecision(18, 2);
+            entity.Property(item => item.PaymentStatus).HasConversion<int>();
+            entity.HasIndex(item => new { item.FreelancerId, item.ExpiresAtUtc });
+            entity.HasOne(item => item.FreelancerProfile).WithMany().HasForeignKey(item => item.FreelancerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<User>().WithMany().HasForeignKey(item => item.VerifiedByAdminId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<ProjectContract>(entity =>

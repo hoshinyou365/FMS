@@ -45,7 +45,11 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
     public async Task<IActionResult> Checkout(ProjectPaymentCheckoutModel model)
     {
         if (!TryGetUserId(out var userId)) return Forbid();
-        if (!ModelState.IsValid || !Enum.IsDefined(model.PaymentMethod)) return BadRequest(ModelState);
+        model.TransactionReference = model.TransactionReference?.Trim() ?? string.Empty;
+        if (model.TransactionReference.Length < 3)
+            ModelState.AddModelError(nameof(model.TransactionReference), "Enter a transaction reference with at least 3 characters.");
+        if (!Enum.IsDefined(model.PaymentMethod))
+            ModelState.AddModelError(nameof(model.PaymentMethod), "Select a valid payment method.");
 
         var job = await db.JobRequests
             .Include(item => item.ProjectPayments)
@@ -66,6 +70,10 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
 
         var acceptedBid = await AcceptedBidAsync(job.JobRequestId, job.HiredFreelancerId!.Value);
         if (!acceptedBid.HasValue) return Conflict("The accepted proposal could not be found.");
+        if (!ModelState.IsValid)
+        {
+            return View("Project", BuildViewModel(job, acceptedBid.Value, latestProgress));
+        }
 
         // A pending transfer must be verified or rejected before another submission is allowed.
         if (job.ProjectPayments.Any(payment => payment.PaymentStatus == PaymentStatus.Pending))
@@ -97,7 +105,7 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
                 Amount = amountDue,
                 PaymentMethod = model.PaymentMethod,
                 PaymentStatus = PaymentStatus.Pending,
-                TransactionReference = model.TransactionReference.Trim(),
+                TransactionReference = model.TransactionReference,
                 PaymentDateUtc = DateTime.UtcNow
             };
             db.ProjectPayments.Add(payment);
