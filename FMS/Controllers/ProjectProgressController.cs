@@ -13,56 +13,81 @@ public sealed class ProjectProgressController(DB db, NotificationService notific
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ApproveProject(int jobRequestId, long submissionVersion, CancellationToken token)
+    public async Task<IActionResult> ApproveProject(int jobRequestId, CancellationToken token)
     {
-        if (!TryGetUserId(out var userId))
-            return Forbid();
+        if (!TryGetUserId(out var userId)) return Forbid();
 
-        await using var transaction = await ProjectWrite.BeginAsync(db, jobRequestId, token);
         var job = await db.JobRequests.SingleOrDefaultAsync(item =>
             item.JobRequestId == jobRequestId
             && item.CustomerId == userId
             && item.HiredFreelancerId.HasValue
             && item.Status == JobRequestStatus.Closed, token);
-        if (job is null)
-            return NotFound();
+        if (job is null) return NotFound();
 
-        if (job.ProjectApprovedAtUtc.HasValue)
-            return RedirectToAction("Workspace", "Jobs", new { id = jobRequestId });
+        if (!job.FinalSubmittedAtUtc.HasValue)
+            return Conflict("The freelancer must submit the final project before you can approve it.");
 
-        if (job.FinalSubmittedAtUtc?.Ticks != submissionVersion)
+        var hasJobDetails = await db.JobDetails.AnyAsync(details => details.JobRequestId == jobRequestId, token);
+        if (hasJobDetails)
         {
-            TempData["ProgressNotice"] = "The final submission changed. Review the current project before approving it.";
-            return RedirectToAction("Workspace", "Jobs", new { id = jobRequestId });
+            var latestProgress = await db.ProgressUpdates.AsNoTracking()
+                .Where(update => update.JobDetails.JobRequestId == jobRequestId
+                    && update.Status == ProgressUpdateStatus.Submitted)
+                .OrderByDescending(update => update.SubmittedAtUtc)
+                .Select(update => (int?)update.ProgressPercentage)
+                .FirstOrDefaultAsync(token);
+            if (latestProgress != 100)
+                return Conflict("The freelancer must submit the final project with 100% progress before approval.");
         }
 
-        var activeStepStatuses = await db.ProjectMilestones.AsNoTracking()
-            .Where(step => step.JobRequestId == jobRequestId && step.Status != MilestoneStatus.Cancelled)
-            .Select(step => step.Status)
+        if (!await CanWorkUnderCurrentContractAsync(jobRequestId, token))
+            return Conflict("Both parties must accept the current project contract before approval.");
+
+        var approvedAtUtc = DateTime.UtcNow;
+        job.ProjectApprovedAtUtc ??= approvedAtUtc;
+        var milestones = await db.ProjectMilestones
+            .Where(item => item.JobRequestId == jobRequestId
+                && item.Status != MilestoneStatus.Cancelled
+                && item.Status != MilestoneStatus.Approved)
             .ToListAsync(token);
-        if (activeStepStatuses.Count > 0
-            && activeStepStatuses.Any(status => status != MilestoneStatus.Approved))
-            return Conflict("The client must approve every completed job step before approving project completion.");
-
-        if (!job.FinalSubmittedAtUtc.HasValue
-            || !await ProjectContractWorkflow.IsProjectReadyAsync(db, jobRequestId, token)
-            || !await ProjectCompletion.HasVerifiedPaymentsForPlanAsync(db, jobRequestId, job.PaymentPlan, token))
-            return Conflict("The freelancer must submit the project, every step must be approved, and all payments for the selected plan must be verified.");
-
-        job.ProjectApprovedAtUtc ??= DateTime.UtcNow;
+        foreach (var milestone in milestones)
+        {
+            milestone.Status = MilestoneStatus.Approved;
+            milestone.UpdatedAtUtc = approvedAtUtc;
+            db.ProjectUpdates.Add(new ProjectUpdate
+            {
+                JobRequestId = jobRequestId,
+                AuthorUserId = userId,
+                ProjectMilestoneId = milestone.ProjectMilestoneId,
+                Content = $"The client approved job step “{milestone.Title}” as part of approving the final project.",
+                Kind = ProjectUpdateKind.MilestoneApproved,
+                CreatedAtUtc = approvedAtUtc
+            });
+        }
         await db.SaveChangesAsync(token);
         await notifications.AddAsync(
             job.HiredFreelancerId!.Value,
             NotificationType.ProjectStatus,
-            "Project completion approved",
-            $"The client approved completion of “{job.Title}”.",
+            "Final project approved",
+            $"The client approved the final work for “{job.Title}”. The customer can now submit the agreed project payment.",
             $"project:approved:{job.JobRequestId}",
             projectId: job.JobRequestId);
         await db.SaveChangesAsync(token);
         await ProjectContractWorkflow.MarkCompletedIfNeededAsync(db, job.JobRequestId, token);
-        await transaction.CommitAsync(token);
-        TempData["ProgressNotice"] = "Project completion approved. The project record is now complete.";
+
+        TempData["ProgressNotice"] = "Final project approved. The customer can now submit the one-time project payment.";
         return RedirectToAction("Workspace", "Jobs", new { id = job.JobRequestId });
+    }
+
+    private async Task<bool> CanWorkUnderCurrentContractAsync(int jobRequestId, CancellationToken token)
+    {
+        var current = await db.ProjectContracts.AsNoTracking()
+            .Where(contract => contract.JobRequestId == jobRequestId)
+            .OrderByDescending(contract => contract.Version)
+            .Select(contract => new { contract.ContractStatus, contract.FreelancerAcceptedAtUtc })
+            .FirstOrDefaultAsync(token);
+        // Projects created before contracts were introduced retain their existing workflow.
+        return current is null || current is { ContractStatus: ProjectContractStatus.Active, FreelancerAcceptedAtUtc: not null };
     }
 
     private bool TryGetUserId(out int userId) =>

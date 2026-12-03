@@ -6,75 +6,84 @@
     ViewData["PageStyles"] = new[] { "/css/jobs.css" };
     var title = Model.IsCustomer ? "My job requests" : "My projects & open jobs";
 }
-    <main class="jobs-main">
-        <div class="jobs-heading">
-            <div>
-                <h1>@title</h1>
-                <p>@(Model.IsCustomer ? "Post a brief, review proposals, and manage your request." : "Open projects are available for proposals; hired projects link to your shared workspace.")</p>
-            </div>
-            @if (Model.IsCustomer)
-            {
-                <a class="jobs-button" href="/Jobs/Create">Post a job <span aria-hidden="true">+</span></a>
-            }
-            else
-            {
-                <a class="jobs-button jobs-button-secondary" href="/Jobs/MyProposals">My proposals</a>
-            }
+<main class="jobs-main">
+    <p class="eyebrow">@(Model.IsCustomer ? "YOUR PROJECTS" : "FIND YOUR NEXT PROJECT")</p>
+    <div class="jobs-heading">
+        <div>
+            <h1>@title</h1>
+            <p>@(Model.IsCustomer ? "Post a brief, review proposals, and manage your request." : "Open projects are available for proposals; hired projects link to your shared workspace.")</p>
         </div>
-
-        @if (TempData["ProgressNotice"] is string notice) { <p class="jobs-notice" role="status">@notice</p> }
-        @if (Model.Jobs.Count == 0)
+        @if (Model.IsCustomer)
         {
-            <section class="jobs-empty">
-                <h2>@(Model.IsCustomer ? "No job requests yet." : "No open jobs right now.")</h2>
-                <p>@(Model.IsCustomer ? "Create a job post to tell freelancers what you need." : "Check back soon for new marketing projects.")</p>
-                @if (Model.IsCustomer)
-                {
-                    <a class="jobs-text-link" href="/Jobs/Create">Create your first job request <span aria-hidden="true">→</span></a>
-                }
-            </section>
+            <a class="jobs-button" href="/Jobs/Create">Post a job <span aria-hidden="true">+</span></a>
         }
         else
         {
-            <section class="jobs-list" aria-label="Job requests">
-                @foreach (var job in Model.Jobs)
-                {
-                    var task = Model.Tasks[job.JobRequestId];
-                    var statusLabel = task.Status;
-                    <article class="job-card">
-                        <div class="job-card-top">
-                            <span class="job-status status-@statusLabel.ToLowerInvariant()">@statusLabel</span>
-                            <span class="job-date">Posted @job.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
-                        </div>
-                        <h2><a href="/Jobs/Details/@job.JobRequestId">@job.Title</a></h2>
-                        @if (!Model.IsCustomer)
-                        {
-                            <p class="job-client">Posted by @job.CustomerProfile.User.FullName</p>
-                        }
-                        <p class="job-description">@job.Description</p>
-                        <div class="job-meta">
-                            <span>Budget: @(job.Budget.HasValue ? job.Budget.Value.ToString("C") : "Open to proposals")</span>
-                            <span>Deadline: @(job.DeadlineUtc.HasValue ? job.DeadlineUtc.Value.ToString("MMM d, yyyy") : "Flexible")</span>
-                        </div>
-                        <p class="job-next-description">@task.Message</p>
-                        <div class="job-card-actions">
-                            <a class="@(task.YourTurn ? "jobs-button jobs-button-small" : "jobs-text-link")" href="@task.Url">@task.Label</a>
-                            @if (Model.IsCustomer && job.Status == FMS.Models.JobRequestStatus.Open && job.HiredFreelancerId is null)
-                            {
-                                <a class="jobs-text-link" href="/Recommendations/Index/@job.JobRequestId">Find recommended freelancers</a>
-                            }
-                            @if (Model.IsCustomer && job.HiredFreelancerId is null && job.Status != FMS.Models.JobRequestStatus.Cancelled)
-                            {
-                                <form method="post" action="/Jobs/UpdateStatus">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@job.JobRequestId" />
-                                    <input type="hidden" name="status" value="@(job.Status == FMS.Models.JobRequestStatus.Open ? "Closed" : "Open")" />
-                                    <button class="jobs-inline-button" type="submit">@(job.Status == FMS.Models.JobRequestStatus.Open ? "Close job" : "Reopen job")</button>
-                                </form>
-                            }
-                        </div>
-                    </article>
-                }
-            </section>
+            <a class="jobs-button jobs-button-secondary" href="/Jobs/MyProposals">My applications</a>
         }
-    </main>
+    </div>
+
+    @if (Model.Jobs.Count == 0)
+    {
+        <section class="jobs-empty">
+            <h2>@(Model.IsCustomer ? "No job requests yet." : "No open jobs right now.")</h2>
+            <p>@(Model.IsCustomer ? "Create a job post to tell freelancers what you need." : "Check back soon for new marketing projects.")</p>
+            @if (Model.IsCustomer)
+            {
+                <a class="jobs-text-link" href="/Jobs/Create">Create your first job request <span aria-hidden="true">→</span></a>
+            }
+        </section>
+    }
+    else
+    {
+        <section class="jobs-list" aria-label="Job requests">
+            @foreach (var job in Model.Jobs)
+            {
+                var isCompleted = job.Contracts
+                    .OrderByDescending(contract => contract.Version)
+                    .FirstOrDefault()?.ContractStatus == FMS.Models.ProjectContractStatus.Completed;
+                var statusLabel = isCompleted
+                    ? "Completed"
+                    : job.HiredFreelancerId.HasValue && !Model.IsCustomer
+                        ? "Hired"
+                        : job.Status.ToString();
+                <article class="job-card">
+                    <div class="job-card-top">
+                        <span class="job-status status-@statusLabel.ToLowerInvariant()">@statusLabel</span>
+                        <span class="job-date">Posted @job.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
+                    </div>
+                    <h2><a href="/Jobs/Details/@job.JobRequestId">@job.Title</a></h2>
+                    @if (!Model.IsCustomer)
+                    {
+                        <p class="job-client">Posted by @job.CustomerProfile.User.FullName</p>
+                    }
+                    <p class="job-description">@job.Description</p>
+                    <div class="job-meta">
+                        <span>Budget: @(job.Budget.HasValue ? job.Budget.Value.ToString("C") : "Open to proposals")</span>
+                        <span>Deadline: @(job.DeadlineUtc.HasValue ? job.DeadlineUtc.Value.ToString("MMM d, yyyy") : "Flexible")</span>
+                        @if (Model.IsCustomer)
+                        {
+                            <span>@job.Proposals.Count application(s)</span>
+                        }
+                    </div>
+                    <div class="job-card-actions">
+                        @if (Model.IsCustomer && job.Status == FMS.Models.JobRequestStatus.Open && job.HiredFreelancerId is null)
+                        {
+                            <a class="jobs-text-link" href="/Recommendations/Index/@job.JobRequestId">Find recommended freelancers</a>
+                        }
+                        <a class="jobs-text-link" href="@(job.HiredFreelancerId.HasValue && !Model.IsCustomer ? $"/Jobs/Workspace/{job.JobRequestId}" : $"/Jobs/Details/{job.JobRequestId}")">@(job.HiredFreelancerId.HasValue && !Model.IsCustomer ? "Open project workspace" : Model.IsCustomer ? "View proposals and manage" : "View job and submit proposal") <span aria-hidden="true">→</span></a>
+                        @if (Model.IsCustomer && job.Status != FMS.Models.JobRequestStatus.Cancelled)
+                        {
+                            <form method="post" action="/Jobs/UpdateStatus">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@job.JobRequestId" />
+                                <input type="hidden" name="status" value="@(job.Status == FMS.Models.JobRequestStatus.Open ? "Closed" : "Open")" />
+                                <button class="jobs-inline-button" type="submit">@(job.Status == FMS.Models.JobRequestStatus.Open ? "Close job" : "Reopen job")</button>
+                            </form>
+                        }
+                    </div>
+                </article>
+            }
+        </section>
+    }
+</main>

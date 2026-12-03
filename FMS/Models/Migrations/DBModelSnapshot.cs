@@ -144,10 +144,6 @@ namespace FMS.Models.Migrations
 
                     b.HasKey("CustomerEnquiryId");
 
-                    b.HasIndex("CustomerId", "CreationKey")
-                        .IsUnique()
-                        .HasFilter("[CreationKey] IS NOT NULL");
-
                     b.HasIndex("CustomerId", "UpdatedAtUtc");
 
                     b.HasIndex("Status", "UpdatedAtUtc");
@@ -433,9 +429,6 @@ namespace FMS.Models.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid?>("CreationKey")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
 
@@ -507,13 +500,9 @@ namespace FMS.Models.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.HasIndex("HiredFreelancerId");
-
                     b.HasIndex("CustomerId");
 
-                    b.HasIndex("CustomerId", "CreationKey")
-                        .IsUnique()
-                        .HasFilter("[CreationKey] IS NOT NULL");
+                    b.HasIndex("HiredFreelancerId");
 
                     b.ToTable("JobRequests", t =>
                         {
@@ -1065,9 +1054,6 @@ namespace FMS.Models.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid?>("CreationKey")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -1107,10 +1093,6 @@ namespace FMS.Models.Migrations
                     b.HasKey("ProjectMilestoneId");
 
                     b.HasIndex("JobRequestId");
-
-                    b.HasIndex("JobRequestId", "CreationKey")
-                        .IsUnique()
-                        .HasFilter("[CreationKey] IS NOT NULL");
 
                     b.ToTable("ProjectMilestones", t =>
                         {

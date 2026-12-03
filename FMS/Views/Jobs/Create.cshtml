@@ -3,58 +3,52 @@
 @using FMS.Services
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
-    var stepErrors = ViewData.ModelState.Where(e => e.Key.StartsWith("ProgressSteps[") && e.Value!.Errors.Count > 0)
-        .ToDictionary(e => e.Key, e => e.Value!.Errors[0].ErrorMessage);
     ViewData["Title"] = "Post a job";
     ViewData["BodyClass"] = "workspace-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/recommendations.css" };
 }
-    <main class="jobs-main jobs-form-main">
-        <p class="eyebrow">START A PROJECT</p>
-        <h1>Tell freelancers what you need.</h1>
-        <p class="jobs-lead">Share your marketing brief. Freelancers can review it and send you a proposal.</p>
-        @if (!ViewData.ModelState.IsValid)
-        {
-            @Html.ValidationSummary(false, "", new { @class = "form-validation" })
-        }
-        <form class="jobs-form" method="post" action="/Jobs/Create">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="CreationKey" value="@Model.CreationKey" />
-            @await Html.PartialAsync("~/Views/Shared/_JobRequirements.cshtml", Model)
-            <section class="jobs-section progress-template-picker"
-                     id="progress-template-picker"
-                     data-templates="@JsonSerializer.Serialize(JobProgressTemplateCatalog.Templates)">
-                <h2>Choose a Job Progress Template</h2>
-                <p class="jobs-lead">Choose a starting point for the freelancer's job steps. Review and customize the steps before publishing.</p>
-                <p id="recommended-template-label" role="status"></p>
-                <div class="jobs-form-actions">
-                    <button class="jobs-button jobs-button-small" type="button" id="use-recommended-template">Use Recommended Template</button>
-                    <label for="another-progress-template">Choose another template</label>
-                    <select id="another-progress-template">
-                        @foreach (var template in JobProgressTemplateCatalog.Templates)
-                        {
-                            <option value="@template.Key">@template.Name</option>
-                        }
-                    </select>
-                    <button class="jobs-inline-button" type="button" id="preview-another-template">Preview Selected Template</button>
-                    <button class="jobs-inline-button" type="button" id="use-another-template">Use Selected Template</button>
-                    <button class="jobs-inline-button" type="button" id="create-custom-steps">Create My Own Job Steps</button>
-                </div>
-                <div id="progress-template-preview" class="job-card" aria-live="polite"></div>
-                <input type="hidden" id="ProgressTemplateKey" name="ProgressTemplateKey" value="@Model.ProgressTemplateKey" />
-                @Html.ValidationMessage("ProgressTemplateKey")
-                @Html.ValidationMessage("ProgressSteps")
-                <div id="progress-step-editor"
-                     class="jobs-list"
-                     data-field-errors="@JsonSerializer.Serialize(stepErrors)"
-                     data-initial-steps="@JsonSerializer.Serialize(Model.ProgressSteps)"
-                     aria-live="polite"></div>
-                <button class="jobs-inline-button" type="button" id="add-progress-step">Add job step</button>
-            </section>
+<main class="jobs-main jobs-form-main">
+    <p class="eyebrow">START A PROJECT</p>
+    <h1>Tell freelancers what you need.</h1>
+    <p class="jobs-lead">Share your marketing brief. Freelancers can review it and send you a proposal.</p>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        @Html.ValidationSummary(false, "", new { @class = "form-validation" })
+    }
+    <form class="jobs-form" method="post" action="/Jobs/Create">
+        @Html.AntiForgeryToken()
+        @await Html.PartialAsync("~/Views/Shared/_JobRequirements.cshtml", Model)
+        <section class="jobs-section progress-template-picker"
+                 id="progress-template-picker"
+                 data-templates="@JsonSerializer.Serialize(JobProgressTemplateCatalog.Templates)">
+            <h2>Choose a Job Progress Template</h2>
+            <p class="jobs-lead">Choose a starting point for the freelancer's job steps. Review and customize the steps before publishing.</p>
+            <p id="recommended-template-label" role="status"></p>
             <div class="jobs-form-actions">
-                <button class="jobs-button" type="submit">Publish job <span aria-hidden="true">→</span></button>
-                <a class="jobs-text-link" href="/Jobs">Cancel</a>
+                <button class="jobs-button jobs-button-small" type="button" id="use-recommended-template">Use Recommended Template</button>
+                <label for="another-progress-template">Choose another template</label>
+                <select id="another-progress-template">
+                    @foreach (var template in JobProgressTemplateCatalog.Templates)
+                    {
+                        <option value="@template.Key">@template.Name</option>
+                    }
+                </select>
+                <button class="jobs-inline-button" type="button" id="preview-another-template">Preview Selected Template</button>
+                <button class="jobs-inline-button" type="button" id="use-another-template">Use Selected Template</button>
+                <button class="jobs-inline-button" type="button" id="create-custom-steps">Create My Own Job Steps</button>
             </div>
-        </form>
-    </main>
-    <script src="/js/job-progress-templates.js" defer></script>
+            <div id="progress-template-preview" class="job-card" aria-live="polite"></div>
+            <input type="hidden" id="ProgressTemplateKey" name="ProgressTemplateKey" value="@Model.ProgressTemplateKey" />
+            <div id="progress-step-editor"
+                 class="jobs-list"
+                 data-initial-steps="@JsonSerializer.Serialize(Model.ProgressSteps)"
+                 aria-live="polite"></div>
+            <button class="jobs-inline-button" type="button" id="add-progress-step">Add job step</button>
+        </section>
+        <div class="jobs-form-actions">
+            <button class="jobs-button" type="submit">Publish job <span aria-hidden="true">→</span></button>
+            <a class="jobs-text-link" href="/Jobs">Cancel</a>
+        </div>
+    </form>
+</main>
+<script src="/js/job-progress-templates.js" defer></script>

@@ -1,15 +1,12 @@
-@using FMS.Services
 @model FMS.Models.JobRequestDetailsViewModel
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = $"Workspace — {Model.Job.Title}";
     ViewData["BodyClass"] = "workspace-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css" };
-    var attempted = ViewData["StepForm"] as FMS.Models.JobStepEditFormModel;
-    var adding = attempted?.ProjectMilestoneId == 0;
     var activeSteps = Model.Milestones.Where(step => step.Status != FMS.Models.MilestoneStatus.Cancelled).ToList();
     var currentProgress = Model.LatestProgressPercentage ?? 0;
-    var canManageSteps = Model.IsOwner && !Model.ProjectIsComplete
+    var canManageSteps = Model.IsOwner
         && Model.Job.Status != FMS.Models.JobRequestStatus.Cancelled
         && !Model.Job.FinalSubmittedAtUtc.HasValue
         && !Model.Job.ProjectApprovedAtUtc.HasValue;
@@ -18,6 +15,7 @@
     <a class="jobs-back-link" href="/Jobs/Details/@Model.Job.JobRequestId">&#8592; Project details</a>
     <p class="eyebrow">SHARED PROJECT WORKSPACE</p>
     <h1>@Model.Job.Title</h1>
+    <p class="jobs-lead">Job steps and submitted work are visible only to the client and hired freelancer.</p>
     @if (TempData["ContractNotice"] is string contractNotice)
     {
         <div class="jobs-notice" role="status">@contractNotice</div>
@@ -26,22 +24,16 @@
     {
         <div class="jobs-notice" role="status">@progressNotice</div>
     }
-    <section class="workspace-next" aria-label="Next project action">
-        <div><strong>@Model.Next.Status</strong><p>@Model.Next.Message</p></div>
-        @if (Model.Next.Url != $"/Jobs/Workspace/{Model.Job.JobRequestId}")
-        {
-            <a class="@(Model.Next.YourTurn ? "jobs-button" : "jobs-text-link")" href="@Model.Next.Url">@Model.Next.Label</a>
-        }
-    </section>
     @if (Model.CurrentContract is not null)
     {
-        <section class="project-contract-strip" aria-label="Project contract">
-            <div><strong>Project contract</strong><p>Version @Model.CurrentContract.Version &middot; @Model.CurrentContract.ContractStatus.ToDisplayName()</p></div>
-            @if (Model.Next.Url != $"/Contracts/Details/{Model.CurrentContract.ProjectContractId}")
-            {
-                <a class="jobs-text-link" href="/Contracts/Details/@Model.CurrentContract.ProjectContractId">View contract</a>
-            }
-            @if (!Model.CanProceedUnderContract && Model.CurrentContract.ContractStatus is not (FMS.Models.ProjectContractStatus.Completed or FMS.Models.ProjectContractStatus.Cancelled))
+        <section class="jobs-section">
+            <div class="jobs-section-heading">
+                <h2>Project contract</h2>
+                <span>Version @Model.CurrentContract.Version</span>
+            </div>
+            <p>Status: <strong>@Model.CurrentContract.ContractStatus.ToDisplayName()</strong></p>
+            <p><a class="jobs-button jobs-button-small" href="/Contracts/Details/@Model.CurrentContract.ProjectContractId">Review contract</a></p>
+            @if (!Model.CanProceedUnderContract)
             {
                 <p class="jobs-lead">Both parties must accept the latest contract before project work or payments can proceed.</p>
             }
@@ -58,7 +50,7 @@
             @if (canManageSteps && Model.PaymentPlan != FMS.Models.ProjectPaymentPlan.PerMilestone
                 && activeSteps.Count < 30)
             {
-                <details class="jobs-add-step" open="@adding">
+                <details class="jobs-add-step">
                     <summary class="jobs-add-step-trigger" aria-label="Add a job step" title="Add a job step">
                         <span class="jobs-add-step-icon" aria-hidden="true">+</span>
                         <span>Add step</span>
@@ -66,16 +58,12 @@
                     <form class="jobs-form" method="post" action="/Jobs/AddJobStep">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
-                        <input type="hidden" name="CreationKey" value="@(adding ? attempted!.CreationKey : Guid.NewGuid())" />
                         <label for="new-step-title">Step title</label>
-                        <input id="new-step-title" name="Title" maxlength="200" value="@(adding ? attempted!.Title : "")" required />
-                        @if (adding) { @Html.ValidationMessage("Title") }
+                        <input id="new-step-title" name="Title" maxlength="200" required />
                         <label for="new-step-description">Description (optional)</label>
-                        <textarea id="new-step-description" name="Description" maxlength="2000" rows="3">@(adding ? attempted!.Description : "")</textarea>
-                        @if (adding) { @Html.ValidationMessage("Description") }
+                        <textarea id="new-step-description" name="Description" maxlength="2000" rows="3"></textarea>
                         <label for="new-step-due-date">Due date (optional)</label>
-                        <input id="new-step-due-date" name="DueDateUtc" type="date" value="@(adding ? attempted!.DueDateUtc?.ToString("yyyy-MM-dd") : "")" />
-                        @if (adding) { @Html.ValidationMessage("DueDateUtc") }
+                        <input id="new-step-due-date" name="DueDateUtc" type="date" />
                         <button class="jobs-button jobs-button-small" type="submit">Add job step</button>
                     </form>
                 </details>
@@ -92,7 +80,7 @@
         @if (activeSteps.Count == 0)
         {
             <div class="jobs-empty">
-                <p>@(canManageSteps ? "Use Add step to give the freelancer a task and a deliverable." : "No active job steps. Any earlier progress records appear below.")</p>
+                <p>This project has no job steps. New projects can select and customize a progress template when the client creates the job request.</p>
             </div>
         }
         else
@@ -100,14 +88,36 @@
             <div class="project-progress" role="progressbar" aria-label="Completed job steps" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@currentProgress">
                 <span style="width: @currentProgress%"></span>
             </div>
-            <p class="jobs-lead">@activeSteps.Count(step => step.Status is FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved) of @activeSteps.Count steps completed.</p>
+            @if (Model.JobDetails is not null)
+            {
+                <p class="jobs-lead">Latest submitted progress: @currentProgress%.</p>
+            }
+            else
+            {
+                <p class="jobs-lead">@activeSteps.Count(step => step.Status is FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved) of @activeSteps.Count steps completed.</p>
+            }
             <div class="jobs-list">
                 @foreach (var step in activeSteps)
                 {
+                    var stepUpdates = Model.ProjectUpdates
+                        .Where(update => update.ProjectMilestoneId == step.ProjectMilestoneId)
+                        .OrderBy(update => update.CreatedAtUtc)
+                        .ToList();
+                    var stepSubmissions = Model.ProjectSubmissions
+                        .Where(submission => submission.ProjectMilestoneId == step.ProjectMilestoneId)
+                        .OrderByDescending(submission => submission.UploadedAtUtc)
+                        .ToList();
                     <article class="job-card">
                         <div class="job-card-top">
-                            <a class="jobs-step-title-link" href="/Jobs/Step/@step.ProjectMilestoneId">@step.Title</a>
-                            <span class="job-status">@step.Status.StepStatus()</span>
+                            @if (Model.IsHiredFreelancer)
+                            {
+                                <a class="jobs-step-title-link" href="/Jobs/Step/@step.ProjectMilestoneId">@step.SortOrder. @step.Title</a>
+                            }
+                            else
+                            {
+                                <strong>@step.SortOrder. @step.Title</strong>
+                            }
+                            <span class="job-status">@step.Status</span>
                         </div>
                         @if (!string.IsNullOrWhiteSpace(step.Description))
                         {
@@ -117,36 +127,77 @@
                         {
                             <p><strong>Due:</strong> @step.DueDateUtc.Value.ToLocalTime().ToString("MMM d, yyyy")</p>
                         }
-                        <div class="job-card-actions">
-                            <a class="jobs-text-link" href="/Jobs/Step/@step.ProjectMilestoneId">@(Model.IsOwner && step.Status == FMS.Models.MilestoneStatus.Completed ? "Review submission" :
-                                Model.IsHiredFreelancer && Model.CanProceedUnderContract && StepWorkflow.CanUpdate(Model.Job, step) ? "Update progress" : "View step")</a>
-                        </div>
+                        @if (!string.IsNullOrWhiteSpace(step.ProgressUpdate))
+                        {
+                            <h3>Latest progress note</h3>
+                            <p class="job-detail-description">@step.ProgressUpdate</p>
+                        }
+                        @foreach (var submission in stepSubmissions)
+                        {
+                            <p>
+                                <a class="jobs-text-link" href="/Files/Download/@submission.PrivateFileId">Download evidence: @submission.PrivateFile.OriginalFileName</a>
+                                <span class="job-date"> · @submission.UploadedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
+                            </p>
+                        }
+                        @if (stepUpdates.Count > 0)
+                        {
+                            <details>
+                                <summary>Step update history (@stepUpdates.Count)</summary>
+                                @foreach (var update in stepUpdates)
+                                {
+                                    <p class="job-detail-description">@update.Author.FullName · @update.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")<br />@update.Content</p>
+                                }
+                            </details>
+                        }
+
+                        @if (Model.IsHiredFreelancer)
+                        {
+                            <div class="job-card-actions">
+                                <a class="jobs-button jobs-button-small" href="/Jobs/Step/@step.ProjectMilestoneId">
+                                    @(step.Status is FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved
+                                        ? "View step"
+                                        : "Open step and update progress")
+                                </a>
+                            </div>
+                        }
 
                         @if (canManageSteps
                             && step.Status is not (FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved))
                         {
-                            var editing = attempted?.ProjectMilestoneId == step.ProjectMilestoneId;
-                            <details class="jobs-edit-details" open="@editing">
+                            <details class="jobs-edit-details">
                                 <summary>Edit step details</summary>
                                 <form class="jobs-form" method="post" action="/Jobs/UpdateJobStep">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
                                     <input type="hidden" name="ProjectMilestoneId" value="@step.ProjectMilestoneId" />
-                                    <input type="hidden" name="version" value="@step.UpdatedAtUtc.Ticks" />
                                     <label for="edit-step-title-@step.ProjectMilestoneId">Step title</label>
-                                    <input id="edit-step-title-@step.ProjectMilestoneId" name="Title" value="@(editing ? attempted!.Title : step.Title)" maxlength="200" required />
-                                    @if (editing) { @Html.ValidationMessage("Title") }
+                                    <input id="edit-step-title-@step.ProjectMilestoneId" name="Title" value="@step.Title" maxlength="200" required />
                                     <label for="edit-step-description-@step.ProjectMilestoneId">Description (optional)</label>
-                                    <textarea id="edit-step-description-@step.ProjectMilestoneId" name="Description" maxlength="2000" rows="3">@(editing ? attempted!.Description : step.Description)</textarea>
-                                    @if (editing) { @Html.ValidationMessage("Description") }
+                                    <textarea id="edit-step-description-@step.ProjectMilestoneId" name="Description" maxlength="2000" rows="3">@step.Description</textarea>
                                     <label for="edit-step-due-date-@step.ProjectMilestoneId">Due date (optional)</label>
-                                    <input id="edit-step-due-date-@step.ProjectMilestoneId" name="DueDateUtc" type="date" value="@((editing ? attempted!.DueDateUtc : step.DueDateUtc)?.ToString("yyyy-MM-dd"))" />
-                                    @if (editing) { @Html.ValidationMessage("DueDateUtc") }
+                                    <input id="edit-step-due-date-@step.ProjectMilestoneId" name="DueDateUtc" type="date" value="@step.DueDateUtc?.ToString("yyyy-MM-dd")" />
                                     <button class="jobs-button jobs-button-small" type="submit">Save step details</button>
                                 </form>
                             </details>
                         }
 
+                        @if (Model.IsOwner && Model.CanProceedUnderContract && step.Status == FMS.Models.MilestoneStatus.Completed)
+                        {
+                            <div class="job-card-actions">
+                                <form method="post" action="/Jobs/ApproveJobStep">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@step.ProjectMilestoneId" />
+                                    <button class="jobs-button jobs-button-small" type="submit">Approve step</button>
+                                </form>
+                            </div>
+                            <form class="jobs-form" method="post" action="/Jobs/RequestJobStepRevision">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="ProjectMilestoneId" value="@step.ProjectMilestoneId" />
+                                <label for="step-revision-@step.ProjectMilestoneId">Request a revision</label>
+                                <textarea id="step-revision-@step.ProjectMilestoneId" name="Description" maxlength="2000" minlength="1" rows="3" required></textarea>
+                                <button class="jobs-inline-button" type="submit">Send revision request</button>
+                            </form>
+                        }
                     </article>
                 }
             </div>
@@ -186,27 +237,32 @@
         </section>
     }
 
-    <div id="completion"></div>
-    @if (Model.Job.FinalSubmittedAtUtc.HasValue && !Model.ProjectIsComplete)
+    @if (Model.Job.FinalSubmittedAtUtc.HasValue)
     {
         <section class="jobs-section">
             <h2>Project completion</h2>
-            <p class="jobs-lead">Final project submitted @Model.Job.FinalSubmittedAtUtc.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt"). The customer reviews each step and approves completion after an administrator verifies payment.</p>
-            @if (Model.IsOwner && Model.CanProceedUnderContract)
+            <p class="jobs-lead">Final project submitted @Model.Job.FinalSubmittedAtUtc.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt"). The client reviews the final work first, then submits one payment for the agreed project budget.</p>
+            @if (Model.IsOwner && !Model.ProjectIsComplete)
             {
-                <p><a class="jobs-button jobs-button-small" href="/Payments/Project/@Model.Job.JobRequestId">Review project payment</a></p>
-                @if (Model.CanApproveProject)
+                @if (!Model.Job.ProjectApprovedAtUtc.HasValue)
                 {
-                    <form method="post" action="/ProjectProgress/ApproveProject">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
-                        <input type="hidden" name="submissionVersion" value="@Model.Job.FinalSubmittedAtUtc.Value.Ticks" />
-                        <button class="jobs-button" type="submit">Approve project completion</button>
-                    </form>
+                    @if (Model.CanApproveProject)
+                    {
+                        <form method="post" action="/ProjectProgress/ApproveProject">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
+                            <button class="jobs-button" type="submit">Approve final project</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <p class="jobs-lead">The freelancer must submit the final project at 100% progress before you can approve it.</p>
+                    }
                 }
                 else
                 {
-                    <p class="jobs-lead">Approve each submitted step and check that the required payments have been verified.</p>
+                    <p class="jobs-notice">Final work approved. Please submit the agreed project payment.</p>
+                    <p><a class="jobs-button jobs-button-small" href="/Payments/Project/@Model.Job.JobRequestId">Make final project payment</a></p>
                 }
             }
         </section>
@@ -217,22 +273,18 @@
             <form class="jobs-form" method="post" action="/Jobs/SubmitProject">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
-                <input type="hidden" name="version" value="@activeSteps.Select(s => s.UpdatedAtUtc.Ticks).DefaultIfEmpty(0).Max()" />
                 <h2>Ready to finish?</h2>
-                <p>All active job steps are complete. Submit the project for client review.</p>
+                <p>Your latest progress update is 100%. Submit the completed project for client review.</p>
                 <button class="jobs-button" type="submit">Submit project for client review</button>
             </form>
         </section>
     }
-    @if (Model.IsOwner && Model.AcceptedBidAmount.HasValue && Model.Job.Status != FMS.Models.JobRequestStatus.Cancelled
-        && ((Model.ProjectIsComplete && Model.ProjectPayments.Count > 0)
-            || !Model.Job.FinalSubmittedAtUtc.HasValue && Model.CanProceedUnderContract
-                && (Model.ProjectPayments.Count > 0 || activeSteps.Any(s => s.Status == FMS.Models.MilestoneStatus.Completed))))
+    else if (Model.IsOwner && Model.AcceptedBidAmount.HasValue && Model.CanProceedUnderContract)
     {
         <section class="jobs-section">
-            <h2>Project payment</h2>
-            <p class="jobs-lead">Accepted project total: <strong>@Model.AcceptedBidAmount.Value.ToString("C")</strong></p>
-            <a class="jobs-text-link" href="/Payments/Project/@Model.Job.JobRequestId">@(Model.ProjectIsComplete ? "View payment records" : "Manage project payment") <span aria-hidden="true">→</span></a>
+            <h2>Agreed project budget</h2>
+            <p class="jobs-lead"><strong>@Model.AcceptedBidAmount.Value.ToString("C")</strong></p>
+            <p class="jobs-lead">Payment is available once the freelancer submits the final project and you approve the work.</p>
         </section>
     }
 
@@ -270,7 +322,7 @@
     {
         <section class="jobs-section">
             <h2>Project complete</h2>
-            <p>The project is complete. Both participants can leave a review.</p>
+            <p>The client approved the final project and the full agreed payment was verified. Both parties can leave a review.</p>
             @if (Model.IsOwner && Model.CanReviewProject)
             {
                 <a class="jobs-button" href="/Reviews/CreateProject?jobRequestId=@Model.Job.JobRequestId">Review this freelancer</a>

@@ -6,264 +6,244 @@
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/payments.css" };
     var job = Model.Job;
     var myApplication = Model.CurrentProposal;
-    var statusLabel = Model.Next.Status;
+    var statusLabel = Model.ProjectIsComplete ? "Completed" : job.Status.ToString();
 }
-    <main class="jobs-main">
-        <a class="jobs-back-link" href="/Jobs">← Back to jobs</a>
-        @if (TempData["ProgressNotice"] is string notice)
+<main class="jobs-main">
+    <a class="jobs-back-link" href="/Jobs">← Back to jobs</a>
+    @if (TempData["PaymentNotice"] is string paymentNotice)
+    {
+        <div class="jobs-notice" role="status">@paymentNotice</div>
+    }
+    @if (TempData["ContractNotice"] is string contractNotice)
+    {
+        <div class="jobs-notice" role="status">@contractNotice</div>
+    }
+    @if (!ViewData.ModelState.IsValid)
+    {
+        @Html.ValidationSummary(false, "", new { @class = "form-validation" })
+    }
+    <article class="job-detail-card">
+        <div class="job-card-top">
+            <span class="job-status status-@statusLabel.ToLowerInvariant()">@statusLabel</span>
+            <span class="job-date">Posted @job.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
+        </div>
+        <h1>@job.Title</h1>
+        <p class="job-client">Posted by @job.CustomerProfile.User.FullName</p>
+        <div class="job-meta">
+            <span>Budget: @(job.Budget.HasValue ? job.Budget.Value.ToString("C") : "Open to proposals")</span>
+            <span>Deadline: @(job.DeadlineUtc.HasValue ? job.DeadlineUtc.Value.ToString("MMM d, yyyy") : "Flexible")</span>
+        </div>
+        <h2>Project brief</h2>
+        <p class="job-detail-description">@job.Description</p>
+        @if (job.Status == FMS.Models.JobRequestStatus.Open && Model.Milestones.Count > 0)
         {
-            <div class="jobs-notice" role="status">@notice</div>
-        }
-        @if (TempData["PaymentNotice"] is string paymentNotice)
-        {
-            <div class="jobs-notice" role="status">@paymentNotice</div>
-        }
-        @if (TempData["ContractNotice"] is string contractNotice)
-        {
-            <div class="jobs-notice" role="status">@contractNotice</div>
-        }
-        @if (!ViewData.ModelState.IsValid)
-        {
-            @Html.ValidationSummary(false, "", new { @class = "form-validation" })
-        }
-        <article class="job-detail-card">
-            <div class="job-card-top">
-                <span class="job-status status-@statusLabel.ToLowerInvariant()">@statusLabel</span>
-                <span class="job-date">Posted @job.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
-            </div>
-            <h1>@job.Title</h1>
-            <p class="job-client">Posted by @job.CustomerProfile.User.FullName</p>
-            <div class="job-meta">
-                <span>Budget: @(job.Budget.HasValue ? job.Budget.Value.ToString("C") : "Open to proposals")</span>
-                <span>Deadline: @(job.DeadlineUtc.HasValue ? job.DeadlineUtc.Value.ToString("MMM d, yyyy") : "Flexible")</span>
-            </div>
-            <div class="workspace-next">
-                <p>@Model.Next.Message</p>
-                @if (Model.Next.YourTurn || Model.Next.Url.Contains('#'))
+            <h2>Planned job steps</h2>
+            <ol class="job-step-preview">
+                @foreach (var step in Model.Milestones.OrderBy(step => step.SortOrder))
                 {
-                    <a class="jobs-text-link" href="@Model.Next.Url">@Model.Next.Label</a>
-                }
-            </div>
-            <h2>Project brief</h2>
-            <p class="job-detail-description">@job.Description</p>
-            @if (job.Status == FMS.Models.JobRequestStatus.Open && Model.Milestones.Count > 0)
-            {
-                <h2>Planned job steps</h2>
-                <ol class="job-step-preview">
-                    @foreach (var step in Model.Milestones.OrderBy(step => step.SortOrder))
-                    {
-                        <li>
-                            <strong>@step.Title</strong>
-                            @if (!string.IsNullOrWhiteSpace(step.Description))
-                            {
-                                <span> — @step.Description</span>
-                            }
-                            @if (step.DueDateUtc.HasValue)
-                            {
-                                <small> · Due @step.DueDateUtc.Value.ToLocalTime().ToString("MMM d, yyyy")</small>
-                            }
-                        </li>
-                    }
-                </ol>
-            }
-            @if (job.HiredFreelancerId.HasValue && (Model.IsOwner || Model.IsHiredFreelancer))
-            {
-                <p><a class="jobs-button jobs-button-small" href="/Jobs/Workspace/@job.JobRequestId">Open project workspace</a></p>
-            }
-
-            @if (Model.IsOwner)
-            {
-                @if (job.Status == FMS.Models.JobRequestStatus.Open && job.HiredFreelancerId is null)
-                {
-                    <div class="job-card-actions"><a class="jobs-button" href="/Recommendations/Index/@job.JobRequestId">Find recommended freelancers &#8594;</a></div>
-                }
-                <div class="job-management">
-                    @if (job.HiredFreelancerId is null && job.Status != FMS.Models.JobRequestStatus.Cancelled)
-                    {
-                        <form method="post" action="/Jobs/UpdateStatus">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@job.JobRequestId" />
-                            <label for="status">Update status</label>
-                            <select id="status" name="status">
-                                <option value="Open" selected="@(job.Status == FMS.Models.JobRequestStatus.Open)">Open</option>
-                                <option value="Closed" selected="@(job.Status == FMS.Models.JobRequestStatus.Closed)">Closed</option>
-                                <option value="Cancelled" selected="@(job.Status == FMS.Models.JobRequestStatus.Cancelled)">Cancelled</option>
-                            </select>
-                            <button class="jobs-button jobs-button-small" type="submit">Save status</button>
-                        </form>
-                    }
-                    @if (job.HiredFreelancerId is not null)
-                    {
-                        <p class="job-client">Hired freelancer: @(Model.Proposals.FirstOrDefault(proposal => proposal.FreelancerId == job.HiredFreelancerId)?.FreelancerProfile.User.FullName ?? "Assigned freelancer")</p>
-                        @if (job.Status != FMS.Models.JobRequestStatus.Cancelled && Model.ProjectPayments.Count == 0)
+                    <li>
+                        <strong>@step.Title</strong>
+                        @if (!string.IsNullOrWhiteSpace(step.Description))
                         {
-                            <form method="post" action="/Jobs/UpdateStatus" onsubmit="return confirm('Cancel this project?');">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@job.JobRequestId" />
-                                <input type="hidden" name="status" value="Cancelled" />
-                                <button class="jobs-danger-button" type="submit">Cancel project</button>
-                            </form>
+                            <span> — @step.Description</span>
                         }
-                    }
-                    @if (job.Status == FMS.Models.JobRequestStatus.Cancelled && Model.CurrentContract is null)
-                    {
-                        <form method="post" action="/Jobs/DeleteCancelled" onsubmit="return confirm('Permanently delete this cancelled job and its proposals?');">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@job.JobRequestId" />
-                            <button class="jobs-danger-button" type="submit">Delete cancelled request</button>
-                        </form>
-                    }
-                </div>
-            }
-        </article>
-
-        @if (Model.CurrentContract is not null)
-        {
-            <section class="jobs-section">
-                <div class="jobs-section-heading">
-                    <h2>Project contract</h2>
-                    <span>Version @Model.CurrentContract.Version</span>
-                </div>
-                <p>Contract status: <strong>@Model.CurrentContract.ContractStatus.ToDisplayName()</strong></p>
-                <p>Agreed amount: <strong>@Model.CurrentContract.AgreedAmount.ToString("C")</strong></p>
-                <p>
-                    <a class="jobs-button jobs-button-small" href="/Contracts/Details/@Model.CurrentContract.ProjectContractId">Review contract</a>
-                    <a class="jobs-text-link" href="/Contracts/Download/@Model.CurrentContract.ProjectContractId">Download PDF</a>
-                </p>
-                @if (!Model.CanProceedUnderContract && Model.CurrentContract.ContractStatus is not (FMS.Models.ProjectContractStatus.Completed or FMS.Models.ProjectContractStatus.Cancelled))
-                {
-                    <p class="jobs-lead">Project work and payments are paused until both parties accept the latest contract version.</p>
+                        @if (step.DueDateUtc.HasValue)
+                        {
+                            <small> · Due @step.DueDateUtc.Value.ToLocalTime().ToString("MMM d, yyyy")</small>
+                        }
+                    </li>
                 }
-            </section>
+            </ol>
+        }
+        @if (Model.IsOwner || Model.IsHiredFreelancer)
+        {
+            <p><a class="jobs-button jobs-button-small" href="/Jobs/Workspace/@job.JobRequestId">Open project workspace</a></p>
         }
 
         @if (Model.IsOwner)
         {
-            <section class="jobs-section">
-                <div class="jobs-section-heading">
-                    <h2 id="proposals">Compare proposals</h2>
-                    <span>@Model.Proposals.Count</span>
-                </div>
-                @if (Model.Proposals.Count == 0)
+            @if (job.Status == FMS.Models.JobRequestStatus.Open && job.HiredFreelancerId is null)
+            {
+                <div class="job-card-actions"><a class="jobs-button" href="/Recommendations/Index/@job.JobRequestId">Find recommended freelancers &#8594;</a></div>
+            }
+            <div class="job-management">
+                @if (job.HiredFreelancerId is null && job.Status != FMS.Models.JobRequestStatus.Cancelled)
                 {
-                    <div class="jobs-empty"><p>@(job.Status == FMS.Models.JobRequestStatus.Open ? "No proposals yet. Freelancers can now respond to your brief." : "This job closed without receiving a proposal.")</p></div>
-                }
-                else
-                {
-                    <div class="jobs-list">
-                        @foreach (var proposal in Model.Proposals)
-                        {
-                            <article class="job-card proposal-card">
-                                <div class="job-card-top">
-                                    <strong>@proposal.FreelancerProfile.User.FullName</strong>
-                                    @if (job.HiredFreelancerId == proposal.FreelancerId)
-                                    {
-                                        <span class="job-status">HIRED</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="job-status">@proposal.Status</span>
-                                    }
-                                </div>
-                                <div class="job-meta">
-                                    <span>Bid: @proposal.BidAmount.ToString("C")</span>
-                                    <span>Estimated delivery: @proposal.EstimatedDays day(s)</span>
-                                </div>
-                                <p class="job-detail-description">@proposal.CoverLetter</p>
-                                @if (proposal.ResumeFile is not null)
-                                {
-                                    <a class="jobs-text-link" href="/Files/Download/@proposal.ResumeFile.PrivateFileId">View attached CV</a>
-                                }
-                                <span class="job-date">Applied @proposal.SubmittedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
-                                @if (job.HiredFreelancerId is null && job.Status == FMS.Models.JobRequestStatus.Open
-                                    && proposal.Status == FMS.Models.JobApplicationStatus.Pending)
-                                {
-                                    <form method="post" action="/Jobs/Hire">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="jobRequestId" value="@job.JobRequestId" />
-                                        <input type="hidden" name="proposalId" value="@proposal.JobProposalId" />
-                                        <input type="hidden" name="version" value="@proposal.SubmittedAtUtc.Ticks" />
-                                        <button class="jobs-button jobs-button-small" type="submit">Hire freelancer</button>
-                                    </form>
-                                }
-                            </article>
-                        }
-                    </div>
-                }
-            </section>
-        }
-        else if (Model.CanSubmitProposal)
-        {
-            <section class="jobs-section">
-                <h2 id="proposal">Submit a proposal</h2>
-                <p class="jobs-lead">Your professional profile and private CV are included with the application when available. <a href="/Freelancers/MatchingProfile">Manage your profile and CV</a>.</p>
-                <form class="jobs-form" method="post" action="/Jobs/SubmitProposal">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="JobRequestId" value="@Model.ProposalForm.JobRequestId" />
-                    <label for="CoverLetter">Your introduction</label>
-                    <textarea id="CoverLetter" name="CoverLetter" maxlength="4000" rows="6" required>@(ViewData.ModelState["CoverLetter"]?.AttemptedValue ?? Model.ProposalForm.CoverLetter)</textarea>
-                        @Html.ValidationMessage("CoverLetter")
-                    <div class="jobs-form-row">
-                        <div>
-                            <label for="BidAmount">Your bid</label>
-                            <input id="BidAmount" name="BidAmount" type="number" min="0.01" step="0.01" value="@(ViewData.ModelState["BidAmount"]?.AttemptedValue ?? Model.ProposalForm.BidAmount.ToString())" required />
-                        @Html.ValidationMessage("BidAmount")
-                        </div>
-                        <div>
-                            <label for="EstimatedDays">Estimated delivery (days)</label>
-                            <input id="EstimatedDays" name="EstimatedDays" type="number" min="1" max="3650" value="@(ViewData.ModelState["EstimatedDays"]?.AttemptedValue ?? Model.ProposalForm.EstimatedDays.ToString())" required />
-                        @Html.ValidationMessage("EstimatedDays")
-                        </div>
-                    </div>
-                    <button class="jobs-button" type="submit">Submit proposal <span aria-hidden="true">→</span></button>
-                </form>
-            </section>
-        }
-        else if (User.IsInRole(nameof(FMS.Models.UserRole.Freelancer)) && myApplication is not null)
-        {
-            <section class="jobs-section">
-                <h2 id="proposal">Your proposal: @myApplication.Status</h2>
-                @if (myApplication.Status == FMS.Models.JobApplicationStatus.Withdrawn)
-                {
-                    <p class="jobs-lead">This proposal was withdrawn and cannot be submitted again for this job.</p>
-                }
-                else if (myApplication.Status == FMS.Models.JobApplicationStatus.Rejected)
-                {
-                    <p class="jobs-lead">The customer selected another freelancer.</p>
-                }
-                @if (myApplication.Status == FMS.Models.JobApplicationStatus.Pending && job.Status == FMS.Models.JobRequestStatus.Open)
-                {
-                    <form class="jobs-form" method="post" action="/Jobs/EditProposal">
+                    <form method="post" action="/Jobs/UpdateStatus">
                         @Html.AntiForgeryToken()
-                        <input type="hidden" name="id" value="@myApplication.JobProposalId" />
-                        <input type="hidden" name="version" value="@myApplication.SubmittedAtUtc.Ticks" />
-                        <input type="hidden" name="JobRequestId" value="@job.JobRequestId" />
-                        <label for="edit-cover-letter">Your introduction</label>
-                        <textarea id="edit-cover-letter" name="CoverLetter" maxlength="4000" rows="5" required>@(ViewData.ModelState["CoverLetter"]?.AttemptedValue ?? myApplication.CoverLetter)</textarea>
-                        @Html.ValidationMessage("CoverLetter")
-                        <div class="jobs-form-row">
-                            <div><label for="edit-bid">Expected fee</label><input id="edit-bid" name="BidAmount" type="number" min="0.01" step="0.01" value="@(ViewData.ModelState["BidAmount"]?.AttemptedValue ?? myApplication.BidAmount.ToString())" required />
-                        @Html.ValidationMessage("BidAmount")</div>
-                            <div><label for="edit-days">Estimated days</label><input id="edit-days" name="EstimatedDays" type="number" min="1" max="3650" value="@(ViewData.ModelState["EstimatedDays"]?.AttemptedValue ?? myApplication.EstimatedDays.ToString())" required />
-                        @Html.ValidationMessage("EstimatedDays")</div>
-                        </div>
-                        <button class="jobs-button" type="submit">Update proposal</button>
-                    </form>
-                    <form method="post" action="/Jobs/WithdrawProposal" onsubmit="return confirm('Withdraw this application?');">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="id" value="@myApplication.JobProposalId" />
-                        <input type="hidden" name="version" value="@myApplication.SubmittedAtUtc.Ticks" />
-                        <button class="jobs-danger-button" type="submit">Withdraw proposal</button>
+                        <input type="hidden" name="id" value="@job.JobRequestId" />
+                        <label for="status">Update status</label>
+                        <select id="status" name="status">
+                            <option value="Open" selected="@(job.Status == FMS.Models.JobRequestStatus.Open)">Open</option>
+                            <option value="Closed" selected="@(job.Status == FMS.Models.JobRequestStatus.Closed)">Closed</option>
+                            <option value="Cancelled" selected="@(job.Status == FMS.Models.JobRequestStatus.Cancelled)">Cancelled</option>
+                        </select>
+                        <button class="jobs-button jobs-button-small" type="submit">Save status</button>
                     </form>
                 }
-            </section>
+                @if (job.HiredFreelancerId is not null)
+                {
+                    <p class="job-client">Hired freelancer: @(Model.Proposals.FirstOrDefault(proposal => proposal.FreelancerId == job.HiredFreelancerId)?.FreelancerProfile.User.FullName ?? "Assigned freelancer")</p>
+                    @if (job.Status != FMS.Models.JobRequestStatus.Cancelled && Model.ProjectPayments.Count == 0)
+                    {
+                        <form method="post" action="/Jobs/UpdateStatus" onsubmit="return confirm('Cancel this project?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@job.JobRequestId" />
+                            <input type="hidden" name="status" value="Cancelled" />
+                            <button class="jobs-danger-button" type="submit">Cancel project</button>
+                        </form>
+                    }
+                }
+                @if (job.Status == FMS.Models.JobRequestStatus.Cancelled && Model.CurrentContract is null)
+                {
+                    <form method="post" action="/Jobs/DeleteCancelled" onsubmit="return confirm('Permanently delete this cancelled job and its proposals?');">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@job.JobRequestId" />
+                        <button class="jobs-danger-button" type="submit">Delete cancelled request</button>
+                    </form>
+                }
+            </div>
         }
-        else if (!Model.IsOwner && !Model.IsHiredFreelancer)
-        {
-            <section class="jobs-empty">
-                <p>You have already applied for this job.</p>
-                <a class="jobs-text-link" href="/Jobs/MyProposals">View your proposals <span aria-hidden="true">→</span></a>
-            </section>
-        }
+    </article>
 
-    </main>
+    @if (Model.CurrentContract is not null)
+    {
+        <section class="jobs-section">
+            <div class="jobs-section-heading">
+                <h2>Project contract</h2>
+                <span>Version @Model.CurrentContract.Version</span>
+            </div>
+            <p>Contract status: <strong>@Model.CurrentContract.ContractStatus.ToDisplayName()</strong></p>
+            <p>Agreed amount: <strong>@Model.CurrentContract.AgreedAmount.ToString("C")</strong></p>
+            <p>
+                <a class="jobs-button jobs-button-small" href="/Contracts/Details/@Model.CurrentContract.ProjectContractId">Review contract</a>
+                <a class="jobs-text-link" href="/Contracts/Download/@Model.CurrentContract.ProjectContractId">Download PDF</a>
+            </p>
+            @if (!Model.CanProceedUnderContract)
+            {
+                <p class="jobs-lead">Project work and payments are paused until both parties accept the latest contract version.</p>
+            }
+        </section>
+    }
+
+    @if (Model.IsOwner)
+    {
+        <section class="jobs-section">
+            <div class="jobs-section-heading">
+                <h2>Applications</h2>
+                <span>@Model.Proposals.Count</span>
+            </div>
+            @if (Model.Proposals.Count == 0)
+            {
+                <div class="jobs-empty"><p>No applications yet. Freelancers can apply while this job is open.</p></div>
+            }
+            else
+            {
+                <div class="jobs-list">
+                    @foreach (var proposal in Model.Proposals)
+                    {
+                        <article class="job-card proposal-card">
+                            <div class="job-card-top">
+                                <strong>@proposal.FreelancerProfile.User.FullName</strong>
+                                @if (job.HiredFreelancerId == proposal.FreelancerId)
+                                {
+                                    <span class="job-status">HIRED</span>
+                                }
+                                else
+                                {
+                                    <span class="job-status">@proposal.Status</span>
+                                }
+                            </div>
+                            <div class="job-meta">
+                                <span>Bid: @proposal.BidAmount.ToString("C")</span>
+                                <span>Estimated delivery: @proposal.EstimatedDays day(s)</span>
+                            </div>
+                            <p class="job-detail-description">@proposal.CoverLetter</p>
+                            @if (proposal.ResumeFile is not null)
+                            {
+                                <a class="jobs-text-link" href="/Files/Download/@proposal.ResumeFile.PrivateFileId">View attached CV</a>
+                            }
+                            <span class="job-date">Applied @proposal.SubmittedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
+                            @if (job.HiredFreelancerId is null && job.Status == FMS.Models.JobRequestStatus.Open
+                                && proposal.Status == FMS.Models.JobApplicationStatus.Pending)
+                            {
+                                <form method="post" action="/Jobs/Hire">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="jobRequestId" value="@job.JobRequestId" />
+                                    <input type="hidden" name="proposalId" value="@proposal.JobProposalId" />
+                                    <button class="jobs-button jobs-button-small" type="submit">Hire freelancer</button>
+                                </form>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    }
+    else if (Model.CanSubmitProposal)
+    {
+        <section class="jobs-section">
+            <h2>Apply for this project</h2>
+            <p class="jobs-lead">Your professional profile and private CV are included with the application when available. <a href="/Freelancers/MatchingProfile">Manage your profile and CV</a>.</p>
+            <form class="jobs-form" method="post" action="/Jobs/SubmitProposal">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="JobRequestId" value="@Model.ProposalForm.JobRequestId" />
+                <label for="CoverLetter">Your introduction</label>
+                <textarea id="CoverLetter" name="CoverLetter" maxlength="4000" rows="6" required>@Model.ProposalForm.CoverLetter</textarea>
+                <div class="jobs-form-row">
+                    <div>
+                        <label for="BidAmount">Your bid</label>
+                        <input id="BidAmount" name="BidAmount" type="number" min="0.01" step="0.01" value="@Model.ProposalForm.BidAmount" required />
+                    </div>
+                    <div>
+                        <label for="EstimatedDays">Estimated delivery (days)</label>
+                        <input id="EstimatedDays" name="EstimatedDays" type="number" min="1" max="3650" value="@Model.ProposalForm.EstimatedDays" required />
+                    </div>
+                </div>
+                <button class="jobs-button" type="submit">Submit application <span aria-hidden="true">→</span></button>
+            </form>
+        </section>
+    }
+    else if (User.IsInRole(nameof(FMS.Models.UserRole.Freelancer)) && myApplication is not null)
+    {
+        <section class="jobs-section">
+            <h2>Your application: @myApplication.Status</h2>
+            @if (myApplication.Status == FMS.Models.JobApplicationStatus.Withdrawn)
+            {
+                <p class="jobs-lead">This application was withdrawn and cannot be submitted again for this job.</p>
+            }
+            else if (myApplication.Status == FMS.Models.JobApplicationStatus.Rejected)
+            {
+                <p class="jobs-lead">The customer selected another freelancer.</p>
+            }
+            @if (myApplication.Status == FMS.Models.JobApplicationStatus.Pending && job.Status == FMS.Models.JobRequestStatus.Open)
+            {
+                <form class="jobs-form" method="post" action="/Jobs/EditProposal">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@myApplication.JobProposalId" />
+                    <input type="hidden" name="JobRequestId" value="@job.JobRequestId" />
+                    <label for="edit-cover-letter">Your introduction</label>
+                    <textarea id="edit-cover-letter" name="CoverLetter" maxlength="4000" rows="5" required>@myApplication.CoverLetter</textarea>
+                    <div class="jobs-form-row">
+                        <div><label for="edit-bid">Expected fee</label><input id="edit-bid" name="BidAmount" type="number" min="0.01" step="0.01" value="@myApplication.BidAmount" required /></div>
+                        <div><label for="edit-days">Estimated days</label><input id="edit-days" name="EstimatedDays" type="number" min="1" max="3650" value="@myApplication.EstimatedDays" required /></div>
+                    </div>
+                    <button class="jobs-button" type="submit">Update application</button>
+                </form>
+                <form method="post" action="/Jobs/WithdrawProposal" onsubmit="return confirm('Withdraw this application?');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@myApplication.JobProposalId" />
+                    <button class="jobs-danger-button" type="submit">Withdraw application</button>
+                </form>
+            }
+        </section>
+    }
+    else if (!Model.IsOwner && !Model.IsHiredFreelancer)
+    {
+        <section class="jobs-empty">
+            <p>You have already applied for this job.</p>
+            <a class="jobs-text-link" href="/Jobs/MyProposals">View your proposals <span aria-hidden="true">→</span></a>
+        </section>
+    }
+
+</main>
