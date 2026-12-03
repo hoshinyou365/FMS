@@ -1478,11 +1478,8 @@ public class JobRequestDetailsViewModel
     public IReadOnlyList<Review> ProjectReviews { get; set; } = [];
     public ProjectSubmissionFormModel ProjectSubmissionForm { get; set; } = new();
     public bool CanReviewProject { get; set; }
-    public bool CanReviewCustomer { get; set; }
     public bool CanSubmitFinalProject { get; set; }
     public bool ProjectIsComplete { get; set; }
-    public bool HasCustomerProjectReview { get; set; }
-    public bool HasFreelancerProjectReview { get; set; }
     public JobDetails? JobDetails { get; set; }
     public IReadOnlyList<ProgressUpdate> ProgressUpdates { get; set; } = [];
     public int? LatestProgressPercentage { get; set; }

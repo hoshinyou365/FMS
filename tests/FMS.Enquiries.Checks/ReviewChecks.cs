@@ -250,6 +250,20 @@ internal static class ReviewChecks
         });
         await db.SaveChangesAsync();
         check((await Get(other, profilePath)).Contains(projectPath), "Freelancer profiles offer a review for an eligible project");
+        var workspacePath = $"/Jobs/Workspace/{project.JobRequestId}";
+        check(!(await Get(freelancer, workspacePath)).Contains(projectPath)
+            && (await Get(other, workspacePath)).Contains(projectPath)
+            && !(await Get(freelancer, "/Reviews")).Contains("Write a review"),
+            "Review creation is offered to the client from the completed workspace");
+        check((await freelancer.GetAsync("/Reviews/Eligible")).StatusCode == HttpStatusCode.Forbidden
+            && (await freelancer.GetAsync(projectPath)).StatusCode == HttpStatusCode.Forbidden
+            && (await Post(freelancer, projectPath, "/Reviews", new() { ["Rating"] = "1" })).StatusCode == HttpStatusCode.Forbidden
+            && !await db.Reviews.AnyAsync(entry => entry.JobRequestId == project.JobRequestId && entry.AuthorUserId == 4),
+            "Freelancers cannot use the review picker, open a project form, or submit a client rating directly");
+        var tasks = await ProjectTasks.ForAsync(db, db.JobRequests.Where(job => job.JobRequestId == project.JobRequestId),
+            customer: false, userId: 4);
+        check(tasks[project.JobRequestId].Url == workspacePath && !tasks[project.JobRequestId].YourTurn,
+            "Completed project tasks send freelancers back to the workspace without asking for a review");
         var projectRating = await Post(other, projectPath, projectPath, new() { ["Rating"] = "4" });
         var projectReview = await db.Reviews.AsNoTracking().SingleAsync(entry => entry.JobRequestId == project.JobRequestId);
         var projectEdit = $"/Reviews/Edit/{projectReview.ReviewId}";
@@ -257,10 +271,22 @@ internal static class ReviewChecks
             && (await Get(other, profilePath)).Contains(projectEdit), "Project rating submission returns to the workspace and updates the profile action");
         check(Regex.IsMatch(await Get(other, "/Reviews?rating=4"), freelancerRecipient),
             "A client project review links to the hired freelancer");
-        await Post(freelancer, projectPath, projectPath, new() { ["Rating"] = "1" });
-        check(Regex.IsMatch(await Get(freelancer, "/Reviews?rating=1"),
-            """<p class="review-recipient">\s*Reviewed\s*<strong>Test Customer 2</strong>"""),
-            "A reciprocal project review identifies the client as its recipient");
+        var legacyClientReview = new Review
+        {
+            JobRequestId = project.JobRequestId, CustomerId = 2, AuthorUserId = 4,
+            Rating = 1, Title = "Earlier feedback about the client"
+        };
+        db.Reviews.Add(legacyClientReview);
+        await db.SaveChangesAsync();
+        var legacyEdit = $"/Reviews/Edit/{legacyClientReview.ReviewId}";
+        var legacyReviews = await Get(freelancer, "/Reviews?rating=1");
+        check(legacyReviews.Contains(legacyClientReview.Title)
+            && !legacyReviews.Contains(legacyEdit) && !(await Get(freelancer, workspacePath)).Contains(legacyEdit)
+            && (await freelancer.GetAsync(legacyEdit)).StatusCode == HttpStatusCode.Forbidden
+            && (await Post(freelancer, legacyEdit, "/Reviews", new()
+                { ["Rating"] = "5", ["RowVersion"] = Version(legacyClientReview) })).StatusCode == HttpStatusCode.Forbidden
+            && (await Record(legacyClientReview.ReviewId)).Rating == 1,
+            "Freelancers can see historical reviews of clients but cannot edit them");
         var editedProject = await Post(other, projectEdit, projectEdit, new() { ["Rating"] = "5", ["RowVersion"] = Version(projectReview) });
         check(editedProject.StatusCode == HttpStatusCode.Redirect && (await Record(projectReview.ReviewId)).Rating == 5,
             "Project rating edits use the existing submission flow with optional feedback");

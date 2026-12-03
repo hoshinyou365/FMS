@@ -5,7 +5,7 @@
     ViewData["Title"] = Model.Id.HasValue ? "Edit review" : "Write a review";
     var action = Model.Id.HasValue ? $"/Reviews/Edit/{Model.Id}" : $"/Reviews/CreateProject?jobRequestId={Model.Job.JobRequestId}";
     var workspace = $"/Jobs/Workspace/{Model.Job.JobRequestId}";
-    var recipient = Model.IsFreelancerReview ? Model.Job.CustomerProfile.User.FullName : Model.Job.HiredFreelancer?.User.FullName;
+    var recipient = Model.Job.HiredFreelancer?.User.FullName;
 }
 <a class="jobs-back-link" href="@workspace">&#8592; Project workspace</a>
 <h1>@ViewData["Title"]</h1>

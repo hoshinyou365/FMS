@@ -1268,11 +1268,13 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
                     : latestProgressPercentage == 100);
         var projectIsComplete = (isOwner || isHiredFreelancer)
             && await ProjectCompletion.IsCompleteAsync(db, job.JobRequestId);
-        var hasCustomerProjectReview = await db.Reviews.AnyAsync(review =>
-            review.JobRequestId == job.JobRequestId && review.AuthorUserId == job.CustomerId);
-        var hasFreelancerProjectReview = job.HiredFreelancerId.HasValue
-            && await db.Reviews.AnyAsync(review =>
-                review.JobRequestId == job.JobRequestId && review.AuthorUserId == job.HiredFreelancerId.Value);
+        var projectReviews = projectIsComplete
+            ? await db.Reviews.AsNoTracking()
+                .Where(review => review.JobRequestId == job.JobRequestId)
+                .Include(review => review.Author)
+                .OrderBy(review => review.AuthorUserId)
+                .ToListAsync()
+            : [];
 
         return new JobRequestDetailsViewModel
         {
@@ -1318,25 +1320,15 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
                     .OrderByDescending(submission => submission.UploadedAtUtc)
                     .ToListAsync()
                 : [],
-            ProjectReviews = projectIsComplete
-                ? await db.Reviews
-                    .Where(review => review.JobRequestId == job.JobRequestId)
-                    .Include(review => review.Author)
-                    .OrderBy(review => review.AuthorUserId)
-                    .ToListAsync()
-                : [],
+            ProjectReviews = projectReviews,
             ProjectSubmissionForm = new ProjectSubmissionFormModel { JobRequestId = job.JobRequestId },
-            CanReviewProject = isOwner && projectIsComplete && !hasCustomerProjectReview,
-            CanReviewCustomer = isHiredFreelancer && projectIsComplete
-                && !hasFreelancerProjectReview,
+            CanReviewProject = isOwner && projectIsComplete && !projectReviews.Any(review => review.AuthorUserId == job.CustomerId),
             CanSubmitFinalProject = canSubmitFinalProject,
             CanApproveProject = isOwner
                 && job.FinalSubmittedAtUtc.HasValue
                 && !job.ProjectApprovedAtUtc.HasValue
                 && (jobDetails is null || latestProgressPercentage == 100),
             ProjectIsComplete = projectIsComplete,
-            HasCustomerProjectReview = hasCustomerProjectReview,
-            HasFreelancerProjectReview = hasFreelancerProjectReview,
             CanSubmitProposal = !isOwner
                 && User.IsInRole(nameof(UserRole.Freelancer))
                 && job.Status == JobRequestStatus.Open

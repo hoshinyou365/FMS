@@ -137,7 +137,8 @@ internal static class WorkflowChecks
         var completion = await Page(customer, workspace);
         await Post(customer, completion, "/ProjectProgress/ApproveProject", new() { ["jobRequestId"] = id, ["submissionVersion"] = Field(completion, "submissionVersion") });
         Check(await ProjectCompletion.IsCompleteAsync(db, job.JobRequestId)
-            && (await Page(freelancer, workspace)).Contains($"/Reviews/CreateProject?jobRequestId={id}"),
-            "Verified payment and final approval unlock reciprocal reviews");
+            && (await Page(customer, workspace)).Contains($"/Reviews/CreateProject?jobRequestId={id}")
+            && !(await Page(freelancer, workspace)).Contains($"/Reviews/CreateProject?jobRequestId={id}"),
+            "Verified payment and final approval unlock reviews for the client");
     }
 }

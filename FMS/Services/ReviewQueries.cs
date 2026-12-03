@@ -10,10 +10,10 @@ public static class ReviewQueries
             && order.OrderStatus == OrderStatus.Completed
             && !db.Reviews.Any(review => review.OrderId == order.OrderId));
 
-    internal static IQueryable<JobRequest> ProjectsAwaitingReview(DB db, int userId, bool isFreelancer = false) =>
-        db.JobRequests.AsNoTracking().Where(job => (isFreelancer ? job.HiredFreelancerId == userId : job.CustomerId == userId)
+    internal static IQueryable<JobRequest> ProjectsAwaitingReview(DB db, int customerId) =>
+        db.JobRequests.AsNoTracking().Where(job => job.CustomerId == customerId
             && job.Status == JobRequestStatus.Closed
-            && !db.Reviews.Any(review => review.JobRequestId == job.JobRequestId && review.AuthorUserId == userId));
+            && !db.Reviews.Any(review => review.JobRequestId == job.JobRequestId && review.AuthorUserId == customerId));
 
     public static async Task SetCustomerActionsAsync(DB db, ReviewPage page, int customerId, int freelancerId, int? serviceId = null)
     {
