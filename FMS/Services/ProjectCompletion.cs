@@ -15,13 +15,20 @@ public static class ProjectCompletion
                 item.PaymentPlan,
                 item.FinalSubmittedAtUtc,
                 item.ProjectApprovedAtUtc,
+                ContractStatus = item.Contracts.OrderByDescending(c => c.Version)
+                    .Select(c => (ProjectContractStatus?)c.ContractStatus).FirstOrDefault(),
+                HasSteps = item.Milestones.Any(s => s.Status != MilestoneStatus.Cancelled),
                 HasJobDetails = db.JobDetails.Any(details => details.JobRequestId == item.JobRequestId)
             })
             .SingleOrDefaultAsync(token);
         if (job?.Status != JobRequestStatus.Closed || job.FinalSubmittedAtUtc is null)
             return false;
 
-        if (job.HasJobDetails)
+        // Completed contract versions retain their historic completion record.
+        if (!job.ProjectApprovedAtUtc.HasValue && job.ContractStatus != ProjectContractStatus.Completed)
+            return false;
+
+        if (!job.HasSteps && job.HasJobDetails)
         {
             var latestProgress = await db.ProgressUpdates.AsNoTracking()
                 .Where(update => update.JobDetails.JobRequestId == jobRequestId

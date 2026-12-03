@@ -6,13 +6,13 @@
     ViewData["PageStyles"] = new[] { "/css/jobs.css" };
 }
     <main class="jobs-main">
-        <p class="eyebrow">YOUR APPLICATIONS</p>
-        <h1>My job applications</h1>
-        <p class="jobs-lead">Track your applications, update a pending application, or withdraw while the job is open.</p>
+        <p class="eyebrow">FREELANCER WORKSPACE</p>
+        <h1>My proposals</h1>
+        <p class="jobs-lead">Track your proposals, update a pending proposal, or withdraw while the job is open.</p>
         @if (Model.Count == 0)
         {
             <section class="jobs-empty">
-                <h2>No applications submitted yet.</h2>
+                <h2>No proposals submitted yet.</h2>
                 <p>Browse open jobs to find a project that suits you.</p>
                 <a class="jobs-text-link" href="/Jobs">Browse open jobs <span aria-hidden="true">→</span></a>
             </section>
@@ -24,7 +24,7 @@
                 {
                     <article class="job-card">
                         <div class="job-card-top">
-                            <span class="job-status status-@proposal.JobRequest.Status.ToString().ToLowerInvariant()">@proposal.JobRequest.Status</span>
+                            <span class="job-date">Submitted @proposal.SubmittedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
                             <span class="job-status">@proposal.Status</span>
                         </div>
                         <h2><a href="/Jobs/Details/@proposal.JobRequestId">@proposal.JobRequest.Title</a></h2>
@@ -35,7 +35,12 @@
                         <p class="job-description">@proposal.CoverLetter</p>
                         @if (proposal.Status == FMS.Models.JobApplicationStatus.Pending && proposal.JobRequest.Status == FMS.Models.JobRequestStatus.Open)
                         {
-                            <a class="jobs-text-link" href="/Jobs/Details/@proposal.JobRequestId">Edit or withdraw application &#8594;</a>
+                            <p class="jobs-lead">Waiting for the customer to choose a proposal.</p>
+                            <a class="jobs-text-link" href="/Jobs/Details/@proposal.JobRequestId#proposal">Edit or withdraw proposal &#8594;</a>
+                        }
+                        else if (proposal.Status == FMS.Models.JobApplicationStatus.Accepted)
+                        {
+                            <a class="jobs-text-link" href="/Jobs/Workspace/@proposal.JobRequestId">Open project workspace</a>
                         }
                     </article>
                 }

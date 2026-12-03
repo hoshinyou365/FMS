@@ -157,7 +157,8 @@ public sealed class ReviewsController(DB db, ILogger<ReviewsController> logger) 
         catch (Exception exception) when (EnquiryErrorFilter.IsDatabaseError(exception)) { SaveError(exception); }
         if (!ModelState.IsValid)
             return View("ProjectForm", new ProjectReviewFormPage { Job = job, IsFreelancerReview = User.IsInRole("Freelancer"), Form = form });
-        return Success("Your project review was saved. Thank you for sharing your experience.");
+        TempData["ProgressNotice"] = "Your project review was saved.";
+        return RedirectToAction("Workspace", "Jobs", new { id = jobRequestId });
     }
 
     private Task<Review?> OwnedReview(int id)

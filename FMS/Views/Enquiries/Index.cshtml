@@ -5,28 +5,25 @@
     ViewData["Title"] = Model.IsAdmin ? "Customer enquiries" : "My enquiries";
     var hasFilters = !string.IsNullOrEmpty(Model.Search) || Model.Status.HasValue || Model.Priority.HasValue;
 }
-<p class="eyebrow"><span class="enquiry-dot"></span> @(Model.IsAdmin ? "CUSTOMER CARE WORKSPACE" : "A LITTLE HELP, WHEN YOU NEED IT")</p>
 <div class="jobs-heading enquiry-heading">
     <div>
         <h1>@ViewData["Title"]<span class="enquiry-heading-dot">.</span></h1>
-        <p>@(Model.IsAdmin ? "Keep every customer conversation moving. Review, respond, and follow through." : "Ask a question, follow the conversation, and get back to what matters.")</p>
+        <p>@(Model.IsAdmin ? "Read and respond to customer enquiries." : "Read replies from support or start a new enquiry.")</p>
     </div>
     @if (!Model.IsAdmin)
     {
         <a class="jobs-button" href="/Enquiries/Create">New enquiry <span aria-hidden="true">+</span></a>
     }
-    else
-    {
-        <span class="enquiry-workspace-label"><span class="enquiry-dot"></span> SUPPORT INBOX</span>
-    }
 </div>
 
-<section class="enquiry-stats" aria-label="Enquiry overview">
-    <a href="/Enquiries" class="enquiry-stat"><span>ALL ENQUIRIES</span><strong>@Model.Total</strong><small>Every conversation</small></a>
-    <a href="/Enquiries?status=Open" class="enquiry-stat"><span><i class="enquiry-dot dot-open"></i> OPEN</span><strong>@Model.Open</strong><small>Ready for a response</small></a>
-    <a href="/Enquiries?status=InProgress" class="enquiry-stat"><span><i class="enquiry-dot dot-progress"></i> IN PROGRESS</span><strong>@Model.InProgress</strong><small>Getting things sorted</small></a>
-    <a href="/Enquiries?status=Resolved" class="enquiry-stat"><span><i class="enquiry-dot dot-resolved"></i> RESOLVED</span><strong>@Model.Resolved</strong><small>@Model.Closed closed conversation@(Model.Closed == 1 ? "" : "s")</small></a>
-</section>
+<nav class="enquiry-counts" aria-label="Filter conversations by status">
+    <a href="@Url.Action("Index", new { search = Model.Search, priority = Model.Priority })" aria-current="@(!Model.Status.HasValue ? "page" : null)">All <strong>@Model.Total</strong></a>
+    @foreach (var entry in new[] { (EnquiryStatus.Open, Model.Open), (EnquiryStatus.InProgress, Model.InProgress), (EnquiryStatus.Resolved, Model.Resolved), (EnquiryStatus.Closed, Model.Closed) })
+    {
+        <a href="@Url.Action("Index", new { status = entry.Item1, search = Model.Search, priority = Model.Priority })"
+           aria-current="@(Model.Status == entry.Item1 ? "page" : null)">@entry.Item1.Label() <strong>@entry.Item2</strong></a>
+    }
+</nav>
 
 <section class="enquiry-inbox" aria-labelledby="inbox-title">
     <div class="enquiry-inbox-heading"><h2 id="inbox-title">@(Model.IsAdmin ? "Customer conversations" : "Your conversations")</h2><span>@Model.TotalFiltered result@(Model.TotalFiltered == 1 ? "" : "s")</span></div>
@@ -57,7 +54,7 @@
     {
         <div class="enquiry-empty">
             <span class="enquiry-empty-symbol" aria-hidden="true">&#9993;</span>
-            <h2>@(hasFilters ? "No matching conversations." : Model.IsAdmin ? "Your inbox is all clear." : "Every answer starts with a question.")</h2>
+            <h2>@(hasFilters ? "No matching conversations." : Model.IsAdmin ? "Your inbox is all clear." : "No enquiries yet.")</h2>
             <p>@(hasFilters ? "Try a different search or clear your filters to see more enquiries." : Model.IsAdmin ? "New customer enquiries will appear here when they are submitted." : "Need a hand with your account, a project, or a payment? Start a conversation with our team.")</p>
             @if (hasFilters) { <a class="jobs-text-link" href="/Enquiries">Clear filters <span aria-hidden="true">&#8594;</span></a> }
             else if (!Model.IsAdmin) { <a class="jobs-button" href="/Enquiries/Create">Create your first enquiry <span aria-hidden="true">&#8599;</span></a> }
@@ -65,7 +62,7 @@
     }
     else
     {
-        <div class="enquiry-table-scroll">
+        <div class="enquiry-table-scroll" role="region" aria-label="Enquiry list" tabindex="0">
             <table class="enquiry-table">
                 <caption class="visually-hidden">Enquiries ordered by most recent activity. Dates are in UTC.</caption>
                 <thead><tr><th scope="col">ENQUIRY</th>@if (Model.IsAdmin) { <th scope="col">CUSTOMER</th> }<th scope="col">STATUS</th><th scope="col">PRIORITY</th><th scope="col">LAST UPDATED</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>

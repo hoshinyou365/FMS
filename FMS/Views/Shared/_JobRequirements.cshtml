@@ -1,8 +1,10 @@
 @model FMS.Models.JobRequestFormModel
 <label for="Title">Job title</label>
 <input id="Title" name="Title" value="@Model.Title" maxlength="200" placeholder="e.g. Social media launch campaign" required />
+        @Html.ValidationMessage("Title")
 <label for="Description">Project brief</label>
 <textarea id="Description" name="Description" maxlength="4000" rows="6" placeholder="Describe the work, goals, audience, and deliverables." required>@Model.Description</textarea>
+        @Html.ValidationMessage("Description")
 <div class="jobs-form-row">
     <div>
         <label for="CategoryId">Service category (optional)</label>
@@ -15,6 +17,7 @@
                         selected="@(Model.CategoryId == category.CategoryId)">@category.CategoryName</option>
             }
         </select>
+        @Html.ValidationMessage("CategoryId")
     </div>
     <div>
         <label for="PreferredExperienceLevel">Preferred experience (optional)</label>
@@ -25,35 +28,42 @@
                 <option value="@level" selected="@(Model.PreferredExperienceLevel == level)">@level</option>
             }
         </select>
+        @Html.ValidationMessage("PreferredExperienceLevel")
     </div>
 </div>
 <label for="RequiredSkills">Skills to match (optional)</label>
 <input id="RequiredSkills" name="RequiredSkills" value="@Model.RequiredSkills" maxlength="1000" placeholder="SEO, copywriting, Google Ads" aria-describedby="skills-help" />
+        @Html.ValidationMessage("RequiredSkills")
 <small id="skills-help">Separate up to 20 skills with commas. These influence ranking unless you require every skill below.</small>
 <div class="jobs-form-row">
     <div>
         <label for="MinimumBudget">Preferred minimum budget (optional)</label>
         <input id="MinimumBudget" name="MinimumBudget" type="number" min="0" step="0.01" value="@Model.MinimumBudget" />
+        @Html.ValidationMessage("MinimumBudget")
     </div>
     <div>
         <label for="Budget">Maximum project budget (optional)</label>
         <input id="Budget" name="Budget" type="number" min="0" step="0.01" value="@Model.Budget" placeholder="e.g. 500" />
+        @Html.ValidationMessage("Budget")
     </div>
 </div>
 <div class="jobs-form-row">
     <div>
         <label for="DeadlineUtc">Deadline (optional, UTC date)</label>
         <input id="DeadlineUtc" name="DeadlineUtc" type="date" value="@(Model.DeadlineUtc?.ToString("yyyy-MM-dd"))" />
+        @Html.ValidationMessage("DeadlineUtc")
     </div>
     <div>
         <label for="ExpectedDays">Expected duration in days (optional)</label>
         <input id="ExpectedDays" name="ExpectedDays" type="number" min="1" max="3650" value="@Model.ExpectedDays" />
+        @Html.ValidationMessage("ExpectedDays")
     </div>
 </div>
 <div class="jobs-form-row">
     <div>
         <label for="RequiredLanguages">Required working languages (optional)</label>
         <input id="RequiredLanguages" name="RequiredLanguages" value="@Model.RequiredLanguages" maxlength="300" placeholder="English, Malay" aria-describedby="language-help" />
+        @Html.ValidationMessage("RequiredLanguages")
         <small id="language-help">Every listed language must be declared on the freelancer's profile.</small>
     </div>
     <div>
@@ -65,6 +75,7 @@
                 <option value="@zone.Id" selected="@(Model.RequiredTimeZoneId == zone.Id)">@zone.DisplayName</option>
             }
         </select>
+        @Html.ValidationMessage("RequiredTimeZoneId")
         <small id="zone-help">If chosen, the same time zone must be declared on the profile.</small>
     </div>
 </div>

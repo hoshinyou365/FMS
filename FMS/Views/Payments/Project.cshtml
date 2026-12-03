@@ -4,12 +4,14 @@
     ViewData["Title"] = "Project payment";
     ViewData["BodyClass"] = "workspace-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/payments.css" };
+    var invalidStep = TempData["AllocationStep"] as int?;
+    var checkout = ViewData["Checkout"] as FMS.Models.ProjectPaymentCheckoutModel;
     var milestoneTotal = Model.Job.Milestones
         .Where(milestone => milestone.Status != FMS.Models.MilestoneStatus.Cancelled)
         .Sum(milestone => milestone.PaymentAmount ?? 0m);
 }
     <main class="jobs-main payment-main">
-        <a class="jobs-back-link" href="/Jobs/Details/@Model.Job.JobRequestId">← Back to project</a>
+        <a class="jobs-back-link" href="/Jobs/Workspace/@Model.Job.JobRequestId">← Back to project workspace</a>
         <p class="eyebrow">PAY FOR COMPLETED WORK</p>
         <h1>@Model.Job.Title</h1>
         <p class="jobs-lead">Accepted proposal total: <strong>@Model.AcceptedBidAmount.ToString("C")</strong></p>
@@ -23,12 +25,17 @@
             <div class="payment-notice" role="status">@paymentNotice</div>
         }
 
+        @if (!Model.CanRecord)
+        {
+            <p class="jobs-notice">@(Model.Job.ProjectApprovedAtUtc.HasValue ? "Project complete. Your payment records are below." : "Payment records appear here. Checkout opens when the freelancer submits eligible work.")</p>
+        }
+        @if (!ViewData.ModelState.IsValid) { @Html.ValidationSummary(false) }
         <div class="payment-manual-warning" role="note">
             <strong>Manual verification only.</strong>
             FMS does not process or charge your selected payment method. Complete the transfer through your agreed off-platform channel and enter its reference below. Payment remains pending until an administrator verifies it.
         </div>
 
-        @if (Model.Job.PaymentPlan != FMS.Models.ProjectPaymentPlan.FullProject
+        @if (Model.CanRecord && Model.Job.PaymentPlan != FMS.Models.ProjectPaymentPlan.FullProject
             && (!Model.UsesJobDetails || Model.Job.PaymentPlan == FMS.Models.ProjectPaymentPlan.PerMilestone))
         {
             <section class="payment-breakdown">
@@ -40,13 +47,15 @@
                         <span>@milestone.Title</span>
                         <strong>@(milestone.PaymentAmount?.ToString("C") ?? "Not set")</strong>
                     </div>
-                    @if (Model.Job.PaymentPlan is null && Model.Payments.Count == 0)
+                    @if (Model.Job.PaymentPlan is null && Model.Payments.Count == 0 && !Model.Job.FinalSubmittedAtUtc.HasValue && milestone.Status != FMS.Models.MilestoneStatus.Approved)
                     {
                         <form class="payment-installment-form" method="post" action="/Jobs/UpdateJobStepPaymentAmount">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="ProjectMilestoneId" value="@milestone.ProjectMilestoneId" />
+                            <input type="hidden" name="version" value="@milestone.UpdatedAtUtc.Ticks" />
                             <label for="amount-@milestone.ProjectMilestoneId">Step payment amount (optional)</label>
-                            <input id="amount-@milestone.ProjectMilestoneId" name="PaymentAmount" type="number" min="0.01" step="0.01" value="@milestone.PaymentAmount" />
+                            <input id="amount-@milestone.ProjectMilestoneId" name="PaymentAmount" type="number" min="0.01" step="0.01" value="@(invalidStep == milestone.ProjectMilestoneId ? TempData["AllocationValue"] : milestone.PaymentAmount)" />
+                            @if (invalidStep == milestone.ProjectMilestoneId) { <span class="field-validation-error" role="alert">@TempData["AllocationError"]</span> }
                             <button class="jobs-inline-button" type="submit">Save allocation</button>
                         </form>
                     }
@@ -84,22 +93,24 @@
             </section>
         }
 
-        @if (Model.Job.PaymentPlan is null or FMS.Models.ProjectPaymentPlan.FullProject)
+        @if (Model.CanRecord && (Model.Job.PaymentPlan is null or FMS.Models.ProjectPaymentPlan.FullProject) && !Model.Payments.Any(p => p.ProjectMilestoneId is null && p.PaymentStatus != FMS.Models.PaymentStatus.Failed))
         {
             <form class="payment-checkout" method="post" action="/Payments/Checkout">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
+                <input type="hidden" name="ContractId" value="@Model.ContractId" />
                 <input type="hidden" name="PaymentPlan" value="FullProject" />
                 <h2>One payment for the full project</h2>
                 <p>Pay the accepted proposal total of <strong>@Model.AcceptedBidAmount.ToString("C")</strong>. Payment remains pending until administrator verification.</p>
                 <label for="fullPaymentMethod">Payment method</label>
                 <select id="fullPaymentMethod" name="PaymentMethod" required>
-                    <option value="CreditCard">Credit card (off-platform)</option>
-                    <option value="OnlineBanking">Online banking</option>
-                    <option value="EWallet">E-wallet</option>
+                    <option value="CreditCard" selected="@((checkout?.PaymentPlan == FMS.Models.ProjectPaymentPlan.FullProject ? checkout.PaymentMethod : Model.AgreedMethod) == FMS.Models.PaymentMethod.CreditCard)">Credit card (off-platform)</option>
+                    <option value="OnlineBanking" selected="@((checkout?.PaymentPlan == FMS.Models.ProjectPaymentPlan.FullProject ? checkout.PaymentMethod : Model.AgreedMethod) == FMS.Models.PaymentMethod.OnlineBanking)">Online banking</option>
+                    <option value="EWallet" selected="@((checkout?.PaymentPlan == FMS.Models.ProjectPaymentPlan.FullProject ? checkout.PaymentMethod : Model.AgreedMethod) == FMS.Models.PaymentMethod.EWallet)">E-wallet</option>
                 </select>
                 <label for="fullTransactionReference">Transaction reference</label>
-                <input id="fullTransactionReference" name="TransactionReference" maxlength="200" required />
+                <input id="fullTransactionReference" name="TransactionReference" maxlength="200" value="@(checkout?.PaymentPlan == FMS.Models.ProjectPaymentPlan.FullProject ? checkout.TransactionReference : "")" required />
+                @if (checkout?.PaymentPlan == FMS.Models.ProjectPaymentPlan.FullProject) { @Html.ValidationMessage("TransactionReference") }
                 <p class="payment-help">Enter the reference from the payment you completed outside FMS. Do not enter card numbers, passwords, or other credentials.</p>
                 @if (!Model.Payments.Any(payment => payment.ProjectMilestoneId is null
                     && payment.PaymentStatus is FMS.Models.PaymentStatus.Pending or FMS.Models.PaymentStatus.Successful))
@@ -109,7 +120,7 @@
             </form>
         }
 
-        @if ((!Model.UsesJobDetails || Model.Job.PaymentPlan == FMS.Models.ProjectPaymentPlan.PerMilestone)
+        @if (Model.CanRecord && (!Model.Job.FinalSubmittedAtUtc.HasValue || milestoneTotal == Model.AcceptedBidAmount) && (!Model.UsesJobDetails || Model.Job.PaymentPlan == FMS.Models.ProjectPaymentPlan.PerMilestone)
             && (Model.Job.PaymentPlan is null or FMS.Models.ProjectPaymentPlan.PerMilestone))
         {
             <section class="payment-checkout">
@@ -124,16 +135,18 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
                             <input type="hidden" name="ProjectMilestoneId" value="@milestone.ProjectMilestoneId" />
-                            <input type="hidden" name="PaymentPlan" value="PerMilestone" />
+                            <input type="hidden" name="ContractId" value="@Model.ContractId" />
+                <input type="hidden" name="PaymentPlan" value="PerMilestone" />
                             <h3>@milestone.Title — @(milestone.PaymentAmount?.ToString("C") ?? "Amount not set")</h3>
                             <label for="method-@milestone.ProjectMilestoneId">Payment method</label>
                             <select id="method-@milestone.ProjectMilestoneId" name="PaymentMethod" required>
-                                <option value="CreditCard">Credit card (off-platform)</option>
-                                <option value="OnlineBanking">Online banking</option>
-                                <option value="EWallet">E-wallet</option>
+                                <option value="CreditCard" selected="@((checkout?.ProjectMilestoneId == milestone.ProjectMilestoneId ? checkout.PaymentMethod : Model.AgreedMethod) == FMS.Models.PaymentMethod.CreditCard)">Credit card (off-platform)</option>
+                                <option value="OnlineBanking" selected="@((checkout?.ProjectMilestoneId == milestone.ProjectMilestoneId ? checkout.PaymentMethod : Model.AgreedMethod) == FMS.Models.PaymentMethod.OnlineBanking)">Online banking</option>
+                                <option value="EWallet" selected="@((checkout?.ProjectMilestoneId == milestone.ProjectMilestoneId ? checkout.PaymentMethod : Model.AgreedMethod) == FMS.Models.PaymentMethod.EWallet)">E-wallet</option>
                             </select>
                             <label for="reference-@milestone.ProjectMilestoneId">Transaction reference</label>
-                            <input id="reference-@milestone.ProjectMilestoneId" name="TransactionReference" maxlength="200" required />
+                            <input id="reference-@milestone.ProjectMilestoneId" name="TransactionReference" maxlength="200" value="@(checkout?.ProjectMilestoneId == milestone.ProjectMilestoneId ? checkout.TransactionReference : "")" required />
+                @if (checkout?.ProjectMilestoneId == milestone.ProjectMilestoneId) { @Html.ValidationMessage("TransactionReference") }
                             <p class="payment-help">Complete the transfer outside FMS and enter its reference. No card or account credentials are collected here.</p>
                             <button class="jobs-button" type="submit">Submit this step payment</button>
                         </form>
@@ -148,6 +161,6 @@
         }
         @if (Model.Payments.Any(payment => payment.PaymentStatus == FMS.Models.PaymentStatus.Successful))
         {
-            <p class="payment-success-note">Verified payments are ready to approve on the project page.</p>
+            <p class="payment-success-note">Payment verified. <a href="/Jobs/Workspace/@Model.Job.JobRequestId">Return to the workspace to review the work</a>.</p>
         }
     </main>

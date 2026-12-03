@@ -70,6 +70,7 @@ public sealed class EnquiriesController(DB db, ILogger<EnquiriesController> logg
         var now = DateTime.UtcNow;
         var enquiry = new CustomerEnquiry
         {
+            CreationKey = form.CreationKey,
             CustomerId = CurrentUserId, Subject = form.Subject.Trim(), Description = form.Description.Trim(),
             Category = form.Category, Priority = form.Priority, CreatedAtUtc = now, UpdatedAtUtc = now
         };
@@ -77,6 +78,11 @@ public sealed class EnquiriesController(DB db, ILogger<EnquiriesController> logg
         try
         {
             await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        {
+            var existing = await AccessibleEnquiries.AsNoTracking().SingleAsync(e => e.CustomerId == CurrentUserId && e.CreationKey == form.CreationKey);
+            return RedirectToAction(nameof(Details), new { id = existing.CustomerEnquiryId });
         }
         catch (Exception exception) when (IsDatabaseError(exception))
         {

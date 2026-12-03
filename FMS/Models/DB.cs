@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using FMS.Services;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 
 namespace FMS.Models;
@@ -158,6 +159,7 @@ public class DB(DbContextOptions options) : DbContext(options)
         });
         modelBuilder.Entity<CustomerEnquiry>(entity =>
         {
+            entity.HasIndex(x => new { x.CustomerId, x.CreationKey }).IsUnique().HasFilter("[CreationKey] IS NOT NULL");
             entity.Property(enquiry => enquiry.Subject).HasMaxLength(200).IsRequired();
             entity.Property(enquiry => enquiry.Description).HasMaxLength(5000).IsRequired();
             entity.Property(enquiry => enquiry.RowVersion).IsRowVersion();
@@ -480,6 +482,8 @@ public class DB(DbContextOptions options) : DbContext(options)
 
         modelBuilder.Entity<JobRequest>(entity =>
         {
+            entity.HasIndex(x => x.CustomerId);
+            entity.HasIndex(x => new { x.CustomerId, x.CreationKey }).IsUnique().HasFilter("[CreationKey] IS NOT NULL");
             entity.Property(job => job.Title).HasMaxLength(200).IsRequired();
             entity.Property(job => job.Description).HasMaxLength(4000).IsRequired();
             entity.Property(job => job.Budget).HasPrecision(18, 2);
@@ -536,6 +540,8 @@ public class DB(DbContextOptions options) : DbContext(options)
 
         modelBuilder.Entity<ProjectMilestone>(entity =>
         {
+            entity.HasIndex(x => x.JobRequestId);
+            entity.HasIndex(x => new { x.JobRequestId, x.CreationKey }).IsUnique().HasFilter("[CreationKey] IS NOT NULL");
             entity.Property(milestone => milestone.Title).HasMaxLength(200).IsRequired();
             entity.Property(milestone => milestone.Description).HasMaxLength(2000);
             entity.Property(milestone => milestone.ProgressUpdate).HasMaxLength(2000);
@@ -1044,6 +1050,7 @@ public enum ExperienceLevel { Entry = 1, Intermediate = 2, Expert = 3 }
 
 public class JobRequest
 {
+    public Guid? CreationKey { get; set; }
     public int JobRequestId { get; set; }
     public int CustomerId { get; set; }
     public required string Title { get; set; }
@@ -1160,6 +1167,7 @@ public enum ProjectPaymentPlan
 
 public class ProjectMilestone
 {
+    public Guid? CreationKey { get; set; }
     public int ProjectMilestoneId { get; set; }
     public int JobRequestId { get; set; }
     public required string Title { get; set; }
@@ -1305,6 +1313,7 @@ public class ProjectContract
 
 public class JobRequestFormModel : IValidatableObject
 {
+    public Guid CreationKey { get; set; } = Guid.NewGuid();
     [Required, StringLength(200)]
     public string Title { get; set; } = "";
 
@@ -1359,9 +1368,11 @@ public class JobRequestFormModel : IValidatableObject
             yield return new("Choose a valid time zone.", [nameof(RequiredTimeZoneId)]);
         if (ProgressSteps.Count is < 1 or > 30)
             yield return new("Add between 1 and 30 job progress steps.", [nameof(ProgressSteps)]);
-        if (ProgressSteps.Any(step => step.DueDateUtc.HasValue
-            && step.DueDateUtc.Value.Date < DateTime.UtcNow.Date))
-            yield return new("Step due dates cannot be in the past.", [nameof(ProgressSteps)]);
+        for (var index = 0; index < ProgressSteps.Count; index++)
+        {
+            if (ProgressSteps[index].DueDateUtc is DateTime due && due.Date < DateTime.UtcNow.Date)
+                yield return new("Choose today or a future date.", [$"ProgressSteps[{index}].DueDateUtc"]);
+        }
     }
 }
 
@@ -1431,6 +1442,7 @@ public class JobStepProgressFormModel
 
 public class JobStepEditFormModel
 {
+    public Guid CreationKey { get; set; } = Guid.NewGuid();
     public int JobRequestId { get; set; }
     public int ProjectMilestoneId { get; set; }
 
@@ -1454,12 +1466,14 @@ public class JobStepRevisionFormModel
 
 public class JobBoardViewModel
 {
+    public IReadOnlyDictionary<int, WorkspaceTask> Tasks { get; set; } = new Dictionary<int, WorkspaceTask>();
     public bool IsCustomer { get; set; }
     public IReadOnlyList<JobRequest> Jobs { get; set; } = [];
 }
 
 public class JobRequestDetailsViewModel
 {
+    public required WorkspaceTask Next { get; set; }
     public required JobRequest Job { get; set; }
     public ProjectContract? CurrentContract { get; set; }
     public bool CanProceedUnderContract { get; set; }
@@ -1491,6 +1505,10 @@ public class JobRequestDetailsViewModel
 
 public class JobStepWorkspaceViewModel
 {
+    public PaymentStatus? PaymentStatus { get; set; }
+    public int? ContractId { get; set; }
+    public bool PaymentAvailable { get; set; }
+    public bool CanReview => IsOwner && CanProceedUnderContract && StepWorkflow.CanReview(Job, Step);
     public required JobRequest Job { get; set; }
     public required ProjectMilestone Step { get; set; }
     public bool IsOwner { get; set; }

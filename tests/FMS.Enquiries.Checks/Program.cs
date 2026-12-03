@@ -26,6 +26,11 @@ using Microsoft.Extensions.Options;
 
 // A real HTTP/SQL Server check runner with no extra test packages.
 // Uses an isolated LocalDB database; never opens the application's FMS_DB database.
+if (args.Contains("--workflow-unit"))
+{
+    WorkflowChecks.Transitions();
+    return;
+}
 if (args.Contains("--recommendation-unit", StringComparer.Ordinal))
 {
     var unitAssertions = 0;
@@ -153,6 +158,13 @@ try
         var response = await Post(client, $"/Enquiries/UpdateStatus/{id}", $"/Enquiries/Details/{id}", new() { ["Status"] = status, ["RowVersion"] = version ?? Version(await Record(id)) });
         Check(response.StatusCode == HttpStatusCode.Redirect, $"Status action {status} returns to the enquiry");
         return await Get(client, $"/Enquiries/Details/{id}");
+    }
+
+    if (args.Contains("--workflow-http"))
+    {
+        await WorkflowChecks.HttpAsync(customer, freelancer, other, admin, options);
+        completed = true;
+        return;
     }
 
     Check((await anonymous.GetAsync("/Enquiries")).StatusCode == HttpStatusCode.Unauthorized, "Anonymous visitors cannot access enquiries");

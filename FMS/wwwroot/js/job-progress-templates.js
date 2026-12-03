@@ -31,6 +31,10 @@
         [...editor.querySelectorAll("[data-progress-step]")].forEach((row, index) => {
             row.querySelectorAll("[data-field]").forEach(input => {
                 input.name = `ProgressSteps[${index}].${input.dataset.field}`;
+                input.id = `step-${index}-${input.dataset.field}`;
+                const label = input.previousElementSibling;
+                label.htmlFor = input.id;
+                if (input.dataset.field === "Title") label.textContent = `Step ${index + 1} title`;
             });
         });
     }
@@ -152,6 +156,18 @@
         const initialSteps = JSON.parse(editor.dataset.initialSteps || "[]");
         if (selectedKey.value && initialSteps.length) {
             initialSteps.forEach(step => addStep(step));
+            const errors = JSON.parse(editor.dataset.fieldErrors || "{}");
+            for (const field of editor.querySelectorAll("[data-field]")) {
+                const message = errors[field.name];
+                if (!message) continue;
+                const error = document.createElement("span");
+                error.id = field.id + "-error";
+                error.className = "field-validation-error";
+                error.textContent = message;
+                field.setAttribute("aria-invalid", "true");
+                field.setAttribute("aria-describedby", error.id);
+                field.after(error);
+            }
             const name = selectedKey.value === "custom" ? "Custom job steps" : findTemplate(selectedKey.value).Name;
             label.textContent = `Selected template: ${name}. Edit the steps below before publishing.`;
             showPreview({ Name: name, Steps: initialSteps.map(step => ({ Title: step.Title })) }, `${name} — customize these steps`);

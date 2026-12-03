@@ -9,7 +9,7 @@
         <div>
             <p class="eyebrow">YOUR ACTIVITY</p>
             <h1>Notifications</h1>
-            <p>You have @Model.UnreadCount unread notification(s).</p>
+            <p>@Model.UnreadCount unread @(Model.UnreadCount == 1 ? "notification" : "notifications")</p>
         </div>
         @if (Model.UnreadCount > 0)
         {
@@ -29,7 +29,7 @@
     </nav>
     @if (Model.Notifications.Count == 0)
     {
-        <div class="jobs-empty"><p>No notifications in this category.</p></div>
+        <div class="jobs-empty"><p>No notifications in this category.</p><a class="jobs-text-link" href="/Account/Dashboard">View your dashboard</a></div>
     }
     else
     {

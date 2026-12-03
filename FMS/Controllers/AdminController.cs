@@ -157,8 +157,11 @@ public sealed class AdminController(DB db, NotificationService notifications, Ac
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> VerifyProjectPayment(int id)
+    public async Task<IActionResult> VerifyProjectPayment(int id, int attemptNumber)
     {
+        var projectId = await db.ProjectPayments.Where(p => p.ProjectPaymentId == id)
+            .Select(p => p.JobRequestId).SingleOrDefaultAsync();
+        await using var transaction = await ProjectWrite.BeginAsync(db, projectId);
         var payment = await db.ProjectPayments
             .SingleOrDefaultAsync(item => item.ProjectPaymentId == id);
         if (payment is null)
@@ -166,7 +169,7 @@ public sealed class AdminController(DB db, NotificationService notifications, Ac
             return NotFound();
         }
 
-        if (payment.PaymentStatus != PaymentStatus.Pending
+        if (payment.AttemptNumber != attemptNumber || payment.PaymentStatus != PaymentStatus.Pending
             || string.IsNullOrWhiteSpace(payment.TransactionReference))
         {
             return BadRequest("Only pending payments with a transaction reference can be verified.");
@@ -177,7 +180,6 @@ public sealed class AdminController(DB db, NotificationService notifications, Ac
             return Forbid();
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync();
         payment.PaymentStatus = PaymentStatus.Successful;
         payment.VerifiedAtUtc = DateTime.UtcNow;
         payment.VerifiedByAdminId = adminId;
@@ -193,8 +195,11 @@ public sealed class AdminController(DB db, NotificationService notifications, Ac
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RejectProjectPayment(int id)
+    public async Task<IActionResult> RejectProjectPayment(int id, int attemptNumber)
     {
+        var projectId = await db.ProjectPayments.Where(p => p.ProjectPaymentId == id)
+            .Select(p => p.JobRequestId).SingleOrDefaultAsync();
+        await using var transaction = await ProjectWrite.BeginAsync(db, projectId);
         var payment = await db.ProjectPayments
             .SingleOrDefaultAsync(item => item.ProjectPaymentId == id);
         if (payment is null)
@@ -202,12 +207,11 @@ public sealed class AdminController(DB db, NotificationService notifications, Ac
             return NotFound();
         }
 
-        if (payment.PaymentStatus != PaymentStatus.Pending)
+        if (payment.AttemptNumber != attemptNumber || payment.PaymentStatus != PaymentStatus.Pending)
         {
             return BadRequest("Only pending payments can be rejected.");
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync();
         payment.PaymentStatus = PaymentStatus.Failed;
         payment.VerifiedAtUtc = null;
         payment.VerifiedByAdminId = null;

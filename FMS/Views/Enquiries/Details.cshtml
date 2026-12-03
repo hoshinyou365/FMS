@@ -11,6 +11,13 @@
     <div><p class="eyebrow">@enquiry.Reference <span class="enquiry-heading-separator">/</span> @enquiry.Category.Label()</p><h1>@enquiry.Subject</h1></div>
     <span class="enquiry-badge enquiry-status-@enquiry.Status.ToString().ToLowerInvariant()">@enquiry.Status.Label()</span>
 </div>
+<p class="workspace-next">@(enquiry.Status switch
+{
+    EnquiryStatus.Closed => "Conversation closed. Reopen it to continue.",
+    EnquiryStatus.Resolved => "Support marked this enquiry resolved. You can close it or follow up.",
+    _ when enquiry.Replies.LastOrDefault()?.IsStaffReply == true => "Support has replied. The customer can follow up or close the conversation.",
+    _ => "Waiting for FMS support to respond."
+})</p>
 <div class="enquiry-detail-layout">
     <section class="enquiry-conversation" aria-labelledby="conversation-title">
         <div class="enquiry-section-heading"><h2 id="conversation-title">Conversation</h2><span>@enquiry.Replies.Count repl@(enquiry.Replies.Count == 1 ? "y" : "ies")</span></div>
@@ -83,6 +90,15 @@
                     <button class="jobs-button jobs-button-secondary" type="submit" data-busy-text="Updating...">@(enquiry.Status is EnquiryStatus.Closed or EnquiryStatus.Resolved ? "Reopen enquiry" : "Close enquiry")</button>
                 </form>
                 <p class="enquiry-field-help">@(enquiry.Status is EnquiryStatus.Closed or EnquiryStatus.Resolved ? "Still need help? Reopen this conversation and we'll take another look." : "All sorted? Close this conversation. You can reopen it if you need help later.")</p>
+                @if (enquiry.Status == EnquiryStatus.Resolved)
+                {
+                    <form method="post" action="/Enquiries/UpdateStatus/@enquiry.CustomerEnquiryId">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="RowVersion" value="@version" />
+                        <input type="hidden" name="Status" value="Closed" />
+                        <button class="jobs-inline-button" type="submit">Close enquiry</button>
+                    </form>
+                }
                 @if (enquiry.CanEdit) { <a class="enquiry-delete-link" href="/Enquiries/Delete/@enquiry.CustomerEnquiryId">Delete enquiry</a> }
             }
         </section>

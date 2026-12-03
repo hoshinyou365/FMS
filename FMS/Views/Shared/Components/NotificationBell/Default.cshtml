@@ -1,7 +1,7 @@
 @model FMS.Models.NotificationBellViewModel
 
 <a class="notification-bell notification-bell-link" href="/Notifications" aria-label="Notifications, @Model.UnreadCount unread">
-    <span aria-hidden="true">&#128276;</span>
+    @await Html.PartialAsync("_WorkspaceIcon", "bell")
     <span>Notifications</span>
 
     @if (Model.UnreadCount > 0)

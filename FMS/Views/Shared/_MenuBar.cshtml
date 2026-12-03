@@ -104,7 +104,8 @@ else
             </div>
         }
 
-        <nav class="sidebar-navigation" aria-label="Workspace navigation">
+        <button class="workspace-menu-toggle" type="button" aria-expanded="false" aria-controls="workspace-navigation workspace-account">Menu</button>
+        <nav id="workspace-navigation" class="sidebar-navigation" aria-label="Workspace navigation">
 
             <span class="sidebar-section-label">WORKSPACE</span>
 
@@ -113,14 +114,16 @@ else
                 @if (isSuperAdmin)
                 {
                     <a href="/SuperAdmin"
-                       class="sidebar-link @(IsActive("/SuperAdmin", false) || IsActive("/SuperAdmin/Details") ? "is-active" : "")">
-                        <span class="sidebar-icon" aria-hidden="true">&#9638;</span>
+                       class="sidebar-link @(IsActive("/SuperAdmin", false) || IsActive("/SuperAdmin/Details") ? "is-active" : "")"
+                   aria-current="@(IsActive("/SuperAdmin", false) || IsActive("/SuperAdmin/Details") ? "page" : null)">
+                        @await Html.PartialAsync("_WorkspaceIcon", "dashboard")
                         <span>Account oversight</span>
                     </a>
 
                     <a href="/SuperAdmin/Audit"
-                       class="sidebar-link @(IsActive("/SuperAdmin/Audit") ? "is-active" : "")">
-                        <span class="sidebar-icon" aria-hidden="true">&#9783;</span>
+                       class="sidebar-link @(IsActive("/SuperAdmin/Audit") ? "is-active" : "")"
+                   aria-current="@(IsActive("/SuperAdmin/Audit") ? "page" : null)">
+                        @await Html.PartialAsync("_WorkspaceIcon", "contract")
                         <span>Audit history</span>
                     </a>
                 }
@@ -128,117 +131,130 @@ else
                 <a href="/Admin"
                    class="sidebar-link @(IsActive("/Admin", false) ? "is-active" : "")"
                    aria-current="@(IsActive("/Admin", false) ? "page" : null)">
-                    <span class="sidebar-icon" aria-hidden="true">▦</span>
+                    @await Html.PartialAsync("_WorkspaceIcon", "people")
                     <span>Accounts</span>
                 </a>
 
                 <a href="/Enquiries"
-                   class="sidebar-link @(IsActive("/Enquiries") ? "is-active" : "")">
-                    <span class="sidebar-icon" aria-hidden="true">✉</span>
+                   class="sidebar-link @(IsActive("/Enquiries") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Enquiries") ? "page" : null)">
+                    @await Html.PartialAsync("_WorkspaceIcon", "support")
                     <span>Enquiries</span>
                 </a>
 
                 <a href="/Admin/Payments"
-                   class="sidebar-link @(IsActive("/Admin/Payments") ? "is-active" : "")">
-                    <span class="sidebar-icon" aria-hidden="true">＄</span>
+                   class="sidebar-link @(IsActive("/Admin/Payments") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Admin/Payments") ? "page" : null)">
+                    @await Html.PartialAsync("_WorkspaceIcon", "payment")
                     <span>Payments</span>
                 </a>
 
                 <a href="/Contracts/Admin"
-                   class="sidebar-link @(IsActive("/Contracts/Admin") ? "is-active" : "")">
-                    <span class="sidebar-icon" aria-hidden="true">▤</span>
+                   class="sidebar-link @(IsActive("/Contracts/Admin") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Contracts/Admin") ? "page" : null)">
+                    @await Html.PartialAsync("_WorkspaceIcon", "contract")
                     <span>Contracts</span>
                 </a>
 
                 <a href="/Reviews/Moderation"
-                   class="sidebar-link @(IsActive("/Reviews/Moderation") ? "is-active" : "")">
-                    <span class="sidebar-icon" aria-hidden="true">☆</span>
+                   class="sidebar-link @(IsActive("/Reviews/Moderation") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Reviews/Moderation") ? "page" : null)">
+                    @await Html.PartialAsync("_WorkspaceIcon", "review")
                     <span>Reviews</span>
                 </a>
             }
             else if (isAuthenticated)
             {
                 <a href="/Account/Dashboard"
-                   class="sidebar-link @(IsActive("/Account/Dashboard") ? "is-active" : "")">
-                    <span class="sidebar-icon" aria-hidden="true">⌂</span>
+                   class="sidebar-link @((IsActive("/Account/Dashboard") || IsActive("/Account/CustomerDashboard") || IsActive("/Account/FreelancerDashboard")) ? "is-active" : "")"
+                   aria-current="@((IsActive("/Account/Dashboard") || IsActive("/Account/CustomerDashboard") || IsActive("/Account/FreelancerDashboard")) ? "page" : null)">
+                    @await Html.PartialAsync("_WorkspaceIcon", "dashboard")
                     <span>Dashboard</span>
                 </a>
 
                 <a href="/Jobs"
-                   class="sidebar-link @(IsActive("/Jobs") ? "is-active" : "")">
-                    <span class="sidebar-icon" aria-hidden="true">▤</span>
+                   class="sidebar-link @(IsActive("/Jobs") && !IsActive("/Jobs/MyProposals") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Jobs") && !IsActive("/Jobs/MyProposals") ? "page" : null)">
+                    @await Html.PartialAsync("_WorkspaceIcon", "jobs")
                     <span>Jobs</span>
                 </a>
 
                 <a href="/Contracts"
-                   class="sidebar-link @(IsActive("/Contracts") ? "is-active" : "")">
-                    <span class="sidebar-icon" aria-hidden="true">▧</span>
+                   class="sidebar-link @(IsActive("/Contracts") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Contracts") ? "page" : null)">
+                    @await Html.PartialAsync("_WorkspaceIcon", "contract")
                     <span>Contracts</span>
                 </a>
 
                 <a href="/Services"
-                   class="sidebar-link @(IsActive("/Services") ? "is-active" : "")">
-                    <span class="sidebar-icon" aria-hidden="true">◇</span>
+                   class="sidebar-link @(IsActive("/Services") && !IsActive("/Services/MyServices") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Services") && !IsActive("/Services/MyServices") ? "page" : null)">
+                    @await Html.PartialAsync("_WorkspaceIcon", "services")
                     <span>Services</span>
                 </a>
 
                 @if (isFreelancer)
                 {
                     <a href="/Services/MyServices"
-                       class="sidebar-link @(IsActive("/Services/MyServices") ? "is-active" : "")">
-                        <span class="sidebar-icon" aria-hidden="true">▣</span>
-                        <span>My Services</span>
+                       class="sidebar-link @(IsActive("/Services/MyServices") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Services/MyServices") ? "page" : null)">
+                        @await Html.PartialAsync("_WorkspaceIcon", "services")
+                        <span>My services</span>
                     </a>
 
                     <a href="/Jobs/MyProposals"
-                       class="sidebar-link @(IsActive("/Jobs/MyProposals") ? "is-active" : "")">
-                        <span class="sidebar-icon" aria-hidden="true">▧</span>
-                        <span>My Applications</span>
+                       class="sidebar-link @(IsActive("/Jobs/MyProposals") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Jobs/MyProposals") ? "page" : null)">
+                        @await Html.PartialAsync("_WorkspaceIcon", "proposal")
+                        <span>My proposals</span>
                     </a>
                 }
 
                 @if (isCustomer)
                 {
                     <a href="/Freelancers/FindFreelancers"
-                       class="sidebar-link @(IsActive("/Freelancers/FindFreelancers") ? "is-active" : "")">
-                        <span class="sidebar-icon" aria-hidden="true">♙</span>
-                        <span>Find Freelancers</span>
+                       class="sidebar-link @(IsActive("/Freelancers/FindFreelancers") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Freelancers/FindFreelancers") ? "page" : null)">
+                        @await Html.PartialAsync("_WorkspaceIcon", "people")
+                        <span>Find freelancers</span>
                     </a>
 
                     <a href="/Enquiries"
-                       class="sidebar-link @(IsActive("/Enquiries") ? "is-active" : "")">
-                        <span class="sidebar-icon" aria-hidden="true">✉</span>
+                       class="sidebar-link @(IsActive("/Enquiries") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Enquiries") ? "page" : null)">
+                        @await Html.PartialAsync("_WorkspaceIcon", "support")
                         <span>Enquiries</span>
                     </a>
                 }
 
                 <a href="/Reviews"
-                   class="sidebar-link @(IsActive("/Reviews") ? "is-active" : "")">
-                    <span class="sidebar-icon" aria-hidden="true">☆</span>
+                   class="sidebar-link @(IsActive("/Reviews") ? "is-active" : "")"
+                   aria-current="@(IsActive("/Reviews") ? "page" : null)">
+                    @await Html.PartialAsync("_WorkspaceIcon", "review")
                     <span>Reviews</span>
                 </a>
             }
             else
             {
                 <a href="/Services" class="sidebar-link">
-                    <span class="sidebar-icon" aria-hidden="true">◇</span>
+                    @await Html.PartialAsync("_WorkspaceIcon", "services")
                     <span>Services</span>
                 </a>
 
                 <a href="/Jobs" class="sidebar-link">
-                    <span class="sidebar-icon" aria-hidden="true">▤</span>
+                    @await Html.PartialAsync("_WorkspaceIcon", "jobs")
                     <span>Jobs</span>
                 </a>
 
                 <a href="/Account/Login" class="sidebar-link">
-                    <span class="sidebar-icon" aria-hidden="true">↪</span>
+                    @await Html.PartialAsync("_WorkspaceIcon", "logout")
                     <span>Log in</span>
                 </a>
             }
 
         </nav>
 
-        <div class="sidebar-bottom">
+        <div id="workspace-account" class="sidebar-bottom">
 
             @if (isAuthenticated)
             {
@@ -250,7 +266,7 @@ else
                 }
 
                 <a href="/Account/EditProfile" class="sidebar-link">
-                    <span class="sidebar-icon" aria-hidden="true">⚙</span>
+                    @await Html.PartialAsync("_WorkspaceIcon", "profile")
                     <span>Profile settings</span>
                 </a>
 
@@ -258,17 +274,14 @@ else
                     @Html.AntiForgeryToken()
 
                     <button type="submit" class="sidebar-link sidebar-logout">
-                        <span class="sidebar-icon" aria-hidden="true">↪</span>
+                        @await Html.PartialAsync("_WorkspaceIcon", "logout")
                         <span>Log out</span>
                     </button>
                 </form>
             }
 
-            <div class="sidebar-footer">
-                <span>FMS MARKETPLACE</span>
-                <small>Build your next opportunity.</small>
-            </div>
         </div>
 
     </aside>
+    <script src="/js/workspace-menu.js" defer></script>
 }

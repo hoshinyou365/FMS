@@ -7,7 +7,6 @@
     var title = Model.IsCustomer ? "My job requests" : "My projects & open jobs";
 }
     <main class="jobs-main">
-        <p class="eyebrow">@(Model.IsCustomer ? "YOUR PROJECTS" : "FIND YOUR NEXT PROJECT")</p>
         <div class="jobs-heading">
             <div>
                 <h1>@title</h1>
@@ -19,10 +18,11 @@
             }
             else
             {
-                <a class="jobs-button jobs-button-secondary" href="/Jobs/MyProposals">My applications</a>
+                <a class="jobs-button jobs-button-secondary" href="/Jobs/MyProposals">My proposals</a>
             }
         </div>
 
+        @if (TempData["ProgressNotice"] is string notice) { <p class="jobs-notice" role="status">@notice</p> }
         @if (Model.Jobs.Count == 0)
         {
             <section class="jobs-empty">
@@ -39,14 +39,8 @@
             <section class="jobs-list" aria-label="Job requests">
                 @foreach (var job in Model.Jobs)
                 {
-                    var isCompleted = job.Contracts
-                        .OrderByDescending(contract => contract.Version)
-                        .FirstOrDefault()?.ContractStatus == FMS.Models.ProjectContractStatus.Completed;
-                    var statusLabel = isCompleted
-                        ? "Completed"
-                        : job.HiredFreelancerId.HasValue && !Model.IsCustomer
-                            ? "Hired"
-                            : job.Status.ToString();
+                    var task = Model.Tasks[job.JobRequestId];
+                    var statusLabel = task.Status;
                     <article class="job-card">
                         <div class="job-card-top">
                             <span class="job-status status-@statusLabel.ToLowerInvariant()">@statusLabel</span>
@@ -61,18 +55,15 @@
                         <div class="job-meta">
                             <span>Budget: @(job.Budget.HasValue ? job.Budget.Value.ToString("C") : "Open to proposals")</span>
                             <span>Deadline: @(job.DeadlineUtc.HasValue ? job.DeadlineUtc.Value.ToString("MMM d, yyyy") : "Flexible")</span>
-                            @if (Model.IsCustomer)
-                            {
-                                <span>@job.Proposals.Count application(s)</span>
-                            }
                         </div>
+                        <p class="job-next-description">@task.Message</p>
                         <div class="job-card-actions">
+                            <a class="@(task.YourTurn ? "jobs-button jobs-button-small" : "jobs-text-link")" href="@task.Url">@task.Label</a>
                             @if (Model.IsCustomer && job.Status == FMS.Models.JobRequestStatus.Open && job.HiredFreelancerId is null)
                             {
                                 <a class="jobs-text-link" href="/Recommendations/Index/@job.JobRequestId">Find recommended freelancers</a>
                             }
-                            <a class="jobs-text-link" href="@(job.HiredFreelancerId.HasValue && !Model.IsCustomer ? $"/Jobs/Workspace/{job.JobRequestId}" : $"/Jobs/Details/{job.JobRequestId}")">@(job.HiredFreelancerId.HasValue && !Model.IsCustomer ? "Open project workspace" : Model.IsCustomer ? "View proposals and manage" : "View job and submit proposal") <span aria-hidden="true">→</span></a>
-                            @if (Model.IsCustomer && job.Status != FMS.Models.JobRequestStatus.Cancelled)
+                            @if (Model.IsCustomer && job.HiredFreelancerId is null && job.Status != FMS.Models.JobRequestStatus.Cancelled)
                             {
                                 <form method="post" action="/Jobs/UpdateStatus">
                                     @Html.AntiForgeryToken()

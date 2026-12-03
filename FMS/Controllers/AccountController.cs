@@ -1,3 +1,4 @@
+using FMS.Services;
 using FMS.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -312,49 +313,34 @@ public sealed class AccountController(
 
     [Authorize(Roles = nameof(UserRole.Customer))]
     [HttpGet]
-    public IActionResult CustomerDashboard()
-    {
-        return View("Dashboard", UserRole.Customer);
-    }
-
+    public Task<IActionResult> CustomerDashboard() => ParticipantDashboard(true);
 
     [Authorize(Roles = nameof(UserRole.Freelancer))]
     [HttpGet]
-    public async Task<IActionResult> FreelancerDashboard()
+    public Task<IActionResult> FreelancerDashboard() => ParticipantDashboard(false);
+
+    private async Task<IActionResult> ParticipantDashboard(bool customer)
     {
-        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!int.TryParse(userIdClaim, out var userId))
-        {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Forbid();
+
+        var jobs = db.JobRequests.Where(j => customer ? j.CustomerId == userId
+            : j.HiredFreelancerId == userId || j.Proposals.Any(p => p.FreelancerId == userId));
+        var tasks = (await ProjectTasks.ForAsync(db, jobs.OrderByDescending(j => j.CreatedAtUtc), customer, userId)).Values.ToList();
+        if (customer)
+        {
+            var conversations = await db.CustomerEnquiries.AsNoTracking()
+                .Where(e => e.CustomerId == userId && e.Status != EnquiryStatus.Closed)
+                .OrderByDescending(e => e.UpdatedAtUtc)
+                .Select(e => new { e.CustomerEnquiryId, e.Subject, e.Status, StaffReplied = e.Replies
+                    .OrderByDescending(r => r.CreatedAtUtc).ThenByDescending(r => r.EnquiryReplyId)
+                    .Select(r => r.IsStaffReply).FirstOrDefault() }).ToListAsync();
+            tasks.AddRange(conversations.Select(e => new WorkspaceTask(e.Subject, e.Status.Label(),
+                e.StaffReplied ? "Support replied. Read the message, follow up or close your enquiry." : "Your enquiry is with support.",
+                e.StaffReplied ? "Read support reply" : "View enquiry", $"/Enquiries/Details/{e.CustomerEnquiryId}", e.StaffReplied)));
         }
-
-        // Count active services
-        ViewBag.ActiveServiceCount = await db.Services
-            .CountAsync(s => s.FreelancerId == userId &&
-                             s.ServiceStatus == ServiceStatus.Active);
-
-        // Count available open jobs
-        ViewBag.OpenJobCount = await db.JobRequests
-            .CountAsync(j => j.Status == JobRequestStatus.Open &&
-                             j.HiredFreelancerId == null);
-
-        ViewBag.ActiveProjectCount = await db.JobRequests
-            .CountAsync(job => job.HiredFreelancerId == userId
-                && job.Status == JobRequestStatus.Closed
-                && !job.ProjectApprovedAtUtc.HasValue);
-
-        // Count freelancer proposals
-        ViewBag.ProposalCount = await db.JobProposals
-            .CountAsync(p => p.FreelancerId == userId);
-
-        // Count unread notifications
-        ViewBag.UnreadNotificationCount = await db.Notifications
-            .CountAsync(n => n.UserId == userId && !n.IsRead);
-
-        return View("Dashboard", UserRole.Freelancer);
+        return View("Dashboard", tasks.OrderByDescending(t => t.YourTurn).ToList());
     }
-
 
     private async Task<User?> GetCurrentUserAsync()
     {

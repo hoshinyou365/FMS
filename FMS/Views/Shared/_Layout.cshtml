@@ -1,3 +1,4 @@
+@addTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.LinkTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     var layoutVariant = ViewData["LayoutVariant"] as string;
     var headerVariant = ViewData["HeaderVariant"] as string ?? "workspace";
@@ -55,15 +56,15 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
           rel="stylesheet" />
 
-    <link rel="stylesheet" href="/css/site.css" />
-    <link rel="stylesheet" href="/css/accounts.css" />
+    <link rel="stylesheet" href="/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/accounts.css" asp-append-version="true" />
 
     @foreach (var stylesheet in pageStyles)
     {
-        <link rel="stylesheet" href="@stylesheet" />
+        <link rel="stylesheet" href="@stylesheet" asp-append-version="true" />
     }
 
-    <link rel="stylesheet" href="/css/workspace-layout.css" />
+    <link rel="stylesheet" href="/css/workspace-layout.css" asp-append-version="true" />
 </head>
 
 <body class="@bodyClass">
@@ -130,7 +131,6 @@
 
                         <footer class="enquiry-footer">
                             <a href="/Enquiries">FMS support</a>
-                            <span>Good conversations move things forward.</span>
                         </footer>
                     </main>
 
@@ -163,11 +163,6 @@
                         }
 
                         @RenderBody()
-
-                        <footer class="review-footer">
-                            FMS MARKETPLACE
-                            <span>Good work deserves a good word.</span>
-                        </footer>
                     </main>
                 }
                 else

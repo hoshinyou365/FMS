@@ -3,6 +3,8 @@
 @using FMS.Services
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
+    var stepErrors = ViewData.ModelState.Where(e => e.Key.StartsWith("ProgressSteps[") && e.Value!.Errors.Count > 0)
+        .ToDictionary(e => e.Key, e => e.Value!.Errors[0].ErrorMessage);
     ViewData["Title"] = "Post a job";
     ViewData["BodyClass"] = "workspace-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/recommendations.css" };
@@ -17,6 +19,7 @@
         }
         <form class="jobs-form" method="post" action="/Jobs/Create">
             @Html.AntiForgeryToken()
+            <input type="hidden" name="CreationKey" value="@Model.CreationKey" />
             @await Html.PartialAsync("~/Views/Shared/_JobRequirements.cshtml", Model)
             <section class="jobs-section progress-template-picker"
                      id="progress-template-picker"
@@ -39,8 +42,11 @@
                 </div>
                 <div id="progress-template-preview" class="job-card" aria-live="polite"></div>
                 <input type="hidden" id="ProgressTemplateKey" name="ProgressTemplateKey" value="@Model.ProgressTemplateKey" />
+                @Html.ValidationMessage("ProgressTemplateKey")
+                @Html.ValidationMessage("ProgressSteps")
                 <div id="progress-step-editor"
                      class="jobs-list"
+                     data-field-errors="@JsonSerializer.Serialize(stepErrors)"
                      data-initial-steps="@JsonSerializer.Serialize(Model.ProgressSteps)"
                      aria-live="polite"></div>
                 <button class="jobs-inline-button" type="button" id="add-progress-step">Add job step</button>

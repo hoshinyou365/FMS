@@ -21,9 +21,12 @@
             <option value="@rating" selected="@(Model.Form.Rating == rating)">@rating star@(rating == 1 ? "" : "s")</option>
         }
     </select>
+    @Html.ValidationMessage("Rating")
     <label for="Title">Review title</label>
     <input id="Title" name="Title" maxlength="120" minlength="3" value="@Model.Form.Title" required />
+    @Html.ValidationMessage("Title")
     <label for="Comment">Your feedback</label>
     <textarea id="Comment" name="Comment" maxlength="2000" minlength="10" rows="6" required>@Model.Form.Comment</textarea>
-    <div class="jobs-form-actions"><button type="submit" class="jobs-button">Save review</button><a class="jobs-text-link" href="/Reviews">Cancel</a></div>
+    @Html.ValidationMessage("Comment")
+    <div class="jobs-form-actions"><button type="submit" class="jobs-button">Save review</button><a class="jobs-text-link" href="/Jobs/Workspace/@Model.Job.JobRequestId">Cancel</a></div>
 </form>

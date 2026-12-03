@@ -19,6 +19,25 @@
     <h1>Project contract</h1>
     <p class="jobs-lead">Contract ID: <strong>FMS-@contract.ProjectContractId.ToString("000000")</strong></p>
 
+    @if (!Model.IsAdministrator)
+    {
+        <div class="workspace-next">
+            @if (Model.History.First().ProjectContractId != contract.ProjectContractId)
+            {
+                <p>This is an earlier version.</p><a href="/Contracts/Details/@Model.History.First().ProjectContractId">Review current contract</a>
+            }
+            else if (Model.CanAccept || Model.CanCreateRevision)
+            {
+                <p>@(Model.CanAccept ? "Your acceptance is needed. Read the terms below." : "The other party requested changes. Review their feedback and prepare a new version.")</p>
+                <a href="#contract-actions">@(Model.CanAccept ? "Go to contract response" : "Respond to requested changes")</a>
+            }
+            else
+            {
+                <p>@(contract.ContractStatus == FMS.Models.ProjectContractStatus.RevisionRequested ? "Waiting for the other party to prepare a revised contract." : contract.ContractStatus.ToDisplayName())</p>
+            }
+            <a class="jobs-text-link" href="/Jobs/Workspace/@contract.JobRequestId">Open project workspace</a>
+        </div>
+    }
     <article class="job-detail-card">
         <h2>Project details</h2>
         <p><strong>@contract.ProjectTitle</strong></p>
@@ -89,7 +108,7 @@
 
     @if (!Model.IsAdministrator && (Model.CanAccept || Model.CanRequestRevision || Model.CanCreateRevision))
     {
-        <section class="jobs-section">
+        <section class="jobs-section" id="contract-actions">
             @if (Model.CanAccept)
             {
                 <h2>Accept this contract version</h2>
@@ -108,7 +127,8 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="ProjectContractId" value="@contract.ProjectContractId" />
                     <label for="revision-reason">Describe the changes you want</label>
-                    <textarea id="revision-reason" name="Reason" maxlength="2000" minlength="10" rows="4" required></textarea>
+                    <textarea id="revision-reason" name="Reason" maxlength="2000" minlength="10" rows="4" required>@ViewData.ModelState["Reason"]?.AttemptedValue</textarea>
+                    @Html.ValidationMessage("Reason")
                     <button class="jobs-button jobs-button-small" type="submit">Request contract changes</button>
                 </form>
             }
@@ -121,7 +141,8 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="ProjectContractId" value="@contract.ProjectContractId" />
                     <label for="revision-addendum">Revised terms / addendum</label>
-                    <textarea id="revision-addendum" name="Addendum" maxlength="4000" minlength="10" rows="5" required></textarea>
+                    <textarea id="revision-addendum" name="Addendum" maxlength="4000" minlength="10" rows="5" required>@ViewData.ModelState["Addendum"]?.AttemptedValue</textarea>
+                    @Html.ValidationMessage("Addendum")
                     <button class="jobs-button" type="submit">Create revised version</button>
                 </form>
             }

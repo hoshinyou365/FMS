@@ -1,4 +1,3 @@
-using System.Data;
 using System.Security.Claims;
 using FMS.Models;
 using FMS.Security;
@@ -63,7 +62,7 @@ public sealed class ContractsController(DB db, NotificationService notifications
                 or ProjectContractStatus.Active);
         var isRequester = participantId != 0 && contract.RevisionRequestedById == participantId;
 
-        return View(new ProjectContractDetailsViewModel
+        return View("Details", new ProjectContractDetailsViewModel
         {
             Contract = contract,
             History = history,
@@ -96,6 +95,7 @@ public sealed class ContractsController(DB db, NotificationService notifications
         if (!TryGetUserId(out var userId))
             return Forbid();
 
+        await using var transaction = await ProjectWrite.ForContractAsync(db, id, token);
         var contract = await LoadCurrentParticipantContractAsync(id, userId, token);
         if (contract is null)
             return NotFound();
@@ -126,7 +126,6 @@ public sealed class ContractsController(DB db, NotificationService notifications
                 ? ProjectContractStatus.WaitingForFreelancerAcceptance
                 : ProjectContractStatus.WaitingForClientAcceptance;
 
-        await using var transaction = await db.Database.BeginTransactionAsync(token);
         try
         {
             await db.SaveChangesAsync(token);
@@ -163,8 +162,9 @@ public sealed class ContractsController(DB db, NotificationService notifications
         if (!TryGetUserId(out var userId))
             return Forbid();
         if (!ModelState.IsValid)
-            return BadRequest(ModelState);
+            return await Details(model.ProjectContractId);
 
+        await using var transaction = await ProjectWrite.ForContractAsync(db, model.ProjectContractId, token);
         var contract = await LoadCurrentParticipantContractAsync(model.ProjectContractId, userId, token);
         if (contract is null)
             return NotFound();
@@ -179,7 +179,6 @@ public sealed class ContractsController(DB db, NotificationService notifications
         contract.ContractStatus = ProjectContractStatus.RevisionRequested;
         contract.RevisionRequestedById = userId;
         contract.RevisionRequest = model.Reason.Trim();
-        await using var transaction = await db.Database.BeginTransactionAsync(token);
         try
         {
             await db.SaveChangesAsync(token);
@@ -211,9 +210,9 @@ public sealed class ContractsController(DB db, NotificationService notifications
         if (!TryGetUserId(out var userId))
             return Forbid();
         if (!ModelState.IsValid)
-            return BadRequest(ModelState);
+            return await Details(model.ProjectContractId);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        await using var transaction = await ProjectWrite.ForContractAsync(db, model.ProjectContractId, token);
         var current = await LoadCurrentParticipantContractAsync(model.ProjectContractId, userId, token);
         if (current is null)
             return NotFound();

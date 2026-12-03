@@ -44,11 +44,13 @@
                             <form method="post" action="/Admin/VerifyProjectPayment" onsubmit="return confirm('Confirm that this payment has been received?');">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@payment.ProjectPaymentId" />
+                                <input type="hidden" name="attemptNumber" value="@payment.AttemptNumber" />
                                 <button type="submit">Verify payment</button>
                             </form>
                             <form method="post" action="/Admin/RejectProjectPayment" onsubmit="return confirm('Mark this payment as not verified?');">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@payment.ProjectPaymentId" />
+                                <input type="hidden" name="attemptNumber" value="@payment.AttemptNumber" />
                                 <button class="admin-payment-reject" type="submit">Reject payment</button>
                             </form>
                         </div>

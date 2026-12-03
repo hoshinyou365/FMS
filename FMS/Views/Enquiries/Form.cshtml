@@ -11,6 +11,7 @@
 <div class="enquiry-form-layout">
     <form class="jobs-form enquiry-form" method="post" action="@(Model.IsEditing ? $"/Enquiries/Edit/{Model.Id}" : "/Enquiries/Create")" data-enquiry-form>
         @Html.AntiForgeryToken()
+        <input type="hidden" name="CreationKey" value="@Model.Form.CreationKey" />
         @if (Model.IsEditing) { <input type="hidden" name="RowVersion" value="@Model.Form.RowVersion" /> }
         <p class="enquiry-required-note">All fields are required.</p>
         <label for="Subject">Subject</label>

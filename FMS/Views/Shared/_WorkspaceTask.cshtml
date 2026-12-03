@@ -1,0 +1,9 @@
+@model FMS.Services.WorkspaceTask
+<article class="job-card workspace-task">
+    <div>
+        <span class="job-status">@Model.Status</span>
+        <h3>@Model.Title</h3>
+        <p>@Model.Message</p>
+    </div>
+    <a class="@(Model.YourTurn ? "jobs-button jobs-button-small" : "jobs-text-link")" href="@Model.Url">@Model.Label</a>
+</article>

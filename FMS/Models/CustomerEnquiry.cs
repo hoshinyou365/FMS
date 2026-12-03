@@ -4,6 +4,7 @@ namespace FMS.Models;
 
 public sealed class CustomerEnquiry
 {
+    public Guid? CreationKey { get; set; }
     public int CustomerEnquiryId { get; set; }
     public int CustomerId { get; set; }
     public required string Subject { get; set; }

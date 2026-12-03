@@ -4,6 +4,7 @@ namespace FMS.Models;
 
 public sealed class EnquiryFormModel
 {
+    public Guid CreationKey { get; set; } = Guid.NewGuid();
     [Required(ErrorMessage = "Enter a subject."), StringLength(200, MinimumLength = 5, ErrorMessage = "Use between 5 and 200 characters for the subject.")]
     public string Subject { get; set; } = "";
 
