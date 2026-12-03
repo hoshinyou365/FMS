@@ -322,8 +322,8 @@
     {
         <section class="jobs-section">
             <h2>Project complete</h2>
-            <p>The client approved the final project and the full agreed payment was verified. Both parties can leave a review.</p>
-            @if ((Model.IsOwner && Model.CanReviewProject) || (Model.IsHiredFreelancer && Model.CanReviewCustomer))
+            <p>The client approved the final project and the full agreed payment was verified.</p>
+            @if (Model.CanReviewProject)
             {
                 <a class="jobs-button" href="/Reviews/CreateProject?jobRequestId=@Model.Job.JobRequestId">Write a review</a>
             }
@@ -346,8 +346,7 @@
                     {
                         <p class="review-content">@review.Comment</p>
                     }
-                    @if ((Model.IsOwner && review.AuthorUserId == Model.Job.CustomerId)
-                        || (Model.IsHiredFreelancer && review.AuthorUserId == Model.Job.HiredFreelancerId))
+                    @if (Model.IsOwner && review.AuthorUserId == Model.Job.CustomerId)
                     {
                         <a class="jobs-text-link review-text-action" href="/Reviews/Edit/@review.ReviewId">Edit review</a>
                     }

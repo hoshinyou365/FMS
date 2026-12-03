@@ -185,7 +185,10 @@
                         }
                         @if (review.AuthorUserId == Model.CurrentUserId)
                         {
-                            <a class="jobs-text-link review-text-action" href="/Reviews/Edit/@review.ReviewId">Edit review</a>
+                            @if (Model.CustomerActions && review.AuthorUserId == review.CustomerId)
+                            {
+                                <a class="jobs-text-link review-text-action" href="/Reviews/Edit/@review.ReviewId">Edit review</a>
+                            }
                             <a class="review-danger-link review-text-action" href="/Reviews/Delete/@review.ReviewId">Delete review</a>
                         }
                         @if (Model.AdminActions)

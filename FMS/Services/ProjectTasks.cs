@@ -53,8 +53,13 @@ public sealed class ProjectTaskState
         if (ContractStatus == ProjectContractStatus.Cancelled)
             return Task("Contract cancelled", "The agreement is closed.", "View project", workspace);
         if (Approved || ContractStatus == ProjectContractStatus.Completed)
+        {
+            if (!customer)
+                return Task("Completed", "The client approved the project.", "View project", workspace);
+
             return Reviewed ? Task("Completed", "Your project review is recorded.", "View project", workspace)
-                : Task("Completed", $"Share feedback about the {other}.", $"Review {other}", $"/Reviews/CreateProject?jobRequestId={Id}", true);
+                : Task("Completed", "Share feedback about the freelancer.", "Review freelancer", $"/Reviews/CreateProject?jobRequestId={Id}", true);
+        }
         if (ContractId.HasValue && ContractStatus != ProjectContractStatus.Active)
         {
             var revision = ContractStatus == ProjectContractStatus.RevisionRequested;
@@ -117,7 +122,7 @@ public static class ProjectTasks
                 Accepted = contract != null && (customer ? contract.ClientAcceptedAtUtc.HasValue : contract.FreelancerAcceptedAtUtc.HasValue),
                 RequestedRevision = contract != null && contract.RevisionRequestedById == userId,
                 FinalSubmitted = job.FinalSubmittedAtUtc.HasValue, Approved = job.ProjectApprovedAtUtc.HasValue,
-                Reviewed = db.Reviews.Any(r => r.JobRequestId == job.JobRequestId && r.AuthorUserId == userId),
+                Reviewed = customer && db.Reviews.Any(r => r.JobRequestId == job.JobRequestId && r.AuthorUserId == userId),
                 LegacyProgress = db.ProgressUpdates.Where(u => u.JobDetails.JobRequestId == job.JobRequestId && u.Status == ProgressUpdateStatus.Submitted)
                     .OrderByDescending(u => u.SubmittedAtUtc).Select(u => (int?)u.ProgressPercentage).FirstOrDefault(),
                 Steps = job.Milestones.Where(s => s.Status != MilestoneStatus.Cancelled)

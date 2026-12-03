@@ -81,7 +81,6 @@ public sealed class ProjectReviewFormPage
 {
     public required JobRequest Job { get; set; }
     public int? Id { get; set; }
-    public bool IsFreelancerReview { get; set; }
     public ReviewInput Form { get; set; } = new();
 }
 
@@ -98,7 +97,6 @@ public sealed class EligibleReviewPage
     public int Page { get; set; }
     public int Pages { get; set; }
     public int CustomerId { get; set; }
-    public bool IsFreelancer { get; set; }
 }
 
 public sealed class FreelancerDetailsPage
