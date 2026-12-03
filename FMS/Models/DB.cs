@@ -914,7 +914,7 @@ public class Review
     public int CustomerId { get; set; }
     public int AuthorUserId { get; set; }
     public int Rating { get; set; }
-    public string Title { get; set; } = "Customer review";
+    public string Title { get; set; } = "Client review";
     public string? Comment { get; set; }
     public DateTime ReviewDate { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAtUtc { get; set; }

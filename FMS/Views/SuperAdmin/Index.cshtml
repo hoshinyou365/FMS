@@ -11,13 +11,13 @@
         <span class="admin-session"><span></span> SUPERADMIN SESSION</span>
     </div>
     <nav class="admin-workflows" aria-label="Administrative workflows">
-        <a href="/SuperAdmin/Audit">Audit history</a><a href="/Admin/Projects">Project monitoring</a><a href="/Admin/Payments">Payment verification</a><a href="/Enquiries">Customer enquiries</a><a href="/Reviews/Moderation">Review moderation</a>
+        <a href="/SuperAdmin/Audit">Audit history</a><a href="/Admin/Projects">Project monitoring</a><a href="/Admin/Payments">Payment verification</a><a href="/Enquiries">Client enquiries</a><a href="/Reviews/Moderation">Review moderation</a>
     </nav>
     <section class="admin-stats superadmin-stats" aria-label="Account totals">
         <div class="admin-stat"><span>ALL ACCOUNTS</span><strong>@Model.TotalAccounts</strong></div>
         @foreach (var role in Enum.GetValues<FMS.Models.UserRole>())
         {
-            <div class="admin-stat"><span>@role.ToString().ToUpperInvariant()</span><strong>@Model.RoleCounts.GetValueOrDefault(role)</strong></div>
+            <div class="admin-stat"><span>@role.ToDisplayName().ToUpperInvariant()</span><strong>@Model.RoleCounts.GetValueOrDefault(role)</strong></div>
         }
         @foreach (var status in Enum.GetValues<FMS.Models.AccountStatus>())
         {
@@ -32,7 +32,7 @@
                 <input id="account-search" name="search" type="search" value="@Model.Search" maxlength="200" placeholder="Name or email" />
                 <label class="visually-hidden" for="role-filter">Role</label>
                 <select id="role-filter" name="role"><option value="">All roles</option>
-                    @foreach (var role in Enum.GetValues<FMS.Models.UserRole>()) { <option value="@role" selected="@(Model.Role == role)">@role</option> }
+                    @foreach (var role in Enum.GetValues<FMS.Models.UserRole>()) { <option value="@role" selected="@(Model.Role == role)">@role.ToDisplayName()</option> }
                 </select>
                 <label class="visually-hidden" for="status-filter">Account status</label>
                 <select id="status-filter" name="status"><option value="">All statuses</option>
@@ -48,7 +48,7 @@
                 @foreach (var account in Model.Accounts)
                 {
                     <tr><td><strong>@account.FullName</strong><span>@account.Email</span></td>
-                        <td><span class="role-pill role-@account.Role.ToString().ToLowerInvariant()">@account.Role</span></td>
+                        <td><span class="role-pill role-@account.Role.ToString().ToLowerInvariant()">@account.Role.ToDisplayName()</span></td>
                         <td><span class="role-pill status-@account.AccountStatus.ToString().ToLowerInvariant()">@account.AccountStatus</span></td>
                         <td class="joined-date">@account.CreatedAtUtc.ToString("dd MMM yyyy")</td>
                         <td><a href="/SuperAdmin/Details/@account.Id">Manage account</a></td></tr>

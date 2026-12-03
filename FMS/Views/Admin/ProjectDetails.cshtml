@@ -9,7 +9,7 @@
     <a class="jobs-back-link" href="/Admin/Projects">&#8592; Project monitoring</a>
     <p class="eyebrow">ADMIN PROJECT RECORD</p>
     <h1>@Model.Job.Title</h1>
-    <p>@Model.Job.Status · Customer: @Model.Job.CustomerProfile.User.FullName · Freelancer: @(Model.Job.HiredFreelancer?.User.FullName ?? "Not hired")</p>
+    <p>@Model.Job.Status · Client: @Model.Job.CustomerProfile.User.FullName · Freelancer: @(Model.Job.HiredFreelancer?.User.FullName ?? "Not hired")</p>
     <p class="job-detail-description">@Model.Job.Description</p>
 
     @if (Model.JobDetails is not null)

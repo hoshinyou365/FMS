@@ -3,6 +3,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FMS.Models;
 
+public static class UserRoleExtensions
+{
+    public static string ToDisplayName(this UserRole role) => role == UserRole.Customer ? "Client" : role.ToString();
+}
+
 public sealed class RegisterViewModel
 {
     [Required, StringLength(100)]

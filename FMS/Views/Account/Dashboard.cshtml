@@ -2,7 +2,7 @@
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     var customer = User.IsInRole("Customer");
-    ViewData["Title"] = customer ? "Customer dashboard" : "Freelancer dashboard";
+    ViewData["Title"] = customer ? "Client dashboard" : "Freelancer dashboard";
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/dashboard.css" };
     var attention = Model.Where(t => t.YourTurn).ToList();
     var tracking = Model.Where(t => !t.YourTurn).ToList();
@@ -13,7 +13,7 @@
 <main class="jobs-main dashboard">
     <header class="dashboard-header">
         <div>
-            <p class="eyebrow">@(customer ? "Customer workspace" : "Freelancer workspace")</p>
+            <p class="eyebrow">@(customer ? "Client workspace" : "Freelancer workspace")</p>
             <h1>Your dashboard</h1>
         </div>
         @if (next != null)

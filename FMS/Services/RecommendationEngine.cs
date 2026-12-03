@@ -105,7 +105,7 @@ public static partial class RecommendationEngine
         if (skills.Length > matched.Length) gaps.Add("Skills not confirmed on the profile: " + string.Join(", ", skills.Except(matched)) + ".");
         if (!candidate.ExperienceLevel.HasValue && form.PreferredExperienceLevel.HasValue) gaps.Add("Experience level is not provided.");
         if (candidate.ExperienceLevel < form.PreferredExperienceLevel) gaps.Add("Self-reported experience level is below your preference.");
-        if (candidate.VerifiedReviewCount == 0) gaps.Add("No verified customer reviews yet.");
+        if (candidate.VerifiedReviewCount == 0) gaps.Add("No verified client reviews yet.");
         if (candidate.CompletedProjects == 0) gaps.Add("No completed projects are recorded yet.");
         if (string.IsNullOrWhiteSpace(candidate.Experience)) gaps.Add("Professional experience is not provided.");
         if (offer is null) gaps.Add("Project price and delivery need confirmation; hourly rates are not treated as project totals.");

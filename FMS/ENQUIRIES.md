@@ -1,10 +1,10 @@
-# Customer enquiry management
+# Client enquiry management
 
-Open **My enquiries** from the customer dashboard or **Customer enquiries** from the admin dashboard. The module is available at `/Enquiries` and uses the existing FMS sign-in and theme.
+Open **My enquiries** from the client dashboard or **Client enquiries** from the admin dashboard. The module is available at `/Enquiries` and uses the existing FMS sign-in and theme.
 
-- Customers can submit, search, filter, and track their own enquiries; edit or delete open enquiries before the first reply; reply, close, and reopen conversations.
-- Admins can search all customer enquiries, reply, and set their status to Open, In progress, Resolved, or Closed.
-- A staff reply moves an open enquiry to In progress. A customer follow-up reopens a resolved enquiry. Closed conversations must be reopened before replying.
+- Clients can submit, search, filter, and track their own enquiries; edit or delete open enquiries before the first reply; reply, close, and reopen conversations.
+- Admins can search all client enquiries, reply, and set their status to Open, In progress, Resolved, or Closed.
+- A staff reply moves an open enquiry to In progress. A client follow-up reopens a resolved enquiry. Closed conversations must be reopened before replying.
 - Deletion has a dedicated confirmation page. Enquiries with replies retain their conversation history and can be closed instead.
 - Every mutation uses an anti-forgery token and returns success or error feedback. Validation and database write failures preserve entered text. SQL Server row versions reject stale edits, replies, status changes, and deletions.
 - Lists use ten records per page, ordered by recent activity. Dates display explicitly in UTC.

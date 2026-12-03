@@ -18,7 +18,7 @@
             @foreach (var entry in Model.Entries)
             {
                 <tr><td>@entry.OccurredAtUtc.ToString("dd MMM yyyy, HH:mm:ss")</td><td>@entry.Actor.FullName (#@entry.ActorUserId)<br />@entry.Actor.Email</td><td><a href="/SuperAdmin/Details/@entry.TargetUserId">@entry.Target.FullName (#@entry.TargetUserId)</a><br />@entry.Target.Email</td>
-                    <td><strong>@entry.Action</strong><br />Role: @entry.PreviousRole &rarr; @entry.NewRole<br />Status: @entry.PreviousStatus &rarr; @entry.NewStatus</td><td class="audit-reason">@entry.Reason</td></tr>
+                    <td><strong>@entry.Action</strong><br />Role: @entry.PreviousRole.ToDisplayName() &rarr; @entry.NewRole.ToDisplayName()<br />Status: @entry.PreviousStatus &rarr; @entry.NewStatus</td><td class="audit-reason">@entry.Reason</td></tr>
             }
             @if (Model.Entries.Count == 0) { <tr><td class="no-accounts" colspan="5">No audit records match this search.</td></tr> }
             </tbody>

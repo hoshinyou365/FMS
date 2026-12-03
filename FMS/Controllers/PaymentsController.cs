@@ -57,7 +57,7 @@ public sealed class PaymentsController(DB db, NotificationService notifications)
         if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, job.JobRequestId))
             return Conflict("Both parties must accept the project contract before payment can proceed.");
         if (!job.FinalSubmittedAtUtc.HasValue || !job.ProjectApprovedAtUtc.HasValue)
-            return Conflict("The freelancer must submit the final project and the customer must approve it before payment.");
+            return Conflict("The freelancer must submit the final project and the client must approve it before payment.");
 
         var latestProgress = await LatestSubmittedProgressAsync(job.JobRequestId);
         var hasJobDetails = await db.JobDetails.AnyAsync(details => details.JobRequestId == job.JobRequestId);

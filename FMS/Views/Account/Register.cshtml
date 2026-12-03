@@ -34,8 +34,8 @@
                 <label for="Role">I want to</label>
                 <select id="Role" name="Role" required>
                     <option value="" selected="@(Model.Role is null)">Choose an account type</option>
-                    <option value="Customer" selected="@(Model.Role == FMS.Models.UserRole.Customer)">Hire talent for my project</option>
-                    <option value="Freelancer" selected="@(Model.Role == FMS.Models.UserRole.Freelancer)">Offer my freelance services</option>
+                    <option value="Customer" selected="@(Model.Role == FMS.Models.UserRole.Customer)">Client – hire talent for my project</option>
+                    <option value="Freelancer" selected="@(Model.Role == FMS.Models.UserRole.Freelancer)">Freelancer – offer my services</option>
                 </select>
 
                 <label for="Password">Password <span>At least 8 characters</span></label>

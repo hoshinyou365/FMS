@@ -220,7 +220,7 @@ public sealed class AdminController(DB db, NotificationService notifications, Ac
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        TempData["AdminMessage"] = "Project payment marked as unverified; the customer was notified.";
+        TempData["AdminMessage"] = "Project payment marked as unverified; the client was notified.";
         return RedirectToAction(nameof(Payments));
     }
 }

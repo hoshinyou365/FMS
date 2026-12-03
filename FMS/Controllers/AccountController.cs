@@ -37,7 +37,7 @@ public sealed class AccountController(
     {
         if (model.Role is not (UserRole.Customer or UserRole.Freelancer))
         {
-            ModelState.AddModelError(nameof(model.Role), "Choose Customer or Freelancer.");
+            ModelState.AddModelError(nameof(model.Role), "Choose Client or Freelancer.");
         }
 
         if (!ModelState.IsValid || !model.Role.HasValue)

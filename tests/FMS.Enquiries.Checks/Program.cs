@@ -160,6 +160,52 @@ try
         return await Get(client, $"/Enquiries/Details/{id}");
     }
 
+    if (args.Contains("--client-labels", StringComparer.Ordinal))
+    {
+        const string dashboardUrl = "/Account/CustomerDashboard";
+        const string email = "newclient@example.test";
+        var password = "Test!" + Guid.NewGuid().ToString("N");
+        var registration = await Get(anonymous, "/Account/Register?role=Customer");
+        Check(Regex.IsMatch(registration, "<option value=\"Customer\" selected[^>]*>Client"), "Existing registration links select the Client option");
+        using var signup = await Post(anonymous, "/Account/Register", "/Account/Register", new()
+        {
+            ["FullName"] = "New account", ["Email"] = email, ["Role"] = "Customer",
+            ["Password"] = password, ["ConfirmPassword"] = password
+        });
+        Check(signup.StatusCode == HttpStatusCode.Redirect && signup.Headers.Location?.OriginalString == dashboardUrl,
+            "Client registration still redirects to the existing dashboard");
+        Check(await setup.Users.AnyAsync(user => user.Email == email && user.Role == UserRole.Customer),
+            "Client registration stores the existing account role");
+        Check((await Get(anonymous, dashboardUrl)).Contains("Client workspace"), "Signed-in client sees the Client workspace");
+        using var logout = await Post(anonymous, "/Account/Logout", dashboardUrl, new());
+        Check(logout.StatusCode == HttpStatusCode.Redirect, "Client logout still works");
+        Check((await Get(anonymous, "/Account/Login")).Contains("Choose Client or Freelancer"), "Login shows the Client role name");
+        using var login = await Post(anonymous, "/Account/Login", "/Account/Login", new() { ["Email"] = email, ["Password"] = password });
+        Check(login.StatusCode == HttpStatusCode.Redirect && login.Headers.Location?.OriginalString == dashboardUrl,
+            "Client login still redirects to the existing dashboard");
+        Check((await Get(anonymous, "/Account/EditProfile")).Contains(">Client<"), "Profile shows the Client role name");
+        Check((await Get(anonymous, "/Jobs/Create")).Contains("Post a job"), "Client still has access to job posting");
+        Check((await Get(admin, "/Admin?roleFilter=Customer")).Contains(">Clients</option>"), "Existing admin filter displays Clients");
+        Check((await Get(admin, "/Enquiries")).Contains("Client enquiries"), "Admin enquiries use Client wording");
+
+        var superAdmin = new User { FullName = "Test administrator", Email = "labels-admin@example.test",
+            NormalizedEmail = "LABELS-ADMIN@EXAMPLE.TEST", PasswordHash = "unused-test-auth", Role = UserRole.SuperAdmin };
+        setup.Users.Add(superAdmin);
+        await setup.SaveChangesAsync();
+        using var oversight = Client($"{superAdmin.Id}:SuperAdmin");
+        const string accountDetailsUrl = "/SuperAdmin/Details/1";
+        Check((await Get(oversight, accountDetailsUrl)).Contains(">Client</option>"), "SuperAdmin role editor displays Client");
+        using var roleUpdate = await Post(oversight, "/SuperAdmin/UpdateRole/1", accountDetailsUrl,
+            new() { ["Role"] = "Freelancer", ["ExpectedVersion"] = "0", ["Reason"] = "Test the role editor" });
+        Check(roleUpdate.StatusCode == HttpStatusCode.Redirect && await setup.Users.AnyAsync(user => user.Id == 1 && user.Role == UserRole.Freelancer),
+            "SuperAdmin can still change a client account role");
+        Check((await Get(oversight, "/SuperAdmin/Audit")).Contains("Role: Client &rarr; Freelancer"), "Audit history displays Client for the existing role value");
+
+        Console.WriteLine($"\nAll {assertions} client label and database checks passed.");
+        completed = true;
+        return;
+    }
+
     if (args.Contains("--workflow-http"))
     {
         await WorkflowChecks.HttpAsync(customer, freelancer, other, admin, options);

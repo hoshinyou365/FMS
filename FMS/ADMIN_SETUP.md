@@ -1,6 +1,6 @@
 # Admin and SuperAdmin setup
 
-Public registration accepts Customer and Freelancer only. Existing role values remain Customer = 1, Freelancer = 2, Admin = 3; SuperAdmin = 4 is added.
+Public registration accepts Client and Freelancer only. The Client role uses the existing `Customer` value (1). Freelancer = 2, Admin = 3, and SuperAdmin = 4.
 
 ## Initial provisioning
 
@@ -35,15 +35,15 @@ All pre-upgrade authentication cookies are rejected once because they lack the n
 
 | Role | Account management | Administrative workflows |
 | --- | --- | --- |
-| Customer / Freelancer | Own existing profile and marketplace workflows | No administrative access |
-| Admin | Change Customer/Freelancer roles with a required reason; privileged accounts are read-only | Existing project monitoring, payment verification, enquiries, review moderation, authorized file access |
+| Client / Freelancer | Own existing profile and marketplace workflows | No administrative access |
+| Admin | Change Client/Freelancer roles with a required reason; privileged accounts are read-only | Existing project monitoring, payment verification, enquiries, review moderation, authorized file access |
 | SuperAdmin | Manage all account roles, suspend/reactivate accounts, read audit history | All existing Admin workflows |
 
 Sign in at `/Account/Login`. Admin redirects to `/Admin`; SuperAdmin redirects to `/SuperAdmin`, including from `/Account/Dashboard`.
 
 The SuperAdmin dashboard provides role/status totals, combined search and filters, 20-account pages, and account details. Account details provide role and status changes with required reasons. `/SuperAdmin/Audit` provides read-only, searchable 20-record pages. Navigation links reuse `/Admin/Projects`, `/Admin/Payments`, `/Enquiries`, and `/Reviews/Moderation`.
 
-Administrative access does not grant Customer/Freelancer identities or bypass marketplace ownership rules. Payment verification retains its existing behavior: the app does not process card, bank, or e-wallet transactions. Check the submitted reference against actual received funds before marking a payment successful.
+Administrative access does not grant Client/Freelancer identities or bypass marketplace ownership rules. Payment verification retains its existing behavior: the app does not process card, bank, or e-wallet transactions. Check the submitted reference against actual received funds before marking a payment successful.
 
 ## Account changes and audit behavior
 

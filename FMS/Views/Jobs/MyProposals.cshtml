@@ -35,7 +35,7 @@
                         <p class="job-description">@proposal.CoverLetter</p>
                         @if (proposal.Status == FMS.Models.JobApplicationStatus.Pending && proposal.JobRequest.Status == FMS.Models.JobRequestStatus.Open)
                         {
-                            <p class="jobs-lead">Waiting for the customer to choose a proposal.</p>
+                            <p class="jobs-lead">Waiting for the client to choose a proposal.</p>
                             <a class="jobs-text-link" href="/Jobs/Details/@proposal.JobRequestId#proposal">Edit or withdraw proposal &#8594;</a>
                         }
                         else if (proposal.Status == FMS.Models.JobApplicationStatus.Accepted)

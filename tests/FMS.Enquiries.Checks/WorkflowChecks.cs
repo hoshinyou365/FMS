@@ -136,7 +136,7 @@ internal static class WorkflowChecks
         Check(!await ProjectCompletion.IsCompleteAsync(db, job.JobRequestId), "Approval of a step alone cannot unlock reviews");
         var completion = await Page(customer, workspace);
         await Post(customer, completion, "/ProjectProgress/ApproveProject", new() { ["jobRequestId"] = id, ["submissionVersion"] = Field(completion, "submissionVersion") });
-        Check(await ProjectCompletion.IsCompleteAsync(db, job.JobRequestId) && (await Page(freelancer, workspace)).Contains("Review this customer"),
+        Check(await ProjectCompletion.IsCompleteAsync(db, job.JobRequestId) && (await Page(freelancer, workspace)).Contains("Review this client"),
             "Verified payment and final approval unlock reciprocal reviews");
     }
 }

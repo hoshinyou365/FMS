@@ -18,7 +18,7 @@
     <form class="review-filters" method="get" action="@Model.Path">
         @if (Model.AdminActions)
         {
-            <div><label for="review-search">Search reviews</label><input id="review-search" type="search" name="Search" value="@Model.Filter.Search" maxlength="200" placeholder="Title, feedback, customer or service" /></div>
+            <div><label for="review-search">Search reviews</label><input id="review-search" type="search" name="Search" value="@Model.Filter.Search" maxlength="200" placeholder="Title, feedback, client or service" /></div>
             <div><label for="review-visibility">Visibility</label><select id="review-visibility" name="Visibility"><option value="all" selected="@(Model.Filter.Visibility == "all")">All reviews</option><option value="visible" selected="@(Model.Filter.Visibility == "visible")">Visible</option><option value="hidden" selected="@(Model.Filter.Visibility == "hidden")">Hidden</option></select></div>
         }
         <div><label for="review-rating">Rating</label><select id="review-rating" name="Rating"><option value="">All ratings</option>
@@ -33,7 +33,7 @@
         <article class="review-card">
             <div class="review-card-top"><strong>@review.Author.FullName</strong><span class="review-stars" aria-label="@review.Rating out of 5 stars"><span aria-hidden="true">@(new string('\u2605', review.Rating))@(new string('\u2606', 5 - review.Rating))</span></span></div>
             <p class="review-date">
-                @if (review.JobRequest is not null) { <span>@(review.AuthorUserId == review.CustomerId ? "Customer reviewed freelancer" : "Freelancer reviewed customer") &middot; </span> }
+                @if (review.JobRequest is not null) { <span>@(review.AuthorUserId == review.CustomerId ? "Client reviewed freelancer" : "Freelancer reviewed client") &middot; </span> }
                 <time datetime="@review.ReviewDate.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@review.ReviewDate.ToString("dd MMM yyyy") UTC</time>
                 @if (review.UpdatedAtUtc.HasValue) { <span> &middot; Edited @review.UpdatedAtUtc.Value.ToString("dd MMM yyyy") UTC</span> }
             </p>

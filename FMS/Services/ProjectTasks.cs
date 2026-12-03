@@ -29,7 +29,7 @@ public sealed class ProjectTaskState
     {
         var details = $"/Jobs/Details/{Id}";
         var workspace = $"/Jobs/Workspace/{Id}";
-        var other = customer ? "freelancer" : "customer";
+        var other = customer ? "freelancer" : "client";
         WorkspaceTask Task(string status, string message, string label, string url, bool yourTurn = false) =>
             new(Title, status, message, label, url, yourTurn);
 
@@ -43,11 +43,11 @@ public sealed class ProjectTaskState
                 return Task("Open for proposals", "Waiting for freelancers to send proposals.", "View job brief", details);
             if (!customer && MyProposal.HasValue)
                 return Task(MyProposal.Value.ToString(), MyProposal == JobApplicationStatus.Pending && Status == JobRequestStatus.Open
-                    ? "Waiting for the customer to choose a proposal. You can still edit or withdraw yours."
+                    ? "Waiting for the client to choose a proposal. You can still edit or withdraw yours."
                     : "You can view your proposal and the job brief.", "View your proposal", details + "#proposal");
             if (!customer && Status == JobRequestStatus.Open)
-                return Task("Open for proposals", "Review the brief and send the customer your fee and delivery estimate.", "Submit proposal", details + "#proposal", true);
-            return Task("Closed to proposals", "The customer has closed this job to new proposals.", "View job details", details);
+                return Task("Open for proposals", "Review the brief and send the client your fee and delivery estimate.", "Submit proposal", details + "#proposal", true);
+            return Task("Closed to proposals", "The client has closed this job to new proposals.", "View job details", details);
         }
 
         if (ContractStatus == ProjectContractStatus.Cancelled)
@@ -74,7 +74,7 @@ public sealed class ProjectTaskState
             if (submitted.Payment == PaymentStatus.Pending)
                 return Task("Awaiting payment verification", $"An administrator is checking payment for {submitted.Title}. You can still request a revision.",
                     "View submission", $"/Jobs/Step/{submitted.Id}");
-            return Task("Awaiting customer review", submitted.Title, "Review submission", $"/Jobs/Step/{submitted.Id}", true);
+            return Task("Awaiting client review", submitted.Title, "Review submission", $"/Jobs/Step/{submitted.Id}", true);
         }
         if (work != null && !FinalSubmitted)
         {
@@ -84,14 +84,14 @@ public sealed class ProjectTaskState
                 customer ? "View step" : revision ? "Revise submission" : "Update progress", $"/Jobs/Step/{work.Id}", !customer);
         }
         if (!customer && submitted != null && !FinalSubmitted && work == null)
-            return Task("Ready for final submission", $"The customer still needs to review {submitted.Title}. You can now send the final project.", "Submit final project", workspace + "#completion", true);
+            return Task("Ready for final submission", $"The client still needs to review {submitted.Title}. You can now send the final project.", "Submit final project", workspace + "#completion", true);
         if (FinalSubmitted)
-            return Task("Final project submitted", customer ? "Check payment and approve completion once every step is approved." : "Waiting for the customer to approve completion.",
+            return Task("Final project submitted", customer ? "Check payment and approve completion once every step is approved." : "Waiting for the client to approve completion.",
                 customer ? "Review completion" : "View final submission", workspace + "#completion", customer);
         if (Steps.Count > 0 || LegacyProgress == 100)
-            return Task("Ready for final submission", customer ? "Waiting for the freelancer to submit the final project." : "Send the finished project to the customer for final review.",
+            return Task("Ready for final submission", customer ? "Waiting for the freelancer to submit the final project." : "Send the finished project to the client for final review.",
                 customer ? "View workspace" : "Submit final project", workspace + "#completion", !customer);
-        return Task("Awaiting job steps", customer ? "Add a step so the freelancer can submit work." : "Waiting for the customer to add a job step.",
+        return Task("Awaiting job steps", customer ? "Add a step so the freelancer can submit work." : "Waiting for the client to add a job step.",
             customer ? "Manage job steps" : "View workspace", workspace + "#job-steps-title", customer);
     }
 }
@@ -132,7 +132,7 @@ public static class ProjectTasks
     {
         MilestoneStatus.Pending => "Awaiting freelancer",
         MilestoneStatus.InProgress => "Work in progress",
-        MilestoneStatus.Completed => "Awaiting customer review",
+        MilestoneStatus.Completed => "Awaiting client review",
         MilestoneStatus.RevisionRequested => "Revision requested",
         _ => status.ToString()
     };

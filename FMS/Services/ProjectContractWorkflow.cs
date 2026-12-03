@@ -63,7 +63,7 @@ public static class ProjectContractWorkflow
             DeadlineUtc = job.DeadlineUtc ?? expectedCompletionDate,
             ClientResponsibilities = "Provide clear project requirements; provide necessary materials and information; make payments according to the agreed terms; and review submitted work and provide feedback.",
             FreelancerResponsibilities = $"Complete the work according to the agreed requirements; deliver by the agreed deadline; maintain communication with the client; and make revisions according to the agreed revision terms. The accepted proposal estimated {proposal.EstimatedDays} day(s) for delivery.",
-            TermsAndConditions = "Both parties must follow the agreed project requirements. Any scope changes must be documented as a new contract version and accepted by both parties. Both parties must follow the agreed payment terms and deadlines. Under the existing FMS workflow, a customer may cancel only when no project payment record exists. Disputes may be raised with FMS support for administrator investigation; FMS does not specify an external dispute forum.",
+            TermsAndConditions = "Both parties must follow the agreed project requirements. Any scope changes must be documented as a new contract version and accepted by both parties. Both parties must follow the agreed payment terms and deadlines. Under the existing FMS workflow, a client may cancel only when no project payment record exists. Disputes may be raised with FMS support for administrator investigation; FMS does not specify an external dispute forum.",
             CreatedByUserId = createdByUserId,
             CreatedAtUtc = DateTime.UtcNow,
             ContractStatus = ProjectContractStatus.PendingAcceptance

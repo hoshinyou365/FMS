@@ -357,7 +357,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, jobRequestId))
             return Conflict("Both parties must accept the latest project contract before work can proceed.");
         if (job.FinalSubmittedAtUtc.HasValue)
-            return Conflict("This project has already been submitted for customer approval.");
+            return Conflict("This project has already been submitted for client approval.");
 
         var jobDetails = await db.JobDetails.SingleOrDefaultAsync(item => item.JobRequestId == jobRequestId);
         var activeSteps = await db.ProjectMilestones
@@ -409,7 +409,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         {
             JobRequestId = jobRequestId,
             AuthorUserId = userId,
-            Content = "The freelancer submitted the final project for customer approval.",
+            Content = "The freelancer submitted the final project for client approval.",
             CreatedAtUtc = submittedAtUtc
         });
         await db.SaveChangesAsync();
@@ -1157,7 +1157,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
                 freelancerIds,
                 NotificationType.ProjectStatus,
                 "Project request cancelled",
-                $"The project request “{job.Title}” was cancelled by the customer.",
+                $"The project request “{job.Title}” was cancelled by the client.",
                 $"job-request:cancelled:{job.JobRequestId}",
                 projectId: job.JobRequestId);
             await ProjectContractWorkflow.MarkCancelledAsync(db, job.JobRequestId);

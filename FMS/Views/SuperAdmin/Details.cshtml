@@ -13,7 +13,7 @@
     @if (TempData["AccountMessage"] is string message) { <p class="admin-notice" role="status">@message</p> }
     @if (TempData["AccountError"] is string error) { <p class="admin-notice admin-error" role="alert">@error</p> }
     <section class="admin-account-summary" aria-label="Account details">
-        <dl><dt>Role</dt><dd><span class="role-pill role-@Model.Role.ToString().ToLowerInvariant()">@Model.Role</span></dd>
+        <dl><dt>Role</dt><dd><span class="role-pill role-@Model.Role.ToString().ToLowerInvariant()">@Model.Role.ToDisplayName()</span></dd>
             <dt>Status</dt><dd><span class="role-pill status-@Model.AccountStatus.ToString().ToLowerInvariant()">@Model.AccountStatus</span></dd>
             <dt>Registered (UTC)</dt><dd>@Model.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm")</dd>
             <dt>Phone</dt><dd>@(Model.PhoneNumber ?? "Not provided")</dd></dl>
@@ -30,7 +30,7 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="ExpectedVersion" value="@Model.AuthorizationVersion" />
                     <label for="new-role">New role</label><select id="new-role" name="Role" required>
-                        @foreach (var role in Enum.GetValues<FMS.Models.UserRole>()) { <option value="@role" selected="@(role == Model.Role)">@role</option> }
+                        @foreach (var role in Enum.GetValues<FMS.Models.UserRole>()) { <option value="@role" selected="@(role == Model.Role)">@role.ToDisplayName()</option> }
                     </select>
                     <label for="role-reason">Reason for role change</label><textarea id="role-reason" name="Reason" minlength="5" maxlength="500" required rows="3" aria-describedby="role-help"></textarea>
                     <small id="role-help">5 to 500 characters. The reason is recorded in the audit history; exclude passwords and other secrets.</small>

@@ -69,13 +69,13 @@ public sealed class ProjectProgressController(DB db, NotificationService notific
             job.HiredFreelancerId!.Value,
             NotificationType.ProjectStatus,
             "Final project approved",
-            $"The client approved the final work for “{job.Title}”. The customer can now submit the agreed project payment.",
+            $"The client approved the final work for “{job.Title}”. The client can now submit the agreed project payment.",
             $"project:approved:{job.JobRequestId}",
             projectId: job.JobRequestId);
         await db.SaveChangesAsync(token);
         await ProjectContractWorkflow.MarkCompletedIfNeededAsync(db, job.JobRequestId, token);
 
-        TempData["ProgressNotice"] = "Final project approved. The customer can now submit the one-time project payment.";
+        TempData["ProgressNotice"] = "Final project approved. The client can now submit the one-time project payment.";
         return RedirectToAction("Workspace", "Jobs", new { id = job.JobRequestId });
     }
 

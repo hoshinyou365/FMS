@@ -87,7 +87,7 @@ internal static class SuperAdminChecks
         {
             var response = await Post(anonymous, "/Account/Register", "/Account/Register", new()
             { ["FullName"] = "Forged registration", ["Email"] = "forged" + forged + "@example.test", ["Password"] = password, ["ConfirmPassword"] = password, ["Role"] = forged });
-            check(response.StatusCode == HttpStatusCode.OK && (await response.Content.ReadAsStringAsync()).Contains("Choose Customer or Freelancer"), "Public registration rejects forged role " + forged);
+            check(response.StatusCode == HttpStatusCode.OK && (await response.Content.ReadAsStringAsync()).Contains("Choose Client or Freelancer"), "Public registration rejects forged role " + forged);
         }
         await using (var db = new DB(options)) check(!await db.Users.AnyAsync(user => user.FullName == "Forged registration"), "Forged registrations create no accounts");
         var escalated = await Post(admin, "/Admin/UpdateRole", "/Admin", new()

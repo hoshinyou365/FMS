@@ -333,11 +333,11 @@
             }
             @if (Model.IsHiredFreelancer && Model.CanReviewCustomer)
             {
-                <a class="jobs-button" href="/Reviews/CreateProject?jobRequestId=@Model.Job.JobRequestId">Review this customer</a>
+                <a class="jobs-button" href="/Reviews/CreateProject?jobRequestId=@Model.Job.JobRequestId">Review this client</a>
             }
             else if (Model.IsHiredFreelancer && Model.HasFreelancerProjectReview)
             {
-                <p>You have submitted your review for the customer.</p>
+                <p>You have submitted your review for the client.</p>
             }
             @foreach (var review in Model.ProjectReviews)
             {
@@ -346,7 +346,7 @@
                         <strong>@review.Author.FullName</strong>
                         <span class="review-stars" aria-label="@review.Rating out of 5 stars">@(new string('\u2605', review.Rating))@(new string('\u2606', 5 - review.Rating))</span>
                     </div>
-                    <p class="review-date">@(review.AuthorUserId == review.CustomerId ? "Customer review" : "Freelancer review") · @review.ReviewDate.ToLocalTime().ToString("MMM d, yyyy")</p>
+                    <p class="review-date">@(review.AuthorUserId == review.CustomerId ? "Client review" : "Freelancer review") · @review.ReviewDate.ToLocalTime().ToString("MMM d, yyyy")</p>
                     <h3>@review.Title</h3>
                     <p class="review-content">@review.Comment</p>
                 </article>

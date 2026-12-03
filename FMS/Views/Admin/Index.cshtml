@@ -18,7 +18,7 @@
 
         <section class="admin-stats" aria-label="Account totals">
             <div class="admin-stat"><span>ALL ACCOUNTS</span><strong>@Model.TotalAccounts</strong></div>
-            <div class="admin-stat"><span>CUSTOMERS</span><strong>@Model.CustomerCount</strong></div>
+            <div class="admin-stat"><span>CLIENTS</span><strong>@Model.CustomerCount</strong></div>
             <div class="admin-stat"><span>FREELANCERS</span><strong>@Model.FreelancerCount</strong></div>
             <div class="admin-stat"><span>ADMINS</span><strong>@Model.AdminCount</strong></div>
         </section>
@@ -41,7 +41,7 @@
                     <label class="visually-hidden" for="role-filter">Filter by role</label>
                     <select id="role-filter" name="roleFilter">
                         <option value="" selected="@(string.IsNullOrEmpty(Model.RoleFilter))">All roles</option>
-                        <option value="Customer" selected="@(Model.RoleFilter == "Customer")">Customers</option>
+                        <option value="Customer" selected="@(Model.RoleFilter == "Customer")">Clients</option>
                         <option value="Freelancer" selected="@(Model.RoleFilter == "Freelancer")">Freelancers</option>
                         <option value="Admin" selected="@(Model.RoleFilter == "Admin")">Admins</option>
                         <option value="SuperAdmin" selected="@(Model.RoleFilter == "SuperAdmin")">SuperAdmins</option>
@@ -58,7 +58,7 @@
                     {
                         <tr>
                             <td><strong>@account.FullName</strong><span>@account.Email</span></td>
-                            <td><span class="role-pill role-@account.Role.ToString().ToLowerInvariant()">@account.Role</span></td>
+                            <td><span class="role-pill role-@account.Role.ToString().ToLowerInvariant()">@account.Role.ToDisplayName()</span></td>
                             <td class="joined-date">@account.CreatedAtUtc.ToString("MMM d, yyyy")</td>
                             <td>
                                 @if (account.Role is FMS.Models.UserRole.Admin or FMS.Models.UserRole.SuperAdmin)
@@ -74,7 +74,7 @@
                                         <input type="hidden" name="roleFilter" value="@Model.RoleFilter" />
                                         <input type="hidden" name="ExpectedVersion" value="@account.AuthorizationVersion" />
                                         <select name="role" aria-label="Set role for @account.FullName">
-                                            <option value="Customer" selected="@(account.Role == FMS.Models.UserRole.Customer)">Customer</option>
+                                            <option value="Customer" selected="@(account.Role == FMS.Models.UserRole.Customer)">Client</option>
                                             <option value="Freelancer" selected="@(account.Role == FMS.Models.UserRole.Freelancer)">Freelancer</option>
                                         </select>
                                         <input name="Reason" aria-label="Reason for changing @account.FullName's role" placeholder="Reason (required)" minlength="5" maxlength="500" required />
