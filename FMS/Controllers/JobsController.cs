@@ -183,6 +183,12 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
         if (!isOwner && !isHiredFreelancer)
             return NotFound();
 
+        if (!await ProjectContractWorkflow.IsProjectReadyAsync(db, job.JobRequestId))
+        {
+            TempData["WorkspaceNotice"] = "The project workspace is locked until both the customer and freelancer have accepted the contract. Please review the contract first.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         return View(await BuildDetailsModelAsync(job, isOwner, isHiredFreelancer, null));
     }
 
@@ -206,6 +212,11 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             return NotFound();
 
         var canProceedUnderContract = await ProjectContractWorkflow.IsProjectReadyAsync(db, job.JobRequestId);
+        if (!canProceedUnderContract)
+        {
+            TempData["WorkspaceNotice"] = "This job step is locked until both parties accept the project contract.";
+            return RedirectToAction(nameof(Details), new { id = job.JobRequestId });
+        }
         return View(new JobStepWorkspaceViewModel
         {
             Job = job,

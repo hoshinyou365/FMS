@@ -7,6 +7,12 @@ namespace FMS.Controllers
 {
     public class HomeController(DB db) : Controller
     {
+        [HttpGet]
+        public IActionResult About() => View();
+
+        [HttpGet]
+        public IActionResult FAQ() => View();
+
         [TypeFilter(typeof(ReviewErrorFilter))]
         public async Task<IActionResult> Index()
         {
@@ -24,21 +30,7 @@ namespace FMS.Controllers
                 .Take(6)
                 .ToListAsync();
 
-            // Only show public, open opportunities. Customer contact details and private
-            // application/project information are intentionally not loaded on the homepage.
-            var openJobs = await db.JobRequests
-                .AsNoTracking()
-                .Where(job => job.Status == JobRequestStatus.Open && job.HiredFreelancerId == null)
-                .Include(job => job.Category)
-                .OrderByDescending(job => job.CreatedAtUtc)
-                .Take(6)
-                .ToListAsync();
-
-            return View(new HomePageViewModel
-            {
-                Services = services,
-                OpenJobs = openJobs
-            });
+            return View(services);
         }
     }
 }

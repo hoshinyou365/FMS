@@ -50,7 +50,6 @@ public sealed class ServiceCatalogViewModel
     public string Sort { get; set; } = "newest";
     public IReadOnlyList<Category> Categories { get; set; } = [];
     public IReadOnlyList<Service> Services { get; set; } = [];
-    public IReadOnlySet<int> PromotedServiceIds { get; set; } = new HashSet<int>();
 }
 
 public sealed class ServiceDetailsViewModel

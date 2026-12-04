@@ -65,9 +65,21 @@
                 @foreach (var service in Model.Services)
                 {
                     <article class="service-card">
+                        @{ var primaryImage = service.Images.OrderBy(image => image.DisplayOrder).FirstOrDefault(); }
+                        @if (primaryImage is not null)
+                        {
+                            <a class="service-card-image" href="/Services/Details/@service.ServiceId" aria-label="View @service.ServiceTitle">
+                                <img src="@primaryImage.ImagePath" alt="@service.ServiceTitle work sample" loading="lazy" />
+                            </a>
+                        }
+                        else
+                        {
+                            <a class="service-card-image service-card-image-placeholder" href="/Services/Details/@service.ServiceId" aria-label="View @service.ServiceTitle">
+                                <span aria-hidden="true">✦</span>
+                            </a>
+                        }
                         <div class="service-card-top">
                             <span class="service-category">@service.Category.CategoryName</span>
-                            @if (Model.PromotedServiceIds.Contains(service.ServiceId)) { <span class="service-sponsored">Sponsored</span> }
                             <span class="service-price">@service.Price.ToString("C")</span>
                         </div>
                         <h2><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h2>

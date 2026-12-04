@@ -1,0 +1,20 @@
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Frequently Asked Questions";
+    ViewData["BodyClass"] = "workspace-page info-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/info-pages.css" };
+}
+<main class="jobs-main info-main">
+    <section class="info-hero"><p class="eyebrow">HELP CENTRE</p><h1>Frequently asked questions</h1><p>Quick answers about using FMS to find work, hire freelancers and manage projects.</p></section>
+    <section class="faq-accordion">
+        <details open><summary>How do I create an account?</summary><p>Choose Register, select whether you are joining as a customer or freelancer, and complete the required account details.</p></details>
+        <details><summary>How can a customer hire a freelancer?</summary><p>A customer can browse services or post a job request. Freelancers can apply, and the customer can review applications before selecting a freelancer.</p></details>
+        <details><summary>How do freelancers apply for a job?</summary><p>Open an available job request, review its requirements and submit an application with the requested information.</p></details>
+        <details><summary>When can the project workspace be used?</summary><p>The workspace is for the customer and selected freelancer. It becomes available after the project contract has been accepted as required by the workflow.</p></details>
+        <details><summary>What is the project contract?</summary><p>The contract records the agreed project details, payment amount, deadline, responsibilities and terms. Both parties should review it before accepting.</p></details>
+        <details><summary>How are payments handled?</summary><p>Payment information and project payment records are available through the relevant project and payment pages. Follow the instructions shown in your account for the current payment process.</p></details>
+        <details><summary>How do I track project progress?</summary><p>After the workspace is available, freelancers can submit progress updates and supporting files. Customers can review updates and respond to submitted work.</p></details>
+        <details><summary>Can I control who sees my CV?</summary><p>Freelancers can choose Public or Locked visibility for their CV. A locked CV is limited to its owner, authorised administrators and the customer with an accepted contract.</p></details>
+        <details><summary>How do I contact FMS support?</summary><p>Sign in as a customer and submit an enquiry through the Enquiries section. You can follow the conversation and check its status there.</p></details>
+    </section>
+</main>

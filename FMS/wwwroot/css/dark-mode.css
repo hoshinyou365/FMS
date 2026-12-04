@@ -192,3 +192,136 @@ html[data-theme="dark"] .account-intro h1 em,
 html[data-theme="dark"] .hero h1 em {
     color: #a9d2ad;
 }
+
+/* Unified dark surfaces and accessible contrast across every FMS module. */
+html[data-theme="dark"] {
+    --fms-dark-bg: #0d1711;
+    --fms-dark-surface: #14251a;
+    --fms-dark-raised: #1a3021;
+    --fms-dark-hover: #23402c;
+    --fms-dark-border: #34513d;
+    --fms-dark-text: #f0f6ef;
+    --fms-dark-muted: #bdcdbf;
+    --fms-dark-green: #b8dfbd;
+    --fms-dark-accent: #c7ed8b;
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] .workspace-content,
+html[data-theme="dark"] .jobs-main,
+html[data-theme="dark"] .review-main,
+html[data-theme="dark"] .enquiry-main,
+html[data-theme="dark"] .recommendations-main,
+html[data-theme="dark"] .info-main {
+    background: var(--fms-dark-bg) !important;
+    color: var(--fms-dark-text) !important;
+}
+html[data-theme="dark"] :is(h1,h2,h3,h4,h5,h6,strong,b,legend,summary,label,th),
+html[data-theme="dark"] :is(.jobs-heading h1,.jobs-section h2,.jobs-section h3,.section-title,.page-title,.card-title) {
+    color: var(--fms-dark-text) !important;
+}
+html[data-theme="dark"] :is(p,small,span,li,dd,dt,.muted,.text-muted,.jobs-lead,.jobs-description,.form-hint,.help-text,.eyebrow) {
+    color: var(--fms-dark-muted);
+}
+html[data-theme="dark"] :is(a,.jobs-text-link,.freelancer-back-link) { color: #bfe8c5; }
+html[data-theme="dark"] :is(a:hover,.jobs-text-link:hover) { color: var(--fms-dark-accent); }
+html[data-theme="dark"] :is(article,section,aside,.card,.panel,.modal-content,.dropdown-menu,.table-responsive,
+    .jobs-card,.jobs-section,.jobs-form,.job-card,.job-post-card,.job-detail-card,.job-proposal-card,
+    .freelancer-profile-card,.freelancer-overview-card,.freelancer-about-card,.freelancer-portfolio-card,
+    .freelancer-portfolio-item,.service-card,.service-detail-card,.service-detail-panel,.service-info-card,
+    .recommendation-card,.recommendation-refine,.recommendation-constraints,.enquiry-card,.enquiry-stat-card,
+    .enquiry-detail-card,.enquiry-reply-card,.review-card,.review-panel,.profile-card,.account-form-panel,
+    .admin-card,.admin-panel,.workspace-panel,.workspace-card,.notification-popover,.notification-item,
+    .contract-card,.contract-section,.payment-card,.progress-card,.progress-step,.milestone-card) {
+    background-color: var(--fms-dark-surface) !important;
+    border-color: var(--fms-dark-border) !important;
+    color: var(--fms-dark-text) !important;
+    box-shadow: 0 10px 28px rgb(0 0 0 / 16%);
+}
+html[data-theme="dark"] :is(.jobs-card,.job-card,.job-post-card,.freelancer-profile-card,.recommendation-card,
+    .service-card,.service-detail-card,.enquiry-card,.review-card,.contract-card,.workspace-card) :is(p,span,small,li,dd) {
+    color: var(--fms-dark-muted) !important;
+}
+html[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select,
+    .jobs-form input,.jobs-form textarea,.jobs-form select,.form-control,.custom-select) {
+    background: #0d1b12 !important;
+    color: var(--fms-dark-text) !important;
+    border: 1px solid #49634f !important;
+    color-scheme: dark;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder { color: #94a99a !important; opacity: 1; }
+html[data-theme="dark"] select option { background: #14251a; color: #f0f6ef; }
+html[data-theme="dark"] :is(input,textarea,select,button,a,summary):focus-visible {
+    outline: 3px solid #c7ed8b !important;
+    outline-offset: 2px;
+}
+html[data-theme="dark"] :is(button,.jobs-primary-button,.jobs-submit-button,.freelancer-save-button,
+    .join-button,.service-action-button,.recommendation-button) {
+    background: #326344 !important;
+    border-color: #568365 !important;
+    color: #fff !important;
+}
+html[data-theme="dark"] :is(button:hover,.jobs-primary-button:hover,.jobs-submit-button:hover,
+    .freelancer-save-button:hover,.join-button:hover) { background: #407a53 !important; }
+html[data-theme="dark"] :is(.badge,.status-badge,.recommendation-badge,.freelancer-skill-tag,
+    .service-category,.job-status,.enquiry-status) {
+    background: #294633 !important;
+    border-color: #496c52 !important;
+    color: #e0f4df !important;
+}
+html[data-theme="dark"] :is(table,thead,tbody,tr,td,th) { background-color: transparent !important; color: var(--fms-dark-text) !important; border-color: var(--fms-dark-border) !important; }
+html[data-theme="dark"] table thead th { background: #1d3525 !important; }
+html[data-theme="dark"] tr:nth-child(even) td { background: rgb(255 255 255 / 2%) !important; }
+html[data-theme="dark"] hr,
+html[data-theme="dark"] :is(.divider,.section-divider) { border-color: var(--fms-dark-border) !important; }
+html[data-theme="dark"] :is(.alert-success,.notice-success,.enquiry-success) { background: #193b27 !important; border-color: #3e7950 !important; color: #dff4df !important; }
+html[data-theme="dark"] :is(.alert-danger,.notice-error,.enquiry-error,.recommendation-error) { background: #44251f !important; border-color: #8a5142 !important; color: #ffe5dc !important; }
+html[data-theme="dark"] :is(.recommendation-score,.recommendation-skills li,.recommendation-uncertainties,
+    .freelancer-private-note,.freelancer-current-file,.freelancer-file-info,.service-detail-meta > div,
+    .enquiry-notice,.progress-summary,.job-progress-summary) { background: #1d3525 !important; color: var(--fms-dark-text) !important; border-color: var(--fms-dark-border) !important; }
+html[data-theme="dark"] .recommendation-card h3,
+html[data-theme="dark"] .recommendation-toolbar h2,
+html[data-theme="dark"] .recommendation-constraints legend,
+html[data-theme="dark"] .recommendation-refine > summary { color: var(--fms-dark-text) !important; }
+html[data-theme="dark"] .recommendation-score-help,
+html[data-theme="dark"] .recommendation-status,
+html[data-theme="dark"] .recommendation-summary,
+html[data-theme="dark"] .recommendation-explanation,
+html[data-theme="dark"] .recommendation-facts dd,
+html[data-theme="dark"] .recommendation-facts dt { color: var(--fms-dark-muted) !important; }
+html[data-theme="dark"] .recommendation-card { padding: 20px 22px; }
+html[data-theme="dark"] .recommendation-list { gap: 14px; }
+html[data-theme="dark"] .recommendation-card h3 { font-size: 19px; }
+html[data-theme="dark"] .recommendation-score { min-width: 82px; padding: 8px; }
+html[data-theme="dark"] .recommendation-score strong { font-size: 24px; }
+html[data-theme="dark"] .recommendation-facts { margin: 12px 0; padding-top: 12px; gap: 10px; }
+html[data-theme="dark"] .sidebar-own-profile { color: inherit; text-decoration: none; }
+html[data-theme="dark"] .sidebar-own-profile strong { color: var(--fms-dark-text) !important; }
+html[data-theme="dark"] .info-hero,.info-card,.faq-accordion details { background: var(--fms-dark-surface) !important; border-color: var(--fms-dark-border) !important; color: var(--fms-dark-text) !important; }
+html[data-theme="dark"] .info-hero h1,.info-card h2,.faq-accordion summary { color: var(--fms-dark-text) !important; }
+html[data-theme="dark"] .info-hero p,.info-card p,.faq-accordion p { color: var(--fms-dark-muted) !important; }
+@media (prefers-reduced-motion: no-preference) {
+    html[data-theme="dark"] :is(.card,.panel,.jobs-card,.recommendation-card,.service-card) { transition: background-color .18s ease, border-color .18s ease, transform .18s ease; }
+}
+
+html[data-theme="dark"] :is(.service-filters,.service-results-heading,.service-contact-note,.job-management,
+    .jobs-list,.freelancer-profile-hero,.freelancer-profile-section,.freelancer-portfolio-grid,
+    .freelancer-profile-header,.freelancer-directory-card,.profile-summary-card,.profile-tip,
+    .account-form,.account-intro,.notification-list,.notification-row,.enquiry-toolbar,
+    .enquiry-filters,.recommendation-results,.service-form,.service-detail-actions,
+    .freelancer-resume-visibility,.freelancer-current-file,.freelancer-portfolio-item) {
+    background-color: var(--fms-dark-surface) !important;
+    border-color: var(--fms-dark-border) !important;
+    color: var(--fms-dark-text) !important;
+}
+html[data-theme="dark"] :is(.service-filters label,.service-results-heading h2,.freelancer-section-heading h2,
+    .freelancer-profile-heading h1,.freelancer-profile-introduction h2,.service-detail-card h1,
+    .service-detail-card h2,.job-card h2,.job-card h3,.enquiry-detail-card h1) { color: var(--fms-dark-text) !important; }
+html[data-theme="dark"] .service-card-image,
+html[data-theme="dark"] .service-detail-image { background: #20382a !important; }
+html[data-theme="dark"] .freelancer-resume-visibility select { background: #0d1b12 !important; color: var(--fms-dark-text) !important; border-color: var(--fms-dark-border) !important; }
+html[data-theme="dark"] .sidebar-avatar-link { text-decoration: none; }
+
+html[data-theme="dark"] body :is([class*="card"],[class*="panel"],[class*="box"],[class*="tile"],[class*="popover"],[class*="dropdown"]){background-color:var(--fms-dark-surface)!important;border-color:var(--fms-dark-border)!important;color:var(--fms-dark-text)!important}
+html[data-theme="dark"] body :is([class*="card"],[class*="panel"],[class*="box"],[class*="tile"]) :is(h1,h2,h3,h4,h5,h6,strong,label,th){color:var(--fms-dark-text)!important}
+html[data-theme="dark"] body :is([class*="card"],[class*="panel"],[class*="box"],[class*="tile"]) :is(p,small,li,dd,dt){color:var(--fms-dark-muted)!important}

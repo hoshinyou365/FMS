@@ -46,15 +46,11 @@ public sealed class ServicesController(DB db, IWebHostEnvironment environment) :
             services = services.Where(service => service.CategoryId == categoryId.Value);
         }
 
-        var promotedServiceIds = db.ServicePromotions.AsNoTracking()
-            .Where(promotion => promotion.PaymentStatus == PaymentStatus.Successful
-                && promotion.StartsAtUtc <= DateTime.UtcNow && promotion.ExpiresAtUtc > DateTime.UtcNow)
-            .Select(promotion => promotion.ServiceId);
         services = selectedSort switch
         {
-            "price-low" => services.OrderByDescending(service => promotedServiceIds.Contains(service.ServiceId)).ThenBy(service => service.Price).ThenBy(service => service.ServiceTitle),
-            "price-high" => services.OrderByDescending(service => promotedServiceIds.Contains(service.ServiceId)).ThenByDescending(service => service.Price).ThenBy(service => service.ServiceTitle),
-            _ => services.OrderByDescending(service => promotedServiceIds.Contains(service.ServiceId)).ThenByDescending(service => service.ServiceId)
+            "price-low" => services.OrderBy(service => service.Price).ThenBy(service => service.ServiceTitle),
+            "price-high" => services.OrderByDescending(service => service.Price).ThenBy(service => service.ServiceTitle),
+            _ => services.OrderByDescending(service => service.ServiceId)
         };
 
         return View(new ServiceCatalogViewModel
@@ -64,8 +60,7 @@ public sealed class ServicesController(DB db, IWebHostEnvironment environment) :
             Sort = selectedSort,
             Categories = await db.Categories.AsNoTracking()
                 .OrderBy(category => category.CategoryName).ToListAsync(),
-            Services = await services.ToListAsync(),
-            PromotedServiceIds = (await promotedServiceIds.ToListAsync()).ToHashSet()
+            Services = await services.ToListAsync()
         });
     }
 

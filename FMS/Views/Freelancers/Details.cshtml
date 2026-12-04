@@ -10,9 +10,7 @@
         "/css/jobs.css",
         "/css/services.css",
         "/css/reviews.css",
-        "/css/freelancer-profile-view.css",
-        "/css/marketplace-polish.css",
-        "/css/detail-review-polish.css"
+        "/css/freelancer-profile-view.css"
     };
 
     var profile = Model.Profile;
@@ -22,7 +20,7 @@
 }
 
 <main class="jobs-main review-main">
-    <div class="freelancer-profile-container freelancer-public-profile">
+    <div class="freelancer-profile-container">
 
         <a href="/Freelancers/FindFreelancers" class="freelancer-back-link">
             &#8592; Back to Find Freelancers
@@ -164,6 +162,14 @@
             }
 
         </section>
+
+        @if (profile.ResumeFile is not null && (profile.ResumeIsPublic || (ViewData["IsOwnProfile"] as bool? ?? false)))
+        {
+            <section class="freelancer-profile-section">
+                <div class="freelancer-section-heading"><p class="freelancer-section-eyebrow">PROFESSIONAL DOCUMENT</p><h2>CV / Resume</h2><p>The freelancer has made this CV public.</p></div>
+                <a class="freelancer-save-button" href="/Files/Download/@profile.ResumeFile.PrivateFileId">View / Download CV</a>
+            </section>
+        }
 
         <!-- PORTFOLIO -->
         <section class="freelancer-profile-section">

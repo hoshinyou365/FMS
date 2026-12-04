@@ -679,3 +679,13 @@
             flex: 1;
         }
 }
+
+/* Marketplace cards and service work samples */
+.service-card{overflow:hidden;border:1px solid #dce5da;border-radius:14px;background:#fff;box-shadow:0 8px 24px rgb(23 59 43 / 5%);transition:transform .18s ease,box-shadow .18s ease}.service-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgb(23 59 43 / 10%)}.service-card-image{display:block;height:180px;margin:-1px -1px 18px;overflow:hidden;background:#edf3e9}.service-card-image img,.service-detail-image img{display:block;width:100%;height:100%;object-fit:cover}.service-card h2 a{color:#1c3b2c;text-decoration:none}.service-card h2 a:hover{color:#477b55}.service-card .service-price{font-weight:800;color:#214e3f}.service-detail-card{border:1px solid #dce5da;border-radius:16px;padding:clamp(22px,4vw,40px);background:#fff;box-shadow:0 12px 32px rgb(23 59 43 / 5%)}.service-detail-image{height:clamp(190px,32vw,380px);margin:18px 0 24px;border-radius:12px;overflow:hidden;background:#edf3e9}.service-detail-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.service-detail-meta>div{padding:16px;border:1px solid #dce5da;border-radius:10px;background:#f7faf5}.service-detail-meta span{display:block;font-size:11px;color:#68776c}.service-detail-meta strong{display:block;margin-top:6px;font-size:20px;color:#214e3f}.service-contact-note{margin-top:24px;padding:20px;border-radius:12px;background:#f2f7ef;border:1px solid #dce8d8}.service-contact-note p{color:#52645a;line-height:1.7}@media(max-width:640px){.service-detail-meta{grid-template-columns:1fr}.service-card-image{height:150px}}
+
+/* Fallback artwork when a service has no uploaded work sample. */
+.service-card-image-placeholder,
+.service-detail-image-placeholder{display:flex;align-items:center;justify-content:center;gap:10px;color:#dcefe1;background:linear-gradient(135deg,#173d2d,#285a40);font-weight:700;letter-spacing:.02em}
+.service-card-image-placeholder{font-size:30px;text-decoration:none}
+.service-detail-image-placeholder{flex-direction:column;font-size:14px}
+.service-detail-image-placeholder span:first-child{font-size:42px;line-height:1}

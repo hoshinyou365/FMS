@@ -43,3 +43,6 @@
     .recommendation-card .job-card-actions { align-items: stretch; }
     .recommendation-card .job-card-actions > :is(a, button) { width: 100%; text-align: center; }
 }
+
+/* Compact recommendation results: keep the match score and useful evidence easy to scan. */
+.recommendations-main{max-width:1040px}.recommendation-refine{padding:16px 20px;margin:18px 0;border-radius:12px}.recommendation-card{padding:20px 22px;border-radius:14px}.recommendation-list{gap:14px}.recommendation-card-heading{align-items:flex-start}.recommendation-card h3{font-size:19px;margin:5px 0}.recommendation-score{min-width:84px;padding:9px 10px}.recommendation-score strong{font-size:25px}.recommendation-summary,.recommendation-explanation{font-size:12px;line-height:1.65}.recommendation-facts{margin:12px 0;padding-top:12px;gap:10px}.recommendation-skills{margin:10px 0}.recommendation-skills li{padding:5px 9px;border-radius:20px}.recommendation-card .job-card-actions{margin-top:12px}

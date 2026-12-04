@@ -163,8 +163,8 @@
             <div>
                 <span class="freelancer-section-number">02</span>
                 <p class="freelancer-section-eyebrow">YOUR DOCUMENT</p>
-                <h2 id="resume-heading">Private CV</h2>
-                <p>Upload your CV to keep it securely stored in your account.</p>
+                <h2 id="resume-heading">CV / Resume</h2>
+                <p>Choose whether customers and visitors can view your CV from your public profile.</p>
             </div>
         </div>
 
@@ -177,7 +177,17 @@
                     <span>@Model.ResumeFile.OriginalFileName</span>
                 </div>
                 <span class="freelancer-file-status">Uploaded</span>
+                <a class="freelancer-save-button" href="/Files/Download/@Model.ResumeFile.PrivateFileId">View / Download</a>
             </div>
+            <form method="post" action="/Freelancers/UpdateResumeVisibility" class="freelancer-resume-visibility">
+                @Html.AntiForgeryToken()
+                <label for="resume-visibility">CV visibility</label>
+                <select id="resume-visibility" name="isPublic">
+                    <option value="true" selected="@((ViewData["ResumeIsPublic"] as bool? ?? true) ? "selected" : null)">Public — customers and visitors can view and download</option>
+                    <option value="false" selected="@(!(ViewData["ResumeIsPublic"] as bool? ?? true) ? "selected" : null)">Locked — only you, admins and your contracted customer</option>
+                </select>
+                <button class="freelancer-save-button" type="submit">Save CV visibility</button>
+            </form>
         }
 
         <form method="post" action="/Freelancers/UploadResume"
@@ -200,7 +210,7 @@
         </form>
 
         <p class="freelancer-private-note">
-            Your CV is private and is not displayed on your public freelancer profile.
+            Public is the default. Locked CVs are available only to you, authorised administrators and customers with an accepted contract.
         </p>
 
     </section>

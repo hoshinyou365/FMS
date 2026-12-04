@@ -254,6 +254,11 @@ namespace FMS.Models.Migrations
                     b.Property<int?>("ResumeFileId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("ResumeIsPublic")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("TimeZoneId")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -281,61 +286,6 @@ namespace FMS.Models.Migrations
                     b.HasIndex("SkillId");
 
                     b.ToTable("FreelancerSkills");
-                });
-
-            modelBuilder.Entity("FMS.Models.FreelancerSubscription", b =>
-                {
-                    b.Property<long>("FreelancerSubscriptionId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("FreelancerSubscriptionId"));
-
-                    b.Property<decimal>("Amount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("DurationDays")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ExpiresAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("FreelancerId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PaymentStatus")
-                        .HasColumnType("int");
-
-                    b.Property<string>("PlanCode")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<DateTime?>("StartsAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("SubmittedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TransactionReference")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateTime?>("VerifiedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("VerifiedByAdminId")
-                        .HasColumnType("int");
-
-                    b.HasKey("FreelancerSubscriptionId");
-
-                    b.HasIndex("VerifiedByAdminId");
-
-                    b.HasIndex("FreelancerId", "ExpiresAtUtc");
-
-                    b.ToTable("FreelancerSubscriptions");
                 });
 
             modelBuilder.Entity("FMS.Models.JobDetails", b =>
@@ -776,50 +726,6 @@ namespace FMS.Models.Migrations
                         {
                             t.HasCheckConstraint("CK_Payments_Amount", "[Amount] >= 0");
                         });
-                });
-
-            modelBuilder.Entity("FMS.Models.PlatformCommission", b =>
-                {
-                    b.Property<long>("PlatformCommissionId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("PlatformCommissionId"));
-
-                    b.Property<decimal>("CommissionAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("CommissionRate")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("FreelancerId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("GrossAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("JobRequestId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ProjectPaymentId")
-                        .HasColumnType("int");
-
-                    b.HasKey("PlatformCommissionId");
-
-                    b.HasIndex("FreelancerId");
-
-                    b.HasIndex("JobRequestId");
-
-                    b.HasIndex("ProjectPaymentId")
-                        .IsUnique();
-
-                    b.ToTable("PlatformCommissions");
                 });
 
             modelBuilder.Entity("FMS.Models.Portfolio", b =>
@@ -1553,66 +1459,6 @@ namespace FMS.Models.Migrations
                     b.ToTable("ServiceImages");
                 });
 
-            modelBuilder.Entity("FMS.Models.ServicePromotion", b =>
-                {
-                    b.Property<long>("ServicePromotionId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ServicePromotionId"));
-
-                    b.Property<decimal>("Amount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("DurationDays")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("ExpiresAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("FreelancerId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("PackageCode")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
-
-                    b.Property<int>("PaymentStatus")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ServiceId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("StartsAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("SubmittedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TransactionReference")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateTime?>("VerifiedAtUtc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("VerifiedByAdminId")
-                        .HasColumnType("int");
-
-                    b.HasKey("ServicePromotionId");
-
-                    b.HasIndex("FreelancerId");
-
-                    b.HasIndex("VerifiedByAdminId");
-
-                    b.HasIndex("ServiceId", "ExpiresAtUtc");
-
-                    b.ToTable("ServicePromotions");
-                });
-
             modelBuilder.Entity("FMS.Models.ServiceTag", b =>
                 {
                     b.Property<int>("ServiceId")
@@ -1841,22 +1687,6 @@ namespace FMS.Models.Migrations
                     b.Navigation("Skill");
                 });
 
-            modelBuilder.Entity("FMS.Models.FreelancerSubscription", b =>
-                {
-                    b.HasOne("FMS.Models.FreelancerProfile", "FreelancerProfile")
-                        .WithMany()
-                        .HasForeignKey("FreelancerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("FMS.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("VerifiedByAdminId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("FreelancerProfile");
-                });
-
             modelBuilder.Entity("FMS.Models.JobDetails", b =>
                 {
                     b.HasOne("FMS.Models.JobRequest", "JobRequest")
@@ -2021,33 +1851,6 @@ namespace FMS.Models.Migrations
                         .IsRequired();
 
                     b.Navigation("Order");
-                });
-
-            modelBuilder.Entity("FMS.Models.PlatformCommission", b =>
-                {
-                    b.HasOne("FMS.Models.FreelancerProfile", "FreelancerProfile")
-                        .WithMany()
-                        .HasForeignKey("FreelancerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("FMS.Models.JobRequest", "JobRequest")
-                        .WithMany()
-                        .HasForeignKey("JobRequestId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("FMS.Models.ProjectPayment", "ProjectPayment")
-                        .WithMany()
-                        .HasForeignKey("ProjectPaymentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("FreelancerProfile");
-
-                    b.Navigation("JobRequest");
-
-                    b.Navigation("ProjectPayment");
                 });
 
             modelBuilder.Entity("FMS.Models.Portfolio", b =>
@@ -2341,30 +2144,6 @@ namespace FMS.Models.Migrations
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Service");
-                });
-
-            modelBuilder.Entity("FMS.Models.ServicePromotion", b =>
-                {
-                    b.HasOne("FMS.Models.FreelancerProfile", "FreelancerProfile")
-                        .WithMany()
-                        .HasForeignKey("FreelancerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("FMS.Models.Service", "Service")
-                        .WithMany()
-                        .HasForeignKey("ServiceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("FMS.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("VerifiedByAdminId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("FreelancerProfile");
 
                     b.Navigation("Service");
                 });

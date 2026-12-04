@@ -29,8 +29,8 @@
             <a href="#explore">Explore</a>
             <a href="/Services">Browse services</a>
             <a href="#how-it-works">How it works</a>
-            <a href="#about">About</a>
-            <a href="#faq">FAQ</a>
+            <a href="/Home/About">About</a>
+            <a href="/Home/FAQ">FAQ</a>
         </nav>
 
         <div class="header-actions">
@@ -49,10 +49,7 @@
 
                 <a class="sell-link" href="/Account/Dashboard">My workspace</a>
 
-                @if (isCustomer || isFreelancer)
-                {
-                    @await Component.InvokeAsync("NotificationBell")
-                }
+                @await Component.InvokeAsync("NotificationBell")
 
                 <form class="header-logout" method="post" action="/Account/Logout">
                     @Html.AntiForgeryToken()
@@ -98,12 +95,14 @@ else
         @if (isAuthenticated)
         {
             <div class="sidebar-profile">
-                <div class="sidebar-avatar" aria-hidden="true">
-                    @((User.Identity?.Name ?? "U").Substring(0, 1).ToUpper())
-                </div>
+                <a class="sidebar-avatar-link" href="@(isFreelancer && int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var avatarFreelancerId) ? $"/Freelancers/Details/{avatarFreelancerId}" : "/Account/EditProfile")" aria-label="Open your profile">
+                    <div class="sidebar-avatar" aria-hidden="true">
+                        @((User.Identity?.Name ?? "U").Substring(0, 1).ToUpper())
+                    </div>
+                </a>
 
                 <div class="sidebar-profile-info">
-                    <strong>@User.Identity?.Name</strong>
+                    <a class="sidebar-own-profile" href="@(isFreelancer && int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var ownFreelancerId) ? $"/Freelancers/Details/{ownFreelancerId}" : "/Account/EditProfile")"><strong>@User.Identity?.Name</strong></a>
                     <span>
                         @(isSuperAdmin ? "Super Administrator" :
                           isAdmin ? "Administrator" :
@@ -273,12 +272,9 @@ else
 
             @if (isAuthenticated)
             {
-                @if (isCustomer || isFreelancer)
-                {
-                    <div class="sidebar-notification">
-                        @await Component.InvokeAsync("NotificationBell")
-                    </div>
-                }
+                <div class="sidebar-notification">
+                    @await Component.InvokeAsync("NotificationBell")
+                </div>
 
                 <a href="/Account/EditProfile" class="sidebar-link">
                     @await Html.PartialAsync("_WorkspaceIcon", "profile")

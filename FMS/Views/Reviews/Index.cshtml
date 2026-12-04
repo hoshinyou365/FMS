@@ -1,5 +1,5 @@
 @model FMS.Models.ReviewPage
-@{ Layout = "~/Views/Shared/_Layout.cshtml"; ViewData["LayoutVariant"] = "review"; ViewData["BodyClass"] = "workspace-page review-page"; ViewData["Title"] = Model.AdminActions ? "Review moderation" : "My reviews"; ViewData["PageStyles"] = new[] { "/css/reviews.css", "/css/detail-review-polish.css" }; }
+@{ Layout = "~/Views/Shared/_Layout.cshtml"; ViewData["LayoutVariant"] = "review"; ViewData["Title"] = Model.AdminActions ? "Review moderation" : "My reviews"; }
 <div class="jobs-heading">
     <div>
         <h1>@ViewData["Title"]</h1>

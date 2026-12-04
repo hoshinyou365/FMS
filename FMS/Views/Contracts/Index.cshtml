@@ -2,46 +2,37 @@
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Project contracts";
-    ViewData["BodyClass"] = "workspace-page contracts-page";
+    ViewData["BodyClass"] = "workspace-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css" };
 }
-<main class="jobs-main contracts-main">
+<main class="jobs-main">
     <a class="jobs-back-link" href="/Account/Dashboard">&#8592; Workspace</a>
-    <header class="contracts-heading">
-        <div>
-            <p class="eyebrow">PROJECT AGREEMENTS</p>
-            <h1>Project contracts</h1>
-            <p class="jobs-lead">Your project agreements, acceptance status and downloadable records — all in one place.</p>
-        </div>
-        <div class="contracts-heading-mark" aria-hidden="true">&#167;</div>
-    </header>
+    <p class="eyebrow">PROJECT AGREEMENTS</p>
+    <h1>Project contracts</h1>
+    <p class="jobs-lead">Review each contract version, check acceptance status and download the recorded agreement.</p>
 
     @if (Model.Count == 0)
     {
-        <section class="jobs-empty contracts-empty">
-            <span class="contracts-empty-icon" aria-hidden="true">&#128196;</span>
+        <div class="jobs-empty">
             <h2>No contracts yet</h2>
-            <p>A contract is generated automatically when a client hires a freelancer from an accepted proposal.</p>
-        </section>
+            <p>A contract is created automatically when a client hires a freelancer from a proposal.</p>
+        </div>
     }
     else
     {
-        <div class="contracts-list">
+        <div class="jobs-list">
             @foreach (var contract in Model)
             {
-                <article class="contract-card" data-card-link="/Contracts/Details/@contract.ProjectContractId" tabindex="0" role="link" aria-label="Open contract for @contract.ProjectTitle">
-                    <div class="contract-card-main">
-                        <div class="contract-card-top">
-                            <span class="contract-status-pill contract-status-@contract.ContractStatus.ToString().ToLowerInvariant()">@contract.ContractStatus.ToDisplayName()</span>
-                            <span class="contract-version">Version @contract.Version</span>
-                        </div>
-                        <h2>@contract.ProjectTitle</h2>
-                        <p class="contract-card-meta">Contract FMS-@contract.ProjectContractId.ToString("000000") <span aria-hidden="true">&#183;</span> Created @contract.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</p>
+                <article class="job-card">
+                    <div class="job-card-top">
+                        <span class="job-status">@contract.ContractStatus.ToDisplayName()</span>
+                        <span class="job-date">Version @contract.Version · @contract.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
                     </div>
-                    <div class="contract-card-side">
-                        <strong class="contract-amount">@contract.AgreedAmount.ToString("C")</strong>
-                        <span class="contract-open-label">View agreement <span aria-hidden="true">&#8594;</span></span>
-                        <a class="contract-download-link" href="/Contracts/Download/@contract.ProjectContractId">Download PDF</a>
+                    <h2>@contract.ProjectTitle</h2>
+                    <p class="job-meta">Contract FMS-@contract.ProjectContractId.ToString("000000") · @contract.AgreedAmount.ToString("C")</p>
+                    <div class="job-card-actions">
+                        <a class="jobs-button jobs-button-small" href="/Contracts/Details/@contract.ProjectContractId">Review contract</a>
+                        <a class="jobs-text-link" href="/Contracts/Download/@contract.ProjectContractId">Download PDF</a>
                     </div>
                 </article>
             }

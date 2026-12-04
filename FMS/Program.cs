@@ -27,7 +27,6 @@ builder.Services.AddScoped<PrivilegedAccountProvisioner>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddHttpClient("Gemini", client => client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddScoped<GeminiProfileIntroductionService>();
-builder.Services.AddScoped<GeminiMarketingContentService>();
 builder.Services.AddSingleton<PrivateFileStorage>();
 builder.Services.AddHostedService<NotificationReminderService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -54,9 +53,6 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("recommendations", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
-    options.AddPolicy("ai-content", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
 });
 var connectionString = builder.Configuration.GetConnectionString("FMS")
     ?? throw new InvalidOperationException("ConnectionStrings:FMS is not configured.");

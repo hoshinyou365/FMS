@@ -5,6 +5,7 @@
     ViewData["BodyClass"] = "workspace-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/services.css", "/css/reviews.css" };
     var service = Model.Service;
+    var primaryImage = service.Images.OrderBy(image => image.DisplayOrder).FirstOrDefault();
 }
     <main class="jobs-main service-detail-main">
         <a class="jobs-back-link" href="@(Model.IsOwner ? "/Services/MyServices" : "/Services")">← Back to services</a>
@@ -20,6 +21,19 @@
                     <span class="service-state is-inactive">Not published</span>
                 }
             </div>
+            @if (primaryImage is not null)
+            {
+                <div class="service-detail-image">
+                    <img src="@primaryImage.ImagePath" alt="@service.ServiceTitle work sample" />
+                </div>
+            }
+            else
+            {
+                <div class="service-detail-image service-detail-image-placeholder" aria-label="No service image uploaded">
+                    <span aria-hidden="true">✦</span>
+                    <span>Service showcase</span>
+                </div>
+            }
             <h1>@service.ServiceTitle</h1>
             <p class="service-byline">Offered by <a class="jobs-text-link" href="/Freelancers/Details/@service.FreelancerId">@service.FreelancerProfile.User.FullName</a></p>
             <div class="service-detail-meta">
@@ -44,8 +58,11 @@
             else if (User.IsInRole(nameof(FMS.Models.UserRole.Customer)))
             {
                 <div class="service-contact-note">
-                    <p>Interested in this service? Share your project details with freelancers by posting a brief.</p>
-                    <a class="jobs-button" href="/Jobs/Create">Post a project brief <span aria-hidden="true">→</span></a>
+                    <p>Interested in this service? View the freelancer's profile or send a project brief to start a conversation about your requirements.</p>
+                    <div class="service-detail-actions">
+                        <a class="jobs-button jobs-button-secondary" href="/Freelancers/Details/@service.FreelancerId">View freelancer profile</a>
+                        <a class="jobs-button" href="/Jobs/Create">Post a project brief <span aria-hidden="true">→</span></a>
+                    </div>
                 </div>
             }
             else if (User.Identity?.IsAuthenticated != true)

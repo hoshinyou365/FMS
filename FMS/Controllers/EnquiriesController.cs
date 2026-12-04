@@ -2,13 +2,14 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using FMS.Services;
 
 namespace FMS.Controllers;
 
 [Authorize(Roles = AccessControl.SupportRoles)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [TypeFilter(typeof(EnquiryErrorFilter))]
-public sealed class EnquiriesController(DB db, ILogger<EnquiriesController> logger) : Controller
+public sealed class EnquiriesController(DB db, NotificationService notifications, ILogger<EnquiriesController> logger) : Controller
 {
     private bool IsAdmin => User.IsAdministrator();
     private int CurrentUserId => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
@@ -90,6 +91,12 @@ public sealed class EnquiriesController(DB db, ILogger<EnquiriesController> logg
             return View("Form", new EnquiryFormPageViewModel { Form = form });
         }
 
+        var adminIds = await db.Users.Where(user => user.Role == UserRole.Admin || user.Role == UserRole.SuperAdmin)
+            .Select(user => user.Id).ToListAsync();
+        await notifications.AddToUsersAsync(adminIds, NotificationType.Enquiry,
+            "New customer enquiry", $"{enquiry.Reference}: {enquiry.Subject}",
+            $"enquiry:new:{enquiry.CustomerEnquiryId}");
+        await db.SaveChangesAsync();
         TempData["EnquirySuccess"] = $"Enquiry {enquiry.Reference} was submitted. Our support team can now review it.";
         return RedirectToAction(nameof(Details), new { id = enquiry.CustomerEnquiryId });
     }

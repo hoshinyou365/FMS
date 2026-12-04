@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FMS.Controllers;
 
-[Authorize(Roles = "Customer,Freelancer")]
+[Authorize(Roles = "Customer,Freelancer,Admin,SuperAdmin")]
 public sealed class NotificationsController(DB db) : Controller
 {
     [HttpGet]
@@ -61,6 +61,13 @@ public sealed class NotificationsController(DB db) : Controller
         {
             notification.IsRead = true;
             await db.SaveChangesAsync();
+        }
+
+        if (User.IsAdministrator() && notification.EventKey.StartsWith("enquiry:new:", StringComparison.Ordinal))
+        {
+            var parts = notification.EventKey.Split(':');
+            if (parts.Length >= 3 && int.TryParse(parts[2], out var enquiryId))
+                return RedirectToAction("Details", "Enquiries", new { id = enquiryId });
         }
 
         if (notification.RelatedProjectId is int projectId)

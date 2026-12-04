@@ -468,3 +468,5 @@
         text-align: center;
     }
 }
+
+.freelancer-resume-visibility{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0;padding:16px;border:1px solid #dce5da;background:#f7faf5}.freelancer-resume-visibility label{font-weight:700}.freelancer-resume-visibility select{min-width:min(100%,360px);padding:11px;border:1px solid #cfdacf;background:#fff;color:#203b2b;border-radius:8px}.freelancer-current-file{display:flex;flex-wrap:wrap;align-items:center;gap:14px}.freelancer-current-file .freelancer-save-button{margin-left:auto}

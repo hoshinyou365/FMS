@@ -17,8 +17,11 @@
     }
     <form class="jobs-form" method="post" action="/Jobs/Create">
         @Html.AntiForgeryToken()
-        @await Html.PartialAsync("~/Views/Shared/_JobRequirements.cshtml", Model)
-        <section class="jobs-section progress-template-picker"
+        <details class="jobs-section job-create-stage" open>
+            <summary><span>01</span> Job Details <small>Describe the work, budget and deadline</small></summary>
+            @await Html.PartialAsync("~/Views/Shared/_JobRequirements.cshtml", Model)
+        </details>
+        <details class="jobs-section progress-template-picker job-create-stage" open
                  id="progress-template-picker"
                  data-templates="@JsonSerializer.Serialize(JobProgressTemplateCatalog.Templates)">
             <h2>Choose a Job Progress Template</h2>
@@ -44,7 +47,7 @@
                  data-initial-steps="@JsonSerializer.Serialize(Model.ProgressSteps)"
                  aria-live="polite"></div>
             <button class="jobs-inline-button" type="button" id="add-progress-step">Add job step</button>
-        </section>
+        </details>
         <div class="jobs-form-actions">
             <button class="jobs-button" type="submit">Publish job <span aria-hidden="true">→</span></button>
             <a class="jobs-text-link" href="/Jobs">Cancel</a>

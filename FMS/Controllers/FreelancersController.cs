@@ -22,6 +22,7 @@ public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles
             .Include(item => item.PortfolioItems)
             .SingleOrDefaultAsync(item => item.FreelancerId == userId, token);
 
+        ViewData["ResumeIsPublic"] = profile?.ResumeIsPublic ?? true;
         return View(profile is null ? new FreelancerMatchingForm() : new FreelancerMatchingForm
         {
             Description = profile.Description,
@@ -72,8 +73,26 @@ public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles
 
         await db.SaveChangesAsync(token);
 
-        TempData["MatchingProfileNotice"] = "Your CV was uploaded privately.";
+        TempData["MatchingProfileNotice"] = "Your CV was uploaded. It is public by default; you can lock it below.";
 
+        return RedirectToAction(nameof(MatchingProfile));
+    }
+
+    [Authorize(Roles = nameof(UserRole.Freelancer)), HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateResumeVisibility(bool isPublic, CancellationToken token)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Forbid();
+        var profile = await db.FreelancerProfiles.SingleOrDefaultAsync(item => item.FreelancerId == userId, token);
+        if (profile is null || profile.ResumeFileId is null)
+        {
+            TempData["MatchingProfileNotice"] = "Upload a CV before changing its visibility.";
+            return RedirectToAction(nameof(MatchingProfile));
+        }
+        profile.ResumeIsPublic = isPublic;
+        await db.SaveChangesAsync(token);
+        TempData["MatchingProfileNotice"] = isPublic
+            ? "Your CV is now public on your freelancer profile."
+            : "Your CV is locked. Only you, administrators and your contracted customer can access it.";
         return RedirectToAction(nameof(MatchingProfile));
     }
 
@@ -290,6 +309,7 @@ public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles
             .Include(item => item.User)
             .Include(item => item.FreelancerSkills).ThenInclude(item => item.Skill)
             .Include(item => item.PortfolioItems)
+            .Include(item => item.ResumeFile)
             .AsSplitQuery()
             .SingleOrDefaultAsync(item =>
                 item.FreelancerId == id &&
@@ -302,6 +322,8 @@ public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles
             ViewData["ReviewError"] = "This freelancer profile is unavailable.";
             return View("~/Views/Reviews/Error.cshtml");
         }
+
+        ViewData["IsOwnProfile"] = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var viewerId) && viewerId == id;
 
         var reviews = await ReviewQueries.PageAsync(
             ReviewQueries.Public(db.Reviews).Where(review =>

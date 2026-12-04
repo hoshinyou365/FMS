@@ -3,7 +3,7 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = $"Workspace — {Model.Job.Title}";
     ViewData["BodyClass"] = "workspace-page";
-    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/reviews.css", "/css/workspace-redesign.css" };
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/reviews.css" };
     var activeSteps = Model.Milestones.Where(step => step.Status != FMS.Models.MilestoneStatus.Cancelled).ToList();
     var currentProgress = Model.LatestProgressPercentage ?? 0;
     var canManageSteps = Model.IsOwner
@@ -11,39 +11,11 @@
         && !Model.Job.FinalSubmittedAtUtc.HasValue
         && !Model.Job.ProjectApprovedAtUtc.HasValue;
 }
-<main class="jobs-main fms-workspace-redesign @(Model.IsOwner ? "workspace-client-view" : "workspace-freelancer-view")">
-    <a class="jobs-back-link workspace-back-link" href="/Jobs/Details/@Model.Job.JobRequestId">&#8592; Project details</a>
-    <header class="workspace-hero">
-        <div class="workspace-hero-copy">
-            <p class="eyebrow">SHARED PROJECT WORKSPACE · @(Model.IsOwner ? "CLIENT VIEW" : "FREELANCER VIEW")</p>
-            <h1>@Model.Job.Title</h1>
-            <p class="jobs-lead">A shared place to manage project requirements, track progress, review submissions and keep communication organised.</p>
-        </div>
-        <div class="workspace-hero-actions">
-            @if (Model.CurrentContract is not null)
-            {
-                <a class="jobs-button jobs-button-secondary" href="/Contracts/Details/@Model.CurrentContract.ProjectContractId">View contract</a>
-            }
-        </div>
-    </header>
-    <section class="workspace-overview" aria-label="Project overview">
-        <article class="workspace-overview-card">
-            <span class="workspace-overview-label">Project status</span>
-            <strong>@(Model.ProjectIsComplete ? "Completed" : Model.Job.Status.ToString())</strong>
-        </article>
-        <article class="workspace-overview-card">
-            <span class="workspace-overview-label">Progress</span>
-            <strong>@currentProgress%</strong>
-        </article>
-        <article class="workspace-overview-card">
-            <span class="workspace-overview-label">Project steps</span>
-            <strong>@activeSteps.Count</strong>
-        </article>
-        <article class="workspace-overview-card">
-            <span class="workspace-overview-label">Agreed amount</span>
-            <strong>@((Model.AcceptedBidAmount ?? Model.Job.Budget)?.ToString("C") ?? "To be confirmed")</strong>
-        </article>
-    </section>
+<main class="jobs-main">
+    <a class="jobs-back-link" href="/Jobs/Details/@Model.Job.JobRequestId">&#8592; Project details</a>
+    <p class="eyebrow">SHARED PROJECT WORKSPACE</p>
+    <h1>@Model.Job.Title</h1>
+    <p class="jobs-lead">Job steps and submitted work are visible only to the client and hired freelancer.</p>
     @if (TempData["ContractNotice"] is string contractNotice)
     {
         <div class="jobs-notice" role="status">@contractNotice</div>
@@ -54,7 +26,7 @@
     }
     @if (Model.CurrentContract is not null)
     {
-        <section class="jobs-section workspace-panel workspace-contract-panel">
+        <section class="jobs-section">
             <div class="jobs-section-heading">
                 <h2>Project contract</h2>
                 <span>Version @Model.CurrentContract.Version</span>
@@ -68,7 +40,7 @@
         </section>
     }
 
-    <section class="jobs-section workspace-panel workspace-progress-panel" aria-labelledby="job-steps-title">
+    <section class="jobs-section" aria-labelledby="job-steps-title">
         <div class="jobs-section-heading">
             <h2 id="job-steps-title">Job steps &amp; progress</h2>
             @if (activeSteps.Count > 0)
@@ -116,6 +88,13 @@
             <div class="project-progress" role="progressbar" aria-label="Completed job steps" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@currentProgress">
                 <span style="width: @currentProgress%"></span>
             </div>
+            <div class="progress-step-indicators" aria-label="Job step completion">
+                @foreach (var progressStep in activeSteps)
+                {
+                    var progressDone = progressStep.Status is FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved;
+                    <span class="@(progressDone ? "is-done" : "is-pending")" title="@progressStep.Title">@(progressDone ? "✓" : progressStep.SortOrder.ToString())</span>
+                }
+            </div>
             @if (Model.JobDetails is not null)
             {
                 <p class="jobs-lead">Latest submitted progress: @currentProgress%.</p>
@@ -135,11 +114,20 @@
                         .Where(submission => submission.ProjectMilestoneId == step.ProjectMilestoneId)
                         .OrderByDescending(submission => submission.UploadedAtUtc)
                         .ToList();
-                    <article class="job-card workspace-step-card" data-card-link="@(Model.IsHiredFreelancer ? $"/Jobs/Step/{step.ProjectMilestoneId}" : "")" tabindex="@(Model.IsHiredFreelancer ? "0" : null)" role="@(Model.IsHiredFreelancer ? "link" : null)">
-                        <div class="job-card-top">
-                            <strong>@step.SortOrder. @step.Title</strong>
-                            <span class="job-status">@step.Status</span>
-                        </div>
+                    var isStepComplete = step.Status is FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved;
+                    <details class="job-card progress-step-card @(isStepComplete ? "is-complete" : "is-active")" open="@(!isStepComplete ? "open" : null)">
+                        <summary class="job-card-top">
+                            @if (Model.IsHiredFreelancer)
+                            {
+                                <a class="jobs-step-title-link" href="/Jobs/Step/@step.ProjectMilestoneId">@step.SortOrder. @step.Title</a>
+                            }
+                            else
+                            {
+                                <strong>@step.SortOrder. @step.Title</strong>
+                            }
+                            <span class="job-status">@(isStepComplete ? "✓ Completed · Show details" : step.Status.ToString())</span>
+                        </summary>
+                        <div class="progress-step-content">
                         @if (!string.IsNullOrWhiteSpace(step.Description))
                         {
                             <p class="job-detail-description">@step.Description</p>
@@ -169,6 +157,17 @@
                                     <p class="job-detail-description">@update.Author.FullName · @update.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")<br />@update.Content</p>
                                 }
                             </details>
+                        }
+
+                        @if (Model.IsHiredFreelancer)
+                        {
+                            <div class="job-card-actions">
+                                <a class="jobs-button jobs-button-small" href="/Jobs/Step/@step.ProjectMilestoneId">
+                                    @(step.Status is FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved
+                                        ? "View step"
+                                        : "Open step and update progress")
+                                </a>
+                            </div>
                         }
 
                         @if (canManageSteps
@@ -208,7 +207,8 @@
                                 <button class="jobs-inline-button" type="submit">Send revision request</button>
                             </form>
                         }
-                    </article>
+                        </div>
+                    </details>
                 }
             </div>
         }
@@ -216,7 +216,7 @@
 
     @if (Model.JobDetails is not null)
     {
-        <section class="jobs-section workspace-panel">
+        <section class="jobs-section">
             <h2>Earlier Job Details &amp; progress records</h2>
             <p class="jobs-lead">These records are preserved from the previous workflow and are read-only.</p>
             <article class="job-card">
@@ -249,7 +249,7 @@
 
     @if (Model.Job.FinalSubmittedAtUtc.HasValue)
     {
-        <section class="jobs-section workspace-panel">
+        <section class="jobs-section">
             <h2>Project completion</h2>
             <p class="jobs-lead">Final project submitted @Model.Job.FinalSubmittedAtUtc.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt"). The client reviews the final work first, then submits one payment for the agreed project budget.</p>
             @if (Model.IsOwner && !Model.ProjectIsComplete)
@@ -279,7 +279,7 @@
     }
     else if (Model.IsHiredFreelancer && Model.CanSubmitFinalProject)
     {
-        <section class="jobs-section workspace-panel workspace-submit-panel">
+        <section class="jobs-section">
             <form class="jobs-form" method="post" action="/Jobs/SubmitProject">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
@@ -291,7 +291,7 @@
     }
     else if (Model.IsOwner && Model.AcceptedBidAmount.HasValue && Model.CanProceedUnderContract)
     {
-        <section class="jobs-section workspace-panel">
+        <section class="jobs-section">
             <h2>Agreed project budget</h2>
             <p class="jobs-lead"><strong>@Model.AcceptedBidAmount.Value.ToString("C")</strong></p>
             <p class="jobs-lead">Payment is available once the freelancer submits the final project and you approve the work.</p>
@@ -301,7 +301,7 @@
     @if (Model.ProjectUpdates.Any(update => update.ProjectMilestoneId is null)
         || Model.ProjectSubmissions.Any(submission => submission.ProjectMilestoneId is null))
     {
-        <section class="jobs-section workspace-panel">
+        <section class="jobs-section">
             <h2>Earlier general project records</h2>
             @foreach (var update in Model.ProjectUpdates.Where(update => update.ProjectMilestoneId is null))
             {
@@ -330,7 +330,7 @@
 
     @if (Model.ProjectIsComplete)
     {
-        <section class="jobs-section workspace-panel workspace-review-panel">
+        <section class="jobs-section">
             <h2>Project complete</h2>
             <p>The client approved the final project and the full agreed payment was verified.</p>
             @if (Model.CanReviewProject)
@@ -339,7 +339,7 @@
             }
             @foreach (var review in Model.ProjectReviews)
             {
-                <article class="review-card workspace-review-card">
+                <article class="review-card">
                     <div class="review-card-top">
                         <strong>@review.Author.FullName</strong>
                         <p class="review-rating-line">
