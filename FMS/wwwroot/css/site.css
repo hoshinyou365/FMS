@@ -1258,6 +1258,7 @@ h1, h2 {
 
 .theme-toggle {
     display: inline-flex;
+    min-height: 36px;
     align-items: center;
     justify-content: center;
     gap: 7px;
@@ -1272,8 +1273,9 @@ h1, h2 {
     white-space: nowrap;
 }
 
-    .theme-toggle > span:first-child {
-        font-size: 15px;
+    .theme-toggle .workspace-icon {
+        width: 16px;
+        height: 16px;
     }
 
     .theme-toggle:hover {
@@ -1699,6 +1701,7 @@ h1, h2 {
     }
 
     .theme-toggle {
+        min-height: 44px;
         padding: 7px 9px;
     }
 

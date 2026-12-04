@@ -39,11 +39,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script>
+        let savedTheme;
         try {
-            if (localStorage.getItem("fms-theme") === "dark") {
-                document.documentElement.dataset.theme = "dark";
-            }
+            savedTheme = localStorage.getItem("fms-theme");
         } catch { }
+
+        if (savedTheme !== "light" && savedTheme !== "dark") {
+            savedTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+
+        document.documentElement.dataset.theme = savedTheme;
     </script>
 
     @if (ViewData["Description"] is string description)

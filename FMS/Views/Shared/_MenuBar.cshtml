@@ -34,8 +34,8 @@
         </nav>
 
         <div class="header-actions">
-            <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
-                <span aria-hidden="true">&#9681;</span>
+            <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false">
+                @await Html.PartialAsync("_WorkspaceIcon", "moon")
                 <span class="theme-toggle-label">Dark mode</span>
             </button>
             @if (isAuthenticated)
@@ -78,8 +78,8 @@ else if (headerVariant == "account")
                 @ViewData["AccountHeaderLink"]
             </a>
         </p>
-        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
-            <span aria-hidden="true">&#9681;</span>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false">
+            @await Html.PartialAsync("_WorkspaceIcon", "moon")
             <span class="theme-toggle-label">Dark mode</span>
         </button>
     </header>
@@ -265,8 +265,8 @@ else
 
         <div id="workspace-account" class="sidebar-bottom">
 
-            <button class="sidebar-link theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false">
-                <span aria-hidden="true">&#9681;</span>
+            <button class="sidebar-link theme-toggle" type="button" data-theme-toggle aria-pressed="false">
+                @await Html.PartialAsync("_WorkspaceIcon", "moon")
                 <span class="theme-toggle-label">Dark mode</span>
             </button>
 

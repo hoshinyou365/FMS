@@ -3,40 +3,45 @@ const cards = [...document.querySelectorAll(".gig-card")];
 const resultCount = document.querySelector(".results-count");
 const emptyState = document.querySelector(".empty-state");
 
-function updateThemeControls() {
-    const isDark = document.documentElement.dataset.theme === "dark";
+const themeKey = "fms-theme";
+const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+const themeButtons = document.querySelectorAll("[data-theme-toggle]");
+let themePreference;
 
-    for (const button of document.querySelectorAll("[data-theme-toggle]")) {
+try {
+    themePreference = localStorage.getItem(themeKey);
+} catch { }
+
+function applyTheme() {
+    const isDark = themePreference === "dark" || (themePreference !== "light" && systemTheme.matches);
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
+
+    for (const button of themeButtons) {
         button.setAttribute("aria-pressed", String(isDark));
-        button.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} mode`);
-        const label = button.querySelector(".theme-toggle-label");
-        if (label) {
-            label.textContent = isDark ? "Light mode" : "Dark mode";
-        }
     }
 }
 
-for (const button of document.querySelectorAll("[data-theme-toggle]")) {
+for (const button of themeButtons) {
     button.addEventListener("click", () => {
-        const isDark = document.documentElement.dataset.theme !== "dark";
-        document.documentElement.dataset.theme = isDark ? "dark" : "light";
+        themePreference = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
 
         try {
-            localStorage.setItem("fms-theme", isDark ? "dark" : "light");
+            localStorage.setItem(themeKey, themePreference);
         } catch { }
 
-        updateThemeControls();
+        applyTheme();
     });
 }
 
+systemTheme.addEventListener("change", applyTheme);
 window.addEventListener("storage", event => {
-    if (event.key === "fms-theme") {
-        document.documentElement.dataset.theme = event.newValue === "dark" ? "dark" : "light";
-        updateThemeControls();
+    if (event.storageArea === localStorage && (event.key === themeKey || event.key === null)) {
+        themePreference = event.newValue;
+        applyTheme();
     }
 });
 
-updateThemeControls();
+applyTheme();
 
 function updateResults(query = searchInput.value.trim().toLowerCase()) {
     let visibleCount = 0;

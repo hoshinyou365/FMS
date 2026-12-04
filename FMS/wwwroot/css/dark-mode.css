@@ -1,327 +1,578 @@
+/* Dark mode. The sheet follows the shared and page-specific styles. */
 html[data-theme="dark"] {
     color-scheme: dark;
-    --ink: #edf2ed;
-    --muted: #a8b4aa;
-    --line: #36443b;
-    --paper: #121914;
-    --white: #1b251e;
-    --green: #9dc5a5;
-    --lime: #c4ee76;
-    --coral: #ef9479;
-}
+    --paper: #101614;
+    --white: #19221e;
+    --ink: #eef4f0;
+    --muted: #b0c0b6;
+    --line: #34443c;
+    --green: #9fddb7;
+    --lime: #c7ed9d;
+    --coral: #ffab95;
+    --dark-raised: #202c26;
+    --dark-hover: #283831;
+    --dark-field: #121a16;
+    --dark-control: #677f71;
+    --dark-accent-hover: #b8efcb;
+    --dark-on-accent: #10271b;
+    --dark-success-bg: #19372a;
+    --dark-success: #a6e7bb;
+    --dark-warning-bg: #382d1c;
+    --dark-warning: #f6d18b;
+    --dark-danger-bg: #3b2422;
+    --dark-danger: #ffb7a9;
+    --dark-info-bg: #1f3342;
+    --dark-info: #b2ddfb;
+    --dark-violet-bg: #322941;
+    --dark-violet: #e2c9fb;
 
-html[data-theme="dark"] body {
-    background: #121914;
-    color: #edf2ed;
-}
+    /* Navigation and surfaces */
+    & :is(body, .customer-dashboard, .fms-home, .fms-home .discover, .about-section, .faq-section) {
+        background: var(--paper);
+        color: var(--ink);
+    }
 
-html[data-theme="dark"] .site-header.menu-bar,
-html[data-theme="dark"] .account-header.menu-bar {
-    border-color: #303d34;
-    background: #151e18;
-}
+    & :is(.directory-main, .freelancer-profile-container) {
+        color: var(--ink);
+    }
 
-html[data-theme="dark"] .main-nav a,
-html[data-theme="dark"] .sell-link,
-html[data-theme="dark"] .login-link,
-html[data-theme="dark"] .site-header .login-link,
-html[data-theme="dark"] .site-header .sell-link {
-    color: #d1dbd2;
-}
+    & :is(.site-header.menu-bar, .account-header.menu-bar, .workspace-sidebar) {
+        background: var(--white);
+        border-color: var(--line);
+    }
 
-html[data-theme="dark"] .account-header .wordmark,
-html[data-theme="dark"] .hero h1,
-html[data-theme="dark"] .section-heading h2,
-html[data-theme="dark"] .about-copy h2,
-html[data-theme="dark"] .faq-heading h2,
-html[data-theme="dark"] .how-step h3,
-html[data-theme="dark"] .gig-title,
-html[data-theme="dark"] .job-post-card .gig-title {
-    color: #edf2ed;
-}
+    & :is(.account-header .wordmark, .sidebar-brand, .sidebar-own-profile, .sidebar-profile-info strong) {
+        color: var(--ink);
+        border-color: var(--line);
+    }
 
-html[data-theme="dark"] .account-page,
-html[data-theme="dark"] .profile-page,
-html[data-theme="dark"] .workspace-page,
-html[data-theme="dark"] .admin-page {
-    background: #121914;
-    color: #edf2ed;
-}
+    & :is(.sidebar-brand span, .account-header .wordmark span) {
+        color: var(--coral);
+    }
 
-html[data-theme="dark"] .profile-page {
-    background: radial-gradient(ellipse at 86% 14%, rgba(196, 238, 118, .07), transparent 30rem), #121914;
-}
+    & :is(.main-nav a, .site-header .sell-link, .site-header .login-link, .sidebar-link) {
+        color: var(--muted);
+    }
 
-html[data-theme="dark"] .workspace-sidebar,
-html[data-theme="dark"] .profile-card,
-html[data-theme="dark"] .account-form-panel,
-html[data-theme="dark"] [class*="-card"],
-html[data-theme="dark"] [class*="-panel"],
-html[data-theme="dark"] .notification-popover {
-    border-color: #36443b;
-    background-color: #1b251e;
-    color: #edf2ed;
-}
+    & :is(.main-nav a, .site-header .sell-link, .site-header .login-link):hover {
+        color: var(--ink);
+    }
 
-html[data-theme="dark"] .sidebar-brand,
-html[data-theme="dark"] .sidebar-profile-info strong,
-html[data-theme="dark"] .profile-type strong,
-html[data-theme="dark"] .profile-card-heading h2,
-html[data-theme="dark"] .profile-summary-card h2,
-html[data-theme="dark"] .account-form-panel h2,
-html[data-theme="dark"] .profile-field label,
-html[data-theme="dark"] .professional-details-form .availability-panel strong,
-html[data-theme="dark"] .notification-popover-heading strong {
-    color: #edf2ed;
-}
+    & :is(.theme-toggle, .workspace-sidebar .notification-bell-link, .notification-bell-link,
+        .has-menu .workspace-menu-toggle, .notification-mark-one, .notification-mark-all) {
+        background: var(--dark-raised);
+        border-color: var(--dark-control);
+        color: var(--ink);
+    }
 
-html[data-theme="dark"] .sidebar-link,
-html[data-theme="dark"] .sidebar-profile-info span,
-html[data-theme="dark"] .profile-heading > div > p:last-child,
-html[data-theme="dark"] .profile-card-heading p,
-html[data-theme="dark"] .profile-summary-email,
-html[data-theme="dark"] .profile-tip p,
-html[data-theme="dark"] .account-intro > p:not(.eyebrow),
-html[data-theme="dark"] .form-subtitle,
-html[data-theme="dark"] .account-switch,
-html[data-theme="dark"] .job-post-description,
-html[data-theme="dark"] .faq-list details p {
-    color: #a8b4aa;
-}
+    & :is(.sidebar-link, .theme-toggle, .notification-bell-link, .workspace-sidebar .notification-bell-link,
+        .notification-mark-one, .notification-mark-all, .has-menu .workspace-menu-toggle):hover {
+        background: var(--dark-hover);
+        color: var(--ink);
+    }
 
-html[data-theme="dark"] .sidebar-link:hover,
-html[data-theme="dark"] .workspace-sidebar .notification-bell-link,
-html[data-theme="dark"] .notification-bell-link,
-html[data-theme="dark"] .profile-tip,
-html[data-theme="dark"] .professional-details-form .availability-panel,
-html[data-theme="dark"] .how-section {
-    border-color: #36443b;
-    background: #202c24;
-}
+    & .sidebar-link.is-active {
+        background: var(--dark-success-bg);
+        border-color: var(--line);
+        box-shadow: inset 2px 0 var(--green);
+        color: var(--green);
+    }
 
-html[data-theme="dark"] .profile-field input,
-html[data-theme="dark"] .professional-details-form .profile-field input:not([type="hidden"]),
-html[data-theme="dark"] .professional-details-form .profile-field textarea,
-html[data-theme="dark"] .professional-details-form .profile-field select,
-html[data-theme="dark"] .account-form > input,
-html[data-theme="dark"] .account-form > select,
-html[data-theme="dark"] .search-form,
-html[data-theme="dark"] .sort-button {
-    border-color: #435248;
-    background: #131b16;
-    color: #edf2ed;
-}
+    & .theme-toggle[aria-pressed="true"] {
+        background: var(--dark-success-bg);
+        border-color: var(--dark-control);
+        color: var(--green);
+    }
 
-html[data-theme="dark"] .hero,
-html[data-theme="dark"] .category-showcase,
-html[data-theme="dark"] .about-section,
-html[data-theme="dark"] .discover,
-html[data-theme="dark"] .faq-section {
-    background-color: #121914;
-}
+    & .theme-toggle[aria-pressed="true"]:hover {
+        background: var(--dark-hover);
+    }
 
-html[data-theme="dark"] .trust-strip,
-html[data-theme="dark"] .how-section {
-    border-color: #303d34;
-    background-color: #1a241d;
-}
+    & :is(.sidebar-bottom, .notification-popover-heading, .notification-popover li) {
+        border-color: var(--line);
+    }
 
-html[data-theme="dark"] .trust-strip,
-html[data-theme="dark"] .trust-strip > p,
-html[data-theme="dark"] .category-card,
-html[data-theme="dark"] .how-step {
-    color: #edf2ed;
-}
+    & :is(.account-form-panel, .access-denied-card, .info-card, .faq-accordion details,
+        .jobs-empty, .job-card, .job-detail-card, .jobs-form, .job-create-stage, .step-option,
+        .dashboard-summary, .dashboard-list, .dashboard-shortcuts a, .customer-action-card,
+        .customer-overview-card, .customer-discover-card, .customer-project-empty,
+        .customer-activity-item, .customer-profile-note, .freelancer-stat-card, .freelancer-quick-card,
+        .directory-search-section, .directory-filters, .directory-freelancer-card, .directory-empty-state,
+        .freelancer-profile-card, .freelancer-about-card, .freelancer-portfolio-card, .freelancer-service-card,
+        .freelancer-empty-state, .freelancer-empty-portfolio, .profile-card, .profile-summary-card,
+        .service-card, .service-detail-card, .service-manage-card, .service-main .jobs-empty, .service-form,
+        .service-filters, .recommendation-card, .recommendation-refine, .enquiry-inbox, .enquiry-workspace-label,
+        .enquiry-conversation, .enquiry-sidebar-card, .enquiry-confirm-card, .enquiry-counts a,
+        .review-section, .review-card, .admin-session, .admin-stats, .account-table-section,
+        .admin-account-summary, .admin-account-actions section, .admin-project-payment, .payment-breakdown,
+        .payment-history, .payment-checkout, .notification-item, .step-option .jobs-form) {
+        background: var(--white);
+        border-color: var(--line);
+        color: var(--ink);
+        box-shadow: none;
+    }
 
-html[data-theme="dark"] .category-card,
-html[data-theme="dark"] .category-web,
-html[data-theme="dark"] .category-writing,
-html[data-theme="dark"] .category-video,
-html[data-theme="dark"] .about-note,
-html[data-theme="dark"] .how-step {
-    border-color: #36443b;
-    background: #202c24;
-}
+    & :is(.notification-popover, .fms-home .hero-rating, .fms-home .hero-service-note, .fms-home .hero-checklist,
+        .freelancer-overview-card, .freelancer-add-portfolio, .freelancer-current-file,
+        .freelancer-portfolio-item, .freelancer-private-note, .freelancer-resume-visibility,
+        .profile-tip, .professional-details-form .availability-panel, .service-detail-meta > div,
+        .service-contact-note, .enquiry-guidance, .enquiry-awaiting, .enquiry-closed-note,
+        .enquiry-delete-preview, .review-summary, .review-empty-summary, .jobs-edit-details,
+        .info-hero, .customer-hero, .customer-welcome, .customer-art-card, .customer-hero-card, .about-note) {
+        background: var(--dark-raised);
+        border-color: var(--line);
+        color: var(--ink);
+    }
 
-html[data-theme="dark"] .category-card-number,
-html[data-theme="dark"] .category-card > span:nth-last-child(2),
-html[data-theme="dark"] .how-intro {
-    color: #a8b4aa;
-}
+    & .notification-popover {
+        box-shadow: 0 16px 40px rgb(0 0 0 / 42%);
+    }
 
-html[data-theme="dark"] .about-note p,
-html[data-theme="dark"] .faq-list summary {
-    color: #edf2ed;
-}
+    & :is(.notification-item.notification-unread, .notification-popover li.notification-unread) {
+        background: var(--dark-success-bg);
+        border-inline-start-color: var(--green);
+    }
 
-html[data-theme="dark"] .category-card-arrow,
-html[data-theme="dark"] .faq-list summary::after {
-    color: #b7d7bb;
-}
+    & .notification-popover li > a:hover {
+        background: var(--dark-hover);
+    }
 
-html[data-theme="dark"] .site-footer {
-    background: #0c120e;
-}
+    & :is(.dashboard-focus, .customer-action-featured, .freelancer-profile-hero, .fms-home .home-join-band, .join-band) {
+        background: linear-gradient(115deg, #1b3a2d, #14241d 75%);
+        border-color: var(--line);
+        color: var(--ink);
+    }
 
-html[data-theme="dark"] .join-band {
-    background: #203d30;
-}
+    & :is(.dashboard-shortcuts a, .customer-activity-item, .customer-profile-note,
+        .directory-freelancer-card, .freelancer-quick-card, .service-card):hover {
+        background-color: var(--dark-raised);
+        border-color: var(--dark-control);
+    }
 
-html[data-theme="dark"] .theme-toggle {
-    border-color: #526457;
-    background: transparent;
-    color: #d7e5d8;
-}
+    /* Text and links */
+    & :is(h1, h2, h3, .job-card h2 a, .service-card h2 a, .service-manage-card h2 a,
+        .profile-type strong, .profile-tip strong, .enquiry-sidebar-card dd, .review-content,
+        .account-table td:first-child strong, .notification-popover-heading strong, .notification-popover li strong,
+        .professional-details-form .availability-panel strong, .freelancer-overview-card strong,
+        .customer-activity-copy strong, .customer-profile-note strong, .enquiry-subject-link) {
+        color: var(--ink);
+    }
 
-html[data-theme="dark"] .theme-toggle:hover,
-html[data-theme="dark"] .sidebar-link:hover {
-    background: #26352b;
-}
+    & :is(.eyebrow, .sidebar-profile-info span, .sidebar-section-label, .account-header p, .account-intro > p,
+        .form-subtitle, .account-switch, .remember-option, .access-denied-description, .access-denied-footer p,
+        .fms-home .hero-intro, .popular-searches > span, .fms-home .trust-feature small, .hero-bottomline,
+        .trust-strip > p, .trust-stat > span, .trust-strip > span, .about-note-caption,
+        .category-card-number, .category-card > span:nth-last-child(2), .results-count,
+        .job-post-header, .job-post-client, .seller-level, .rating-total, .starting-price, .browse-more > span,
+        .fms-home .home-service-seller, .fms-home .home-delivery, .info-hero p, .info-card p, .info-card li,
+        .faq-accordion p, .jobs-lead, .jobs-heading p, .jobs-empty p, .job-date, .job-description,
+        .job-detail-description, .job-client, .job-meta, .job-next-description, .job-create-stage > summary small,
+        .dashboard-summary dt, .dashboard-list .workspace-task p, .customer-welcome-text,
+        .customer-hero-copy > p:not(.customer-hero-eyebrow), .customer-hero-eyebrow, .customer-v2-eyebrow,
+        .customer-v2-heading > div > p:last-child, .customer-action-card p, .customer-action-number,
+        .customer-overview-label, .customer-overview-card small, .customer-project-empty p,
+        .customer-discover-info > span, .customer-discover-info p, .customer-activity-copy small,
+        .customer-profile-note p, .freelancer-welcome .workspace-intro, .freelancer-stat-card > span,
+        .freelancer-stat-card p, .freelancer-quick-card p, .directory-heading p:not(.eyebrow),
+        .directory-filter-note, .directory-results-heading p, .directory-sort-label, .directory-description,
+        .directory-no-skills, .directory-empty-state p, .freelancer-section-heading > p:last-child,
+        .overview-label, .freelancer-about-card p, .portfolio-card-content p, .service-card-meta,
+        .profile-heading > div > p:last-child, .profile-card-heading p, .profile-summary-email,
+        .profile-photo-controls p, .profile-type div span, .profile-tip p,
+        .professional-details-form .profile-field small, .professional-details-form .availability-panel p,
+        .ai-introduction-help, .service-results-heading > span, .service-description, .service-manage-copy > p,
+        .service-form-field small, .service-detail-meta span, .service-contact-note p, .jobs-form small,
+        .recommendation-score-help, .recommendation-status, .recommendation-summary, .recommendation-explanation,
+        .recommendation-facts dt, .recommendation-facts dd, .enquiry-table td, .enquiry-reference,
+        .enquiry-reference > span, .enquiry-customer-cell > span, .enquiry-date time span, .enquiry-pagination,
+        .enquiry-field-help, .enquiry-help-note, .enquiry-guidance p, .enquiry-guidance li, .enquiry-guidance-note,
+        .enquiry-author-label, .enquiry-original-label, .enquiry-message time, .enquiry-message-content,
+        .enquiry-sidebar-card dt, .enquiry-sidebar-note, .enquiry-contact > span, .enquiry-footer, .priority-low,
+        .review-score-count, .review-distribution li, .review-rating-line, .admin-subtitle, .admin-stat span,
+        .table-heading-row > div > span, .account-table td, .account-table td:first-child > span, .admin-account-actions p,
+        .admin-change-form small, .role-locked, .admin-footnote, .admin-project-payment p,
+        .notification-popover time, .notification-item time) {
+        color: var(--muted);
+    }
 
-html[data-theme="dark"] .sidebar-link.is-active {
-    background: #315a43;
-    color: #fff;
-}
+    /* The source admin stylesheet marks these declarations important. */
+    & :is(.joined-date, .no-accounts) {
+        color: var(--muted) !important;
+    }
 
-html[data-theme="dark"] .account-header p,
-html[data-theme="dark"] .account-header p a {
-    color: #d7e5d8;
-}
+    & :is(.account-header p a, .account-switch a, .access-denied-footer span, .fms-home .hero h1 em,
+        .account-intro h1 em, .popular-searches a, .gig-title:hover, .job-card h2 a:hover,
+        .jobs-nav-link, .jobs-back-link, .jobs-text-link, .jobs-add-step-trigger, .jobs-step-title-link,
+        .service-main .jobs-text-link, .service-form .jobs-text-link, .service-card .jobs-text-link,
+        .service-card .service-price, .service-detail-meta strong, .customer-all-projects,
+        .customer-v2-view-link, .customer-home-link, .customer-card-link, .customer-overview-card > strong,
+        .customer-discover-info strong, .customer-activity-arrow, .customer-profile-note a,
+        .customer-secondary-action, .customer-btn-secondary, .customer-hero h1 em, .customer-welcome h1 em,
+        .freelancer-stat-card h2, .freelancer-quick-card strong, .freelancer-dashboard .back-home,
+        .directory-empty-state a, .directory-clear-button, .directory-filter-heading a, .freelancer-back-link,
+        .portfolio-card-links a, .service-card-meta span:first-child, .profile-back-link, .profile-cancel,
+        .notification-popover-heading a, .enquiry-view-link, .enquiry-contact a, .admin-workflows a, .superadmin-main a) {
+        color: var(--green);
+    }
 
-html[data-theme="dark"] .account-intro h1 em,
-html[data-theme="dark"] .hero h1 em {
-    color: #a9d2ad;
-}
+    & :is(.jobs-nav-link, .jobs-back-link, .jobs-text-link, .jobs-step-title-link, .customer-all-projects,
+        .customer-v2-view-link, .customer-home-link, .freelancer-back-link, .portfolio-card-links a,
+        .profile-back-link, .notification-popover-heading a, .enquiry-view-link, .enquiry-contact a):hover {
+        color: var(--dark-accent-hover);
+        text-decoration: underline;
+        text-underline-offset: .2em;
+    }
 
-/* Unified dark surfaces and accessible contrast across every FMS module. */
-html[data-theme="dark"] {
-    --fms-dark-bg: #0d1711;
-    --fms-dark-surface: #14251a;
-    --fms-dark-raised: #1a3021;
-    --fms-dark-hover: #23402c;
-    --fms-dark-border: #34513d;
-    --fms-dark-text: #f0f6ef;
-    --fms-dark-muted: #bdcdbf;
-    --fms-dark-green: #b8dfbd;
-    --fms-dark-accent: #c7ed8b;
-}
-html[data-theme="dark"] body,
-html[data-theme="dark"] .workspace-content,
-html[data-theme="dark"] .jobs-main,
-html[data-theme="dark"] .review-main,
-html[data-theme="dark"] .enquiry-main,
-html[data-theme="dark"] .recommendations-main,
-html[data-theme="dark"] .info-main {
-    background: var(--fms-dark-bg) !important;
-    color: var(--fms-dark-text) !important;
-}
-html[data-theme="dark"] :is(h1,h2,h3,h4,h5,h6,strong,b,legend,summary,label,th),
-html[data-theme="dark"] :is(.jobs-heading h1,.jobs-section h2,.jobs-section h3,.section-title,.page-title,.card-title) {
-    color: var(--fms-dark-text) !important;
-}
-html[data-theme="dark"] :is(p,small,span,li,dd,dt,.muted,.text-muted,.jobs-lead,.jobs-description,.form-hint,.help-text,.eyebrow) {
-    color: var(--fms-dark-muted);
-}
-html[data-theme="dark"] :is(a,.jobs-text-link,.freelancer-back-link) { color: #bfe8c5; }
-html[data-theme="dark"] :is(a:hover,.jobs-text-link:hover) { color: var(--fms-dark-accent); }
-html[data-theme="dark"] :is(article,section,aside,.card,.panel,.modal-content,.dropdown-menu,.table-responsive,
-    .jobs-card,.jobs-section,.jobs-form,.job-card,.job-post-card,.job-detail-card,.job-proposal-card,
-    .freelancer-profile-card,.freelancer-overview-card,.freelancer-about-card,.freelancer-portfolio-card,
-    .freelancer-portfolio-item,.service-card,.service-detail-card,.service-detail-panel,.service-info-card,
-    .recommendation-card,.recommendation-refine,.recommendation-constraints,.enquiry-card,.enquiry-stat-card,
-    .enquiry-detail-card,.enquiry-reply-card,.review-card,.review-panel,.profile-card,.account-form-panel,
-    .admin-card,.admin-panel,.workspace-panel,.workspace-card,.notification-popover,.notification-item,
-    .contract-card,.contract-section,.payment-card,.progress-card,.progress-step,.milestone-card) {
-    background-color: var(--fms-dark-surface) !important;
-    border-color: var(--fms-dark-border) !important;
-    color: var(--fms-dark-text) !important;
-    box-shadow: 0 10px 28px rgb(0 0 0 / 16%);
-}
-html[data-theme="dark"] :is(.jobs-card,.job-card,.job-post-card,.freelancer-profile-card,.recommendation-card,
-    .service-card,.service-detail-card,.enquiry-card,.review-card,.contract-card,.workspace-card) :is(p,span,small,li,dd) {
-    color: var(--fms-dark-muted) !important;
-}
-html[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select,
-    .jobs-form input,.jobs-form textarea,.jobs-form select,.form-control,.custom-select) {
-    background: #0d1b12 !important;
-    color: var(--fms-dark-text) !important;
-    border: 1px solid #49634f !important;
-    color-scheme: dark;
-}
-html[data-theme="dark"] input::placeholder,
-html[data-theme="dark"] textarea::placeholder { color: #94a99a !important; opacity: 1; }
-html[data-theme="dark"] select option { background: #14251a; color: #f0f6ef; }
-html[data-theme="dark"] :is(input,textarea,select,button,a,summary):focus-visible {
-    outline: 3px solid #c7ed8b !important;
-    outline-offset: 2px;
-}
-html[data-theme="dark"] :is(button,.jobs-primary-button,.jobs-submit-button,.freelancer-save-button,
-    .join-button,.service-action-button,.recommendation-button) {
-    background: #326344 !important;
-    border-color: #568365 !important;
-    color: #fff !important;
-}
-html[data-theme="dark"] :is(button:hover,.jobs-primary-button:hover,.jobs-submit-button:hover,
-    .freelancer-save-button:hover,.join-button:hover) { background: #407a53 !important; }
-html[data-theme="dark"] :is(.badge,.status-badge,.recommendation-badge,.freelancer-skill-tag,
-    .service-category,.job-status,.enquiry-status) {
-    background: #294633 !important;
-    border-color: #496c52 !important;
-    color: #e0f4df !important;
-}
-html[data-theme="dark"] :is(table,thead,tbody,tr,td,th) { background-color: transparent !important; color: var(--fms-dark-text) !important; border-color: var(--fms-dark-border) !important; }
-html[data-theme="dark"] table thead th { background: #1d3525 !important; }
-html[data-theme="dark"] tr:nth-child(even) td { background: rgb(255 255 255 / 2%) !important; }
-html[data-theme="dark"] hr,
-html[data-theme="dark"] :is(.divider,.section-divider) { border-color: var(--fms-dark-border) !important; }
-html[data-theme="dark"] :is(.alert-success,.notice-success,.enquiry-success) { background: #193b27 !important; border-color: #3e7950 !important; color: #dff4df !important; }
-html[data-theme="dark"] :is(.alert-danger,.notice-error,.enquiry-error,.recommendation-error) { background: #44251f !important; border-color: #8a5142 !important; color: #ffe5dc !important; }
-html[data-theme="dark"] :is(.recommendation-score,.recommendation-skills li,.recommendation-uncertainties,
-    .freelancer-private-note,.freelancer-current-file,.freelancer-file-info,.service-detail-meta > div,
-    .enquiry-notice,.progress-summary,.job-progress-summary) { background: #1d3525 !important; color: var(--fms-dark-text) !important; border-color: var(--fms-dark-border) !important; }
-html[data-theme="dark"] .recommendation-card h3,
-html[data-theme="dark"] .recommendation-toolbar h2,
-html[data-theme="dark"] .recommendation-constraints legend,
-html[data-theme="dark"] .recommendation-refine > summary { color: var(--fms-dark-text) !important; }
-html[data-theme="dark"] .recommendation-score-help,
-html[data-theme="dark"] .recommendation-status,
-html[data-theme="dark"] .recommendation-summary,
-html[data-theme="dark"] .recommendation-explanation,
-html[data-theme="dark"] .recommendation-facts dd,
-html[data-theme="dark"] .recommendation-facts dt { color: var(--fms-dark-muted) !important; }
-html[data-theme="dark"] .recommendation-card { padding: 20px 22px; }
-html[data-theme="dark"] .recommendation-list { gap: 14px; }
-html[data-theme="dark"] .recommendation-card h3 { font-size: 19px; }
-html[data-theme="dark"] .recommendation-score { min-width: 82px; padding: 8px; }
-html[data-theme="dark"] .recommendation-score strong { font-size: 24px; }
-html[data-theme="dark"] .recommendation-facts { margin: 12px 0; padding-top: 12px; gap: 10px; }
-html[data-theme="dark"] .sidebar-own-profile { color: inherit; text-decoration: none; }
-html[data-theme="dark"] .sidebar-own-profile strong { color: var(--fms-dark-text) !important; }
-html[data-theme="dark"] .info-hero,.info-card,.faq-accordion details { background: var(--fms-dark-surface) !important; border-color: var(--fms-dark-border) !important; color: var(--fms-dark-text) !important; }
-html[data-theme="dark"] .info-hero h1,.info-card h2,.faq-accordion summary { color: var(--fms-dark-text) !important; }
-html[data-theme="dark"] .info-hero p,.info-card p,.faq-accordion p { color: var(--fms-dark-muted) !important; }
-@media (prefers-reduced-motion: no-preference) {
-    html[data-theme="dark"] :is(.card,.panel,.jobs-card,.recommendation-card,.service-card) { transition: background-color .18s ease, border-color .18s ease, transform .18s ease; }
-}
+    /* Forms and actions */
+    & :is(input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"],
+        [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea,
+        .search-form, .directory-search-input) {
+        background: var(--dark-field);
+        border-color: var(--dark-control);
+        color: var(--ink);
+    }
 
-html[data-theme="dark"] :is(.service-filters,.service-results-heading,.service-contact-note,.job-management,
-    .jobs-list,.freelancer-profile-hero,.freelancer-profile-section,.freelancer-portfolio-grid,
-    .freelancer-profile-header,.freelancer-directory-card,.profile-summary-card,.profile-tip,
-    .account-form,.account-intro,.notification-list,.notification-row,.enquiry-toolbar,
-    .enquiry-filters,.recommendation-results,.service-form,.service-detail-actions,
-    .freelancer-resume-visibility,.freelancer-current-file,.freelancer-portfolio-item) {
-    background-color: var(--fms-dark-surface) !important;
-    border-color: var(--fms-dark-border) !important;
-    color: var(--fms-dark-text) !important;
-}
-html[data-theme="dark"] :is(.service-filters label,.service-results-heading h2,.freelancer-section-heading h2,
-    .freelancer-profile-heading h1,.freelancer-profile-introduction h2,.service-detail-card h1,
-    .service-detail-card h2,.job-card h2,.job-card h3,.enquiry-detail-card h1) { color: var(--fms-dark-text) !important; }
-html[data-theme="dark"] .service-card-image,
-html[data-theme="dark"] .service-detail-image { background: #20382a !important; }
-html[data-theme="dark"] .freelancer-resume-visibility select { background: #0d1b12 !important; color: var(--fms-dark-text) !important; border-color: var(--fms-dark-border) !important; }
-html[data-theme="dark"] .sidebar-avatar-link { text-decoration: none; }
+    & .professional-details-form .profile-field input:not([type="hidden"], [type="checkbox"], [type="radio"]) {
+        background: var(--dark-field);
+        border-color: var(--dark-control);
+        color: var(--ink);
+    }
 
-html[data-theme="dark"] body :is([class*="card"],[class*="panel"],[class*="box"],[class*="tile"],[class*="popover"],[class*="dropdown"]){background-color:var(--fms-dark-surface)!important;border-color:var(--fms-dark-border)!important;color:var(--fms-dark-text)!important}
-html[data-theme="dark"] body :is([class*="card"],[class*="panel"],[class*="box"],[class*="tile"]) :is(h1,h2,h3,h4,h5,h6,strong,label,th){color:var(--fms-dark-text)!important}
-html[data-theme="dark"] body :is([class*="card"],[class*="panel"],[class*="box"],[class*="tile"]) :is(p,small,li,dd,dt){color:var(--fms-dark-muted)!important}
+    & :is(.search-form, .directory-search-input) input {
+        background: transparent;
+        border-color: transparent;
+    }
+
+    & :is(input, textarea)::placeholder {
+        color: var(--muted);
+        opacity: 1;
+    }
+
+    & :is(input, select, textarea):focus,
+    & :is(.search-form, .directory-search-input):focus-within {
+        border-color: var(--green);
+    }
+
+    & :is(.jobs-form, .freelancer-field, .freelancer-upload-form, .profile-field) :is(input, select, textarea):focus,
+    & .professional-details-form .profile-field :is(input, select, textarea):focus {
+        background: var(--dark-field);
+        border-color: var(--green);
+    }
+
+    & :is(label, .jobs-form label, .job-management label, .enquiry-filters label,
+        .enquiry-status-form label, .freelancer-field label, .freelancer-upload-form label,
+        .professional-details-form .profile-field > label:not(.availability-toggle)) {
+        color: var(--ink);
+    }
+
+    & :is(.profile-field label span, .profile-field small) {
+        color: var(--muted);
+    }
+
+    & input:is([type="checkbox"], [type="radio"], [type="range"]) {
+        accent-color: var(--green);
+    }
+
+    & :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+    & .freelancer-availability-toggle input:focus-visible + .freelancer-toggle-track,
+    & .professional-details-form .availability-toggle input:focus-visible + .availability-slider,
+    & .review-star-options input:focus-visible + span {
+        outline: 2px solid var(--lime);
+        outline-offset: 3px;
+    }
+
+    & :is(.site-header .join-button, .search-form button, .account-submit, .access-denied-primary,
+        .jobs-button, .jobs-add-step-icon, .customer-primary-action, .customer-btn-primary,
+        .freelancer-primary-btn, .freelancer-save-button, .directory-search-button, .directory-view-button,
+        .admin-filters button, .role-update-form button, .admin-change-form button, .admin-payment-actions button,
+        .focus-button, .join-band-button, .fms-home .home-join-actions .join-band-button,
+        .enquiry-skip, .review-skip, .review-star-options input:checked + span, .notification-filters a.selected,
+        .review-rating-filters a[aria-current], .enquiry-counts [aria-current="page"]):not(:where(
+        .jobs-button-secondary, .jobs-danger-button, .admin-payment-reject)) {
+        background: var(--green);
+        border-color: var(--green);
+        color: var(--dark-on-accent);
+    }
+
+    & :is(.site-header .join-button, .search-form button, .account-submit, .access-denied-primary,
+        .jobs-button, .customer-primary-action, .customer-btn-primary, .freelancer-primary-btn,
+        .freelancer-save-button, .directory-search-button, .directory-view-button, .admin-filters button,
+        .role-update-form button, .admin-change-form button, .admin-payment-actions button, .focus-button,
+        .join-band-button, .fms-home .home-join-actions .join-band-button):hover:not(:where(
+        .jobs-button-secondary, .jobs-danger-button, .admin-payment-reject)) {
+        background: var(--dark-accent-hover);
+        border-color: var(--dark-accent-hover);
+        color: var(--dark-on-accent);
+    }
+
+    & :is(.search-form button span, .customer-primary-action span, .freelancer-save-button span,
+        .jobs-button span, .service-main .jobs-button span, .service-form .jobs-button span,
+        .review-star-options input:checked + span > span) {
+        color: inherit;
+    }
+
+    & :is(.jobs-button.jobs-button-secondary, .jobs-inline-button, .ai-generate-button, .profile-photo-button,
+        .freelancer-secondary-btn, .freelancer-service-button, .fms-home .home-join-actions .home-find-button,
+        .browse-button) {
+        background: transparent;
+        border-color: var(--dark-control);
+        color: var(--ink);
+    }
+
+    & :is(.jobs-button.jobs-button-secondary, .jobs-inline-button, .ai-generate-button, .profile-photo-button,
+        .freelancer-secondary-btn, .freelancer-service-button, .fms-home .home-join-actions .home-find-button,
+        .browse-button, .enquiry-view-link, .review-rating-filters a:not([aria-current])):hover,
+    & .review-star-options label:hover > input:not(:checked) + span {
+        background: var(--dark-hover);
+        border-color: var(--green);
+        color: var(--ink);
+    }
+
+    & :is(.jobs-danger-button, .freelancer-delete-button, .admin-payment-actions .admin-payment-reject) {
+        background: var(--dark-danger-bg);
+        border: 1px solid var(--dark-danger);
+        color: var(--dark-danger);
+    }
+
+    & :is(.jobs-danger-button, .freelancer-delete-button, .admin-payment-actions .admin-payment-reject):hover {
+        background: var(--dark-danger);
+        border-color: var(--dark-danger);
+        color: var(--paper);
+    }
+
+    & :is(button, input, select, textarea):disabled {
+        opacity: .65;
+        cursor: not-allowed;
+    }
+
+    & :is(.freelancer-toggle-track, .professional-details-form .availability-slider) {
+        background: var(--dark-control);
+    }
+
+    & :is(.freelancer-availability-toggle input:checked + .freelancer-toggle-track,
+        .professional-details-form .availability-toggle input:checked + .availability-slider) {
+        background: var(--green);
+    }
+
+    & .freelancer-toggle-track::after,
+    & .professional-details-form .availability-slider::before {
+        background: var(--paper);
+    }
+
+    /* Status badges and feedback */
+    & :is(.job-status, .service-category, .service-state.is-active, .directory-availability.is-available,
+        .freelancer-file-status, .password-reset-notice, .profile-success, .freelancer-profile-notice,
+        .recommendation-badge, .recommendation-score, .recommendation-notice, .enquiry-notice, .enquiry-status-resolved,
+        .review-notice, .admin-notice, .status-active, .status-completed, .payment-notice, .payment-success-note,
+        .jobs-notice, .workspace-next) {
+        background: var(--dark-success-bg);
+        border-color: var(--dark-success);
+        color: var(--dark-success);
+    }
+
+    & :is(.job-status.status-inprogress, .enquiry-status-inprogress, .revision-feedback, .review-hidden,
+        .role-admin, .recommendation-uncertainties, .payment-manual-warning, .payment-pending-note) {
+        background: var(--dark-warning-bg);
+        border-color: var(--dark-warning);
+        color: var(--dark-warning);
+    }
+
+    & :is(.form-validation, .service-form-main .form-validation, .job-status.status-cancelled,
+        .service-state.is-inactive, .enquiry-notice.enquiry-error, .recommendation-error, .freelancer-profile-error,
+        .review-notice.review-error, .status-suspended, .admin-notice.admin-error, .payment-error,
+        .enquiry-confirm-symbol, .access-denied-icon) {
+        background: var(--dark-danger-bg);
+        border-color: var(--dark-danger);
+        color: var(--dark-danger);
+    }
+
+    & :is(.role-freelancer, .enquiry-status-open) {
+        background: var(--dark-info-bg);
+        border-color: var(--dark-info);
+        color: var(--dark-info);
+    }
+
+    & .role-superadmin {
+        background: var(--dark-violet-bg);
+        color: var(--dark-violet);
+    }
+
+    & :is(.job-status.status-closed, .enquiry-status-closed, .directory-availability.is-unavailable, .role-customer,
+        .freelancer-skill-tag, .directory-skill-tag, .recommendation-skills li, .progress-step-indicators span,
+        .jobs-section-heading > span, .job-create-stage > summary span, .enquiry-counts strong) {
+        background: var(--dark-raised);
+        border-color: var(--line);
+        color: var(--muted);
+    }
+
+    & .progress-step-indicators .is-done,
+    & .progress-step-card.is-complete > .job-card-top {
+        background: var(--dark-success-bg);
+        border-color: var(--dark-success);
+        color: var(--dark-success);
+    }
+
+    & .enquiry-counts [aria-current="page"] strong {
+        background: var(--dark-on-accent);
+        color: var(--green);
+    }
+
+    & :is(.payment-status-successful, .ai-introduction-status.is-success) {
+        color: var(--dark-success);
+    }
+
+    & :is(.payment-status-pending, .admin-payment-status, .milestone-payment-required, .review-stars-fill,
+        .access-denied-card .eyebrow, .gig-rating > span:first-child) {
+        color: var(--dark-warning);
+    }
+
+    & :is(.jobs-main .field-validation-error, .profile-field-error, .profile-field > span,
+        .ai-introduction-status.is-error, .enquiry-field-error, .review-field-error, .enquiry-delete-link,
+        .review-danger-link, .payment-status-failed, .priority-high) {
+        color: var(--dark-danger);
+    }
+
+    & .progress-step-card.is-complete {
+        border-inline-start-color: var(--dark-success);
+    }
+
+    & :is(.account-table th, .enquiry-table th) {
+        background: var(--dark-raised);
+        color: var(--muted);
+    }
+
+    & :is(.account-table th, .account-table td, .enquiry-table th, .enquiry-table td, .job-meta,
+        .job-management, .project-contract-strip, .recommendation-facts, .review-entry, .payment-record) {
+        border-color: var(--line);
+    }
+
+    & :is(.enquiry-table, .account-table) tbody tr:hover {
+        background: var(--dark-raised);
+    }
+
+    & :is(.project-progress, .review-distribution meter) {
+        background: var(--dark-raised);
+    }
+
+    & .project-progress span {
+        background: var(--green);
+    }
+
+    & .review-stars-display {
+        color: var(--dark-control);
+    }
+
+    & .review-distribution meter::-webkit-meter-bar {
+        background: var(--dark-hover);
+        border-color: var(--line);
+    }
+
+    /* Marketplace accents and media */
+    & .fms-home .hero {
+        background: radial-gradient(ellipse at 20% 28%, #1b3126, transparent 62%), var(--paper);
+    }
+
+    & .hero::before {
+        background: var(--line);
+    }
+
+    & :is(.fms-home .trust-strip, .how-section) {
+        background: var(--white);
+        border-color: var(--line);
+    }
+
+    & :is(.fms-home .hero-pill, .fms-home .hero-note-icon, .fms-home .hero-checklist b, .fms-home .trust-icon,
+        .fms-home .seller-avatar, .sidebar-avatar, .directory-avatar, .profile-avatar, .profile-type-mark,
+        .freelancer-profile-avatar, .freelancer-file-icon, .service-card-symbol, .customer-action-icon,
+        .customer-overview-icon, .customer-empty-icon, .customer-activity-icon, .enquiry-empty-symbol,
+        .enquiry-avatar, .enquiry-staff-message, .customer-discover-art, .portfolio-card-icon) {
+        background: var(--dark-success-bg);
+        border-color: var(--line);
+        color: var(--green);
+    }
+
+    & .enquiry-staff-message .enquiry-avatar,
+    & .customer-action-featured .customer-action-icon {
+        background: var(--green);
+        color: var(--dark-on-accent);
+    }
+
+    & :is(.hero-note, .notification-count, .band-stamp) {
+        color: var(--dark-on-accent);
+    }
+
+    & :is(.fms-home .popular-searches a, .fms-home .home-service-card, .gig-card:not(.job-post-card),
+        .job-post-card, .how-step, .fms-home .home-service-category, .fms-home .category-cards .category-card) {
+        background: var(--white);
+        border-color: var(--line);
+        color: var(--ink);
+    }
+
+    & :is(.fms-home .popular-searches a, .fms-home .category-card, .fms-home .home-service-card):hover {
+        background: var(--dark-raised);
+        border-color: var(--dark-control);
+    }
+
+    & .fms-home .service-filter-links a {
+        color: var(--green);
+    }
+
+    & .fms-home .service-filter-links a:is(.is-active, :hover) {
+        background: var(--green);
+        border-color: var(--green);
+        color: var(--dark-on-accent);
+    }
+
+    & .fms-home .category-design { --category-accent: var(--coral); }
+    & .fms-home .category-writing { --category-accent: var(--dark-info); }
+    & .fms-home .category-marketing { --category-accent: var(--dark-warning); }
+    & .fms-home .category-video { --category-accent: var(--dark-violet); }
+
+    & .fms-home .category-cards-six .category-card .category-symbol {
+        color: var(--category-accent, var(--green));
+    }
+
+    & :is(.customer-art-symbol, .customer-art-spark, .customer-hero-spark, .customer-hero-card strong,
+        .freelancer-quick-card > span, .directory-experience, .profile-step, .profile-tip > span) {
+        color: var(--coral);
+    }
+
+    & :is(.customer-art-label, .customer-hero-card > span) {
+        color: var(--muted);
+    }
+
+    & :is(.customer-art-caption, .customer-art-spark-two, .customer-hero-card p, .customer-discover-art span) {
+        color: var(--green);
+    }
+
+    & .customer-discover-art.design-art span {
+        color: var(--coral);
+    }
+
+    & :is(.category-card-arrow, .how-step > span, .customer-overview-icon.orange, .customer-discover-art.design-art) {
+        background: var(--dark-raised);
+        color: var(--green);
+    }
+
+    & :is(.fms-home .home-service-image, .gig-image, .service-card-image, .service-detail-image) {
+        background-color: var(--dark-raised);
+    }
+
+    & :is(.site-footer, .fms-home .home-footer) {
+        background: #0c120f;
+        border-color: var(--line);
+    }
+
+    & .account-art {
+        background: linear-gradient(135deg, #234035, #2b5a46);
+    }
+
+    & .freelancer-profile-page {
+        --fp-text: var(--ink);
+        --fp-green: var(--green);
+        --fp-muted: var(--muted);
+        --fp-orange: var(--coral);
+        --fp-cream: var(--dark-raised);
+        --fp-border: var(--line);
+    }
+}
