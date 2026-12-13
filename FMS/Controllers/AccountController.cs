@@ -310,6 +310,7 @@ public sealed class AccountController(
                     .ThenInclude(item => item.Skill)
                 .Include(item => item.ResumeFile)
                 .Include(item => item.PortfolioItems)
+                .AsSplitQuery()
                 .SingleOrDefaultAsync(
                     item => item.FreelancerId == user.Id, token);
 
@@ -357,6 +358,7 @@ public sealed class AccountController(
             .Include(item => item.FreelancerSkills).ThenInclude(item => item.Skill)
             .Include(item => item.Services)
             .Include(item => item.PortfolioItems)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(item => item.FreelancerId == userId, token);
 
         if (profile is null)

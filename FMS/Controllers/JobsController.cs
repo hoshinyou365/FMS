@@ -31,6 +31,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             .Include(job => job.Contracts)
             .Include(job => job.ProjectPayments);
         if (!isCustomer) query = query.Include(job => job.CustomerProfile).ThenInclude(profile => profile.User);
+        query = query.AsSplitQuery();
         var jobs = await query.OrderByDescending(job => job.CreatedAtUtc).ToListAsync();
 
         return View(new JobBoardViewModel { IsCustomer = isCustomer, HideCompleted = hideCompleted, ShowArchived = showArchived, Jobs = jobs });
@@ -277,6 +278,7 @@ public sealed class JobsController(DB db, NotificationService notifications, Pri
             .Include(item => item.Milestones)
             .Include(item => item.Attachments)
                 .ThenInclude(item => item.PrivateFile)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(item => item.JobRequestId == id && item.CustomerId == userId);
         if (job is null) return NotFound();
         if (job.ProjectApprovedAtUtc.HasValue || job.Status == JobRequestStatus.Cancelled)

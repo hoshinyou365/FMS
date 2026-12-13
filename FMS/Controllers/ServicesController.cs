@@ -30,6 +30,7 @@ public sealed class ServicesController(DB db, IWebHostEnvironment environment) :
             .Include(service => service.Packages)
             .Include(service => service.ServiceTags).ThenInclude(link => link.Tag)
             .Include(service => service.FreelancerProfile).ThenInclude(profile => profile.User)
+            .AsSplitQuery()
             .AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
             services = services.Where(service => service.ServiceTitle.Contains(search)
@@ -73,6 +74,7 @@ public sealed class ServicesController(DB db, IWebHostEnvironment environment) :
             .Include(item => item.ServiceTags).ThenInclude(link => link.Tag)
             .Include(item => item.FreelancerProfile)
                 .ThenInclude(profile => profile.User)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(item => item.ServiceId == id);
 
         if (service is null)
@@ -119,6 +121,7 @@ public sealed class ServicesController(DB db, IWebHostEnvironment environment) :
             .Include(service => service.Images)
             .Include(service => service.Packages)
             .Include(service => service.ServiceTags).ThenInclude(link => link.Tag)
+            .AsSplitQuery()
             .OrderByDescending(service => service.ServiceId)
             .ToListAsync();
 
@@ -184,6 +187,7 @@ public sealed class ServicesController(DB db, IWebHostEnvironment environment) :
             .Include(item => item.Images)
             .Include(item => item.Packages)
             .Include(item => item.ServiceTags).ThenInclude(link => link.Tag)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(
                 item => item.ServiceId == id && item.FreelancerId == userId);
 
@@ -226,6 +230,7 @@ public sealed class ServicesController(DB db, IWebHostEnvironment environment) :
         if (!TryGetUserId(out var userId)) return Forbid();
         var service = await db.Services.Include(item => item.Images).Include(item => item.Packages)
             .Include(item => item.ServiceTags).ThenInclude(link => link.Tag)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(item => item.ServiceId == form.ServiceId && item.FreelancerId == userId);
         if (service is null) return NotFound();
         if (!await db.Categories.AnyAsync(category => category.CategoryId == form.CategoryId))

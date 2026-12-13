@@ -20,6 +20,7 @@ public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles
             .Include(item => item.ResumeFile)
             .Include(item => item.PortfolioItems)
             .Include(item => item.SupportedFiles).ThenInclude(item => item.PrivateFile)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(item => item.FreelancerId == userId, token);
 
         ViewData["ResumeIsPublic"] = profile?.ResumeIsPublic ?? true;
@@ -531,6 +532,7 @@ public sealed class FreelancersController(DB db, PrivateFileStorage privateFiles
             .Include(item => item.User)
             .Include(item => item.FreelancerSkills).ThenInclude(item => item.Skill)
             .Include(item => item.PortfolioItems)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(item => item.FreelancerId == id && item.User.Role == UserRole.Freelancer
                 && item.User.AccountStatus == AccountStatus.Active, token);
         if (profile is null) return NotFound();
