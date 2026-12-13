@@ -1,0 +1,26 @@
+﻿CustomerEmail	RequestType	Title	Description	CategoryName	RequiredSkills	MinimumBudget_RM	Budget_RM	ExpectedDays	PreferredExperienceLevel
+demo.client01@fms.local	Normal	Create a website for a local cafe	We need a welcoming website showing our menu, opening hours, location and contact details.	Web Development	HTML, CSS, JavaScript	500	800	18	2
+demo.client02@fms.local	Normal	Design a new fitness studio logo	We are refreshing our studio brand and need a logo with a simple colour guide.	Graphic Design	Logo design, Illustrator	250	450	10	2
+demo.client03@fms.local	Normal	Write five educational blog articles	Prepare five useful articles for parents comparing learning programmes.	Writing	Research, Copywriting, SEO	450	700	14	2
+demo.client04@fms.local	Normal	Design a tuition app prototype	Create a student-friendly app prototype for class schedules and lesson booking.	UI/UX Design	Figma, UI Design	800	1200	21	3
+demo.client05@fms.local	Normal	Plan one month of social media posts	We need a monthly content plan with captions and campaign themes.	Digital Marketing	Social Media, Copywriting	350	600	14	2
+demo.client06@fms.local	Normal	Develop a simple booking mobile app	Create an initial mobile app flow for service browsing and booking requests.	Mobile App Development	JavaScript, UI Design	1200	1800	30	3
+demo.client07@fms.local	Normal	Edit three short travel videos	Edit three vertical clips for our travel social media accounts.	Video & Animation	Video Editing	300	500	12	2
+demo.client08@fms.local	Normal	Retouch twenty product photos	Clean up product photos for our stationery online catalogue.	Photography	Photoshop, Photography	220	380	8	2
+demo.client09@fms.local	Normal	Build a monthly sales dashboard	Prepare a dashboard from our sales spreadsheet with monthly comparisons.	Data Analysis	Excel, Data Analysis	450	750	15	2
+demo.client10@fms.local	Normal	Translate a clinic information leaflet	Translate our clinic leaflet from English to Malay and retain a friendly tone.	Translation	Translation, Malay, English	180	300	7	2
+demo.client11@fms.local	Normal	Refresh our WordPress website	Update page layouts and improve the mobile experience of our existing website.	Web Development	WordPress, CSS	600	900	16	2
+demo.client12@fms.local	Normal	Organise customer enquiry records	Help us organise enquiry records and prepare a weekly summary spreadsheet.	Virtual Assistance	Data Entry, Excel	200	350	10	1
+demo.client13@fms.local	Normal	Review website security settings	Prepare a basic review of security configuration and suggested improvements.	Cybersecurity	Security Review, Web	700	1000	20	3
+demo.client14@fms.local	Normal	Clean up four podcast episodes	Remove distracting noise and balance the audio for four podcast episodes.	音频制作	Audio Editing, Podcast	260	420	10	2
+demo.client15@fms.local	Normal	Prepare our online shop catalogue	Organise twenty product listings with consistent product descriptions.	E-commerce	E-commerce, Copywriting	400	650	14	2
+demo.client16@fms.local	Normal	Test a new registration workflow	Test account registration, email validation and the main user journeys.	Software Testing	Testing, QA	300	480	12	2
+demo.client17@fms.local	Normal	Design a customer database	Create a relational database structure for customers, orders and products.	Database Development	SQL, Database Design	900	1300	21	3
+demo.client18@fms.local	Normal	Create campaign social graphics	Design ten social media visuals for a seasonal promotion.	Graphic Design	Photoshop, Social Media	350	550	12	2
+demo.client19@fms.local	Normal	Troubleshoot staff computer issues	Prepare a support session for common desktop and printer issues.	IT Support	IT Support, Troubleshooting	150	280	7	2
+demo.client20@fms.local	Normal	Deploy a small business web portal	Prepare hosting and deployment for our internal web portal.	Cloud Computing	Cloud, ASP.NET Core	1100	1600	24	3
+demo.client16@fms.local	SpecificService	Specific service request - Responsive Business Website	I would like to order the selected service: Responsive Business Website. Please review the brief and let me know whether you can accept this request.	Web Development			560.0	9	2
+demo.client17@fms.local	SpecificService	Specific service request - Brand Identity Starter Kit	I would like to order the selected service: Brand Identity Starter Kit. Please review the brief and let me know whether you can accept this request.	Graphic Design			352.0	7	2
+demo.client18@fms.local	SpecificService	Specific service request - SEO Website Article	I would like to order the selected service: SEO Website Article. Please review the brief and let me know whether you can accept this request.	Writing			256.0	6	2
+demo.client19@fms.local	SpecificService	Specific service request - Mobile App UI Prototype	I would like to order the selected service: Mobile App UI Prototype. Please review the brief and let me know whether you can accept this request.	UI/UX Design			672.0	9	2
+demo.client20@fms.local	SpecificService	Specific service request - Social Media Content Plan	I would like to order the selected service: Social Media Content Plan. Please review the brief and let me know whether you can accept this request.	Digital Marketing			448.0	8	2

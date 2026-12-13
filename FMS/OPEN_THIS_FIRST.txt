@@ -1,0 +1,11 @@
+FMS BULK DEMO DATA - EASY OPEN
+
+1. Extract this ZIP.
+2. Open the folder named FMS_Bulk_Demo_Data_Enabled.
+3. Double-click FMS.csproj (or right-click > Open with Visual Studio).
+4. Build the project, then run it.
+5. To inspect database rows: Visual Studio > Server Explorer > Data Connections > FMS_DB.mdf > Tables.
+
+This archive keeps the complete project source in one clearly named folder. The many files inside are required by the FMS application; do not delete them individually.
+
+Database demo seeding is included in Services/DemoDataSeeder.cs. Build and run in Development, then verify the tables in Server Explorer.

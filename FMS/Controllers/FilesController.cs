@@ -24,16 +24,20 @@ public sealed class FilesController(DB db, PrivateFileStorage storage) : Control
         var publicCv = await db.FreelancerProfiles.AnyAsync(profile =>
             profile.ResumeFileId == id && profile.ResumeIsPublic
             && profile.User.AccountStatus == AccountStatus.Active, token);
+        var publicSupportedFile = await db.FreelancerProfileAttachments.AnyAsync(attachment =>
+            attachment.PrivateFileId == id
+            && attachment.FreelancerProfile.User.AccountStatus == AccountStatus.Active, token);
         var hiredCustomer = hasUser && await db.FreelancerProfiles.AnyAsync(profile =>
             profile.ResumeFileId == id && db.JobRequests.Any(job => job.HiredFreelancerId == profile.FreelancerId
                 && job.CustomerId == userId && job.Contracts.Any(contract =>
-                    contract.ContractStatus == ProjectContractStatus.Active
-                    || contract.ContractStatus == ProjectContractStatus.Completed)), token);
-        var allowed = isOwner || isAdmin || publicCv || hiredCustomer
+                    contract.ClientAcceptedAtUtc.HasValue && contract.FreelancerAcceptedAtUtc.HasValue)), token);
+        var allowed = isOwner || isAdmin || publicCv || publicSupportedFile || hiredCustomer
             || hasUser && await db.Portfolios.AnyAsync(item => item.AttachmentFileId == id
                 && item.FreelancerProfile.User.AccountStatus == AccountStatus.Active, token)
             || hasUser && await db.JobProposals.AnyAsync(item => item.ResumeFileId == id
                 && item.JobRequest.CustomerId == userId, token)
+            || hasUser && await db.JobProposalAttachments.AnyAsync(item => item.PrivateFileId == id
+                && (item.JobProposal.FreelancerId == userId || item.JobProposal.JobRequest.CustomerId == userId), token)
             || hasUser && await db.ProjectSubmissions.AnyAsync(item => item.PrivateFileId == id
                 && (item.JobRequest.CustomerId == userId || item.JobRequest.HiredFreelancerId == userId), token)
             || hasUser && await db.JobDetailsReferences.AnyAsync(item => item.PrivateFileId == id
@@ -43,7 +47,14 @@ public sealed class FilesController(DB db, PrivateFileStorage storage) : Control
                 && (item.FreelancerId == userId
                     || item.Status == ProgressUpdateStatus.Submitted
                         && (item.JobDetails.JobRequest.CustomerId == userId
-                            || item.JobDetails.JobRequest.HiredFreelancerId == userId)), token);
+                            || item.JobDetails.JobRequest.HiredFreelancerId == userId)), token)
+            || hasUser && await db.JobRequestAttachments.AnyAsync(item => item.PrivateFileId == id
+                && (item.JobRequest.CustomerId == userId
+                    || item.JobRequest.HiredFreelancerId == userId
+                    || db.JobProposals.Any(proposal => proposal.JobRequestId == item.JobRequestId && proposal.FreelancerId == userId)
+                    || db.ServiceOrderInvitations.Any(invitation => invitation.JobRequestId == item.JobRequestId
+                        && invitation.FreelancerId == userId
+                        && invitation.Status == ServiceOrderInvitationStatus.Pending)), token);
         if (!allowed)
             return NotFound();
 

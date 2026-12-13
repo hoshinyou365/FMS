@@ -7,49 +7,36 @@
 }
 <main class="jobs-main service-main">
     <p class="eyebrow">YOUR SERVICE LISTINGS</p>
-    <div class="jobs-heading">
-        <div>
-            <h1>My services</h1>
-            <p>Manage the services you offer to clients.</p>
-        </div>
-        <a class="jobs-button" href="/Services/Create">Create a service <span aria-hidden="true">+</span></a>
-    </div>
-
-    @if (Model.Count == 0)
-    {
-        <section class="jobs-empty">
-            <h2>No services yet.</h2>
-            <p>Create a listing to show clients what you offer.</p>
-            <a class="jobs-text-link" href="/Services/Create">Create your first service <span aria-hidden="true">→</span></a>
-        </section>
-    }
+    <div class="jobs-heading"><div><h1>My services</h1><p>Manage, pause and update the gigs you offer.</p></div><div class="service-manage-heading-actions"><a class="jobs-inline-button" href="/MarketingContent">AI Marketing Generator</a><a class="jobs-button" href="/Services/Create">Create a service +</a></div></div>
+    @if (TempData["ServiceNotice"] is string notice) { <p class="service-notice" role="status">@notice</p> }
+    @if (Model.Count == 0) { <section class="jobs-empty"><h2>No services yet.</h2><p>Create a gig so customers can compare your packages.</p><a class="jobs-button" href="/Services/Create">Create your first gig</a></section> }
     else
     {
-        <section class="service-manage-list" aria-label="Your services">
+        <section class="service-manage-list">
             @foreach (var service in Model)
             {
-                var isActive = service.ServiceStatus == FMS.Models.ServiceStatus.Active;
-                <article class="service-manage-card">
-                    <div class="service-manage-copy">
-                        <div class="service-card-top">
-                            <span class="service-category">@service.Category.CategoryName</span>
-                            <span class="service-state @(isActive ? "is-active" : "is-inactive")">
-                                @(isActive ? "Active" : "Inactive")
-                            </span>
-                        </div>
-                        <h2><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h2>
-                        <p>@service.Description</p>
-                        <p>@service.Price.ToString("C") · @service.DeliveryDays day@(service.DeliveryDays == 1 ? "" : "s") delivery · @service.RevisionLimit revision@(service.RevisionLimit == 1 ? "" : "s")</p>
+                var active = service.ServiceStatus == FMS.Models.ServiceStatus.Active;
+                var cover = service.Images.OrderBy(item => item.DisplayOrder).FirstOrDefault();
+                <article class="service-manage-card"><div class="service-manage-thumb">
+                        @if (cover is not null)
+                        {
+                            if (cover.MediaType == "video")
+                            {
+                                <video src="@cover.ImagePath" muted playsinline preload="metadata"></video>
+                            }
+                            else
+                            {
+                                <img src="@cover.ImagePath" alt="@service.ServiceTitle work sample" loading="lazy" onerror="this.hidden=true;this.parentElement.classList.add('has-broken-image');" />
+                            }
+                        }
+                        else
+                        {
+                            <span class="service-image-fallback" aria-hidden="true">✦</span>
+                        }
+                        @if (cover is not null) { <span class="service-image-fallback" aria-hidden="true">✦</span> }
                     </div>
-                    <div class="service-manage-actions">
-                        <a class="jobs-inline-button" href="/Services/Edit/@service.ServiceId">Edit</a>
-                        <form method="post" action="/Services/UpdateStatus">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@service.ServiceId" />
-                            <input type="hidden" name="status" value="@(isActive ? "Inactive" : "Active")" />
-                            <button class="jobs-inline-button" type="submit">@(isActive ? "Deactivate" : "Publish")</button>
-                        </form>
-                    </div>
+                    <div class="service-manage-copy"><div class="service-card-top"><span class="service-category">@service.Category.CategoryName</span><span class="service-state @(active ? "is-active" : "is-inactive")">@(active ? "Published" : "Paused")</span></div><h2><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h2><p class="service-manage-metadata"><span>Starting at <strong>@("RM " + service.Price.ToString("N2"))</strong></span><span>@service.DeliveryDays days delivery</span><span>@service.Packages.Count packages</span></p></div>
+                    <div class="service-manage-actions"><a class="jobs-inline-button" href="/Services/Edit/@service.ServiceId">Edit</a><form method="post" action="/Services/UpdateStatus">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@service.ServiceId" /><input type="hidden" name="status" value="@(active ? "Inactive" : "Active")" /><button class="jobs-inline-button" type="submit">@(active ? "Pause" : "Publish")</button></form><form method="post" action="/Services/Delete" onsubmit="return confirm('Delete this service? Services with order history will be paused instead.')">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@service.ServiceId" /><button class="jobs-danger-button" type="submit">Delete</button></form></div>
                 </article>
             }
         </section>

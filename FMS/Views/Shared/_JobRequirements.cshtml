@@ -1,88 +1,99 @@
 @model FMS.Models.JobRequestFormModel
-<label for="Title">Job title</label>
-<input id="Title" name="Title" value="@Model.Title" maxlength="200" placeholder="e.g. Social media launch campaign" required />
-        @Html.ValidationMessage("Title")
-<label for="Description">Project brief</label>
-<textarea id="Description" name="Description" maxlength="4000" rows="6" placeholder="Describe the work, goals, audience, and deliverables." required>@Model.Description</textarea>
-        @Html.ValidationMessage("Description")
-<div class="jobs-form-row">
-    <div>
-        <label for="CategoryId">Service category (optional)</label>
-        <select id="CategoryId" name="CategoryId">
-            <option value="">Any category</option>
-            @foreach (var category in Model.Categories)
-            {
-                <option value="@category.CategoryId"
-                        data-template-key="@FMS.Services.JobProgressTemplateCatalog.Recommend(category.CategoryName)"
-                        selected="@(Model.CategoryId == category.CategoryId)">@category.CategoryName</option>
-            }
-        </select>
-        @Html.ValidationMessage("CategoryId")
+<section class="job-wizard-panel" data-job-step="1">
+    <h2>Job details</h2>
+    <p>Start with the work you need and the skills that matter.</p>
+    <label for="Title">Job title</label>
+    <input id="Title" name="Title" value="@Model.Title" maxlength="200" placeholder="e.g. Social media launch campaign" required />
+    @Html.ValidationMessage("Title")
+    <label for="Description">Project brief</label>
+    <textarea id="Description" name="Description" maxlength="4000" rows="6" placeholder="Describe the work, goals, audience, and deliverables." required>@Model.Description</textarea>
+    @Html.ValidationMessage("Description")
+    <div class="jobs-form-row">
+        <div>
+            <label for="CategoryId">Service category (optional)</label>
+            <select id="CategoryId" name="CategoryId">
+                <option value="">Any category</option>
+                @foreach (var category in Model.Categories) { <option value="@category.CategoryId" data-template-key="@FMS.Services.JobProgressTemplateCatalog.Recommend(category.CategoryName)" selected="@(Model.CategoryId == category.CategoryId)">@category.CategoryName</option> }
+            </select>
+            @Html.ValidationMessage("CategoryId")
+        </div>
+        <div>
+            <label for="PreferredExperienceLevel">Preferred experience (optional)</label>
+            <select id="PreferredExperienceLevel" name="PreferredExperienceLevel">
+                <option value="">Any experience level</option>
+                @foreach (var level in Enum.GetValues<FMS.Models.ExperienceLevel>()) { <option value="@level" selected="@(Model.PreferredExperienceLevel == level)">@level</option> }
+            </select>
+            @Html.ValidationMessage("PreferredExperienceLevel")
+        </div>
     </div>
-    <div>
-        <label for="PreferredExperienceLevel">Preferred experience (optional)</label>
-        <select id="PreferredExperienceLevel" name="PreferredExperienceLevel">
-            <option value="">Any experience level</option>
-            @foreach (var level in Enum.GetValues<FMS.Models.ExperienceLevel>())
-            {
-                <option value="@level" selected="@(Model.PreferredExperienceLevel == level)">@level</option>
-            }
-        </select>
-        @Html.ValidationMessage("PreferredExperienceLevel")
+    <label for="RequiredSkills">Skills to match (optional)</label>
+    <input id="RequiredSkills" name="RequiredSkills" value="@Model.RequiredSkills" maxlength="1000" placeholder="SEO, copywriting, Google Ads" />
+    @Html.ValidationMessage("RequiredSkills")
+    <small>Separate up to 20 skills with commas.</small>
+    <label for="Attachments">Reference files (optional)</label>
+    <input id="Attachments" name="Attachments" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" data-max-files="5" data-max-bytes="10485760" data-allowed-extensions=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
+    <small>Up to 5 files, 10 MB each. Supported: PDF, images, DOCX, ZIP and MP4. If you refresh the page, please select the files again because browsers do not allow websites to restore file selections.</small>
+</section>
+<section class="job-wizard-panel" data-job-step="2" hidden>
+    <h2>Job setup</h2>
+    <p>Set your budget, schedule and how progress will be tracked.</p>
+    @if (Model.SelectedServiceId.HasValue)
+    {
+        <div class="jobs-form-row">
+            <div>
+                <label for="Budget">Selected service package price (RM)</label>
+                <input id="Budget" name="Budget" type="number" min="0.01" step="0.01" value="@Model.Budget" readonly aria-describedby="service-package-fixed-note" />
+            </div>
+            <div>
+                <label for="ExpectedDays">Package delivery time (days)</label>
+                <input id="ExpectedDays" name="ExpectedDays" type="number" min="1" max="3650" value="@Model.ExpectedDays" readonly />
+            </div>
+        </div>
+        <small id="service-package-fixed-note">The price and delivery time come from the selected freelancer package and are fixed for this direct service order.</small>
+        <div class="jobs-form-row">
+            <div><label for="StartDateUtc">Project start date</label><input id="StartDateUtc" name="StartDateUtc" type="date" value="@(Model.StartDateUtc?.ToString("yyyy-MM-dd"))" required />@Html.ValidationMessage("StartDateUtc")</div>
+        </div>
+    }
+    else
+    {
+        <div class="jobs-form-row">
+            <div><label for="MinimumBudget">Preferred minimum budget (RM, optional)</label><input id="MinimumBudget" name="MinimumBudget" type="number" min="0" step="0.01" value="@Model.MinimumBudget" />@Html.ValidationMessage("MinimumBudget")</div>
+            <div><label for="Budget">Maximum project budget (RM, optional)</label><input id="Budget" name="Budget" type="number" min="0" step="0.01" value="@Model.Budget" placeholder="e.g. 500" />@Html.ValidationMessage("Budget")</div>
+        </div>
+        <div class="jobs-form-row">
+            <div><label for="StartDateUtc">Project start date</label><input id="StartDateUtc" name="StartDateUtc" type="date" value="@(Model.StartDateUtc?.ToString("yyyy-MM-dd"))" required />@Html.ValidationMessage("StartDateUtc")</div>
+            <div><label for="ExpectedDays">Estimated duration (days)</label><input id="ExpectedDays" name="ExpectedDays" type="number" min="1" max="3650" value="@Model.ExpectedDays" required />@Html.ValidationMessage("ExpectedDays")</div>
+        </div>
+    }
+    <div class="job-expected-date" role="status"><span>Expected completion date</span><strong id="expected-completion-date">@(Model.DeadlineUtc?.ToString("ddd, dd MMM yyyy") ?? "Choose a start date and duration")</strong></div>
+    <input id="DeadlineUtc" name="DeadlineUtc" type="hidden" value="@(Model.DeadlineUtc?.ToString("yyyy-MM-dd"))" />
+    <div class="jobs-form-row">
+        <div><label for="RequiredLanguages">Required working languages (optional)</label><input id="RequiredLanguages" name="RequiredLanguages" value="@Model.RequiredLanguages" maxlength="300" placeholder="English, Malay" />@Html.ValidationMessage("RequiredLanguages")<small>Every listed language must be declared on the freelancer's profile.</small></div>
+        <div class="timezone-picker" data-timezone-picker>
+            <label for="RequiredTimeZoneSearch">Required working time zone (optional)</label>
+            <input id="RequiredTimeZoneSearch" type="search" class="timezone-search" data-timezone-search placeholder="Search time zones or cities…" autocomplete="off" aria-label="Search time zones" />
+            <select id="RequiredTimeZoneId" name="RequiredTimeZoneId" data-timezone-select>
+                <option value="">Any time zone</option>
+                @{ var zones = TimeZoneInfo.GetSystemTimeZones(); var klZone = zones.FirstOrDefault(zone => zone.Id.Equals("Asia/Kuala_Lumpur", StringComparison.OrdinalIgnoreCase) || zone.Id.Equals("Singapore Standard Time", StringComparison.OrdinalIgnoreCase) || zone.DisplayName.Contains("Kuala Lumpur", StringComparison.OrdinalIgnoreCase) || zone.StandardName.Contains("Singapore", StringComparison.OrdinalIgnoreCase)); }
+                @if (klZone is not null) { <option value="@klZone.Id" selected="@(Model.RequiredTimeZoneId == klZone.Id)">Kuala Lumpur (UTC+08:00)</option> }
+                @foreach (var zone in zones.Where(zone => klZone is null || zone.Id != klZone.Id)) { <option value="@zone.Id" selected="@(Model.RequiredTimeZoneId == zone.Id)">@zone.DisplayName</option> }
+            </select>
+            <small>Start typing a city or time zone name to filter the list. Kuala Lumpur is UTC+08:00.</small>
+            @Html.ValidationMessage("RequiredTimeZoneId")
+        </div>
     </div>
-</div>
-<label for="RequiredSkills">Skills to match (optional)</label>
-<input id="RequiredSkills" name="RequiredSkills" value="@Model.RequiredSkills" maxlength="1000" placeholder="SEO, copywriting, Google Ads" aria-describedby="skills-help" />
-        @Html.ValidationMessage("RequiredSkills")
-<small id="skills-help">Separate up to 20 skills with commas. These influence ranking unless you require every skill below.</small>
-<div class="jobs-form-row">
-    <div>
-        <label for="MinimumBudget">Preferred minimum budget (optional)</label>
-        <input id="MinimumBudget" name="MinimumBudget" type="number" min="0" step="0.01" value="@Model.MinimumBudget" />
-        @Html.ValidationMessage("MinimumBudget")
+    <fieldset class="recommendation-constraints"><legend>Requirements that must be confirmed</legend>
+        <label><input type="checkbox" name="RequireAllSkills" value="true" checked="@Model.RequireAllSkills" /> Every listed skill</label>
+        <label><input type="checkbox" name="StrictBudget" value="true" checked="@Model.StrictBudget" /> A proposal within my maximum budget</label>
+        <label><input type="checkbox" name="StrictDeadline" value="true" checked="@Model.StrictDeadline" /> A proposal that fits my expected delivery date</label>
+    </fieldset>
+    <div class="jobs-section progress-template-picker" id="progress-template-picker" data-templates="@System.Text.Json.JsonSerializer.Serialize(FMS.Services.JobProgressTemplateCatalog.Templates)">
+        <h3>Choose your progress steps</h3><p>Select a template and its preview and editable steps will appear immediately.</p>
+        <p id="recommended-template-label" role="status"></p>
+        <div class="jobs-form-actions"><label for="another-progress-template">Choose a job-step template</label><select id="another-progress-template"><option value="" disabled>Choose a template…</option>@foreach (var template in FMS.Services.JobProgressTemplateCatalog.Templates) { <option value="@template.Key">@template.Name</option> }</select><button class="jobs-inline-button" type="button" id="create-custom-steps">Create custom steps</button></div><small class="job-template-hint">The preview and editable steps appear automatically when you choose a template. No extra preview or use button is needed.</small>
+        <div id="progress-template-preview" class="job-card" aria-live="polite"></div>
+        <input type="hidden" id="ProgressTemplateKey" name="ProgressTemplateKey" value="@Model.ProgressTemplateKey" />
+        <div id="progress-step-editor" class="jobs-list" data-initial-steps="@System.Text.Json.JsonSerializer.Serialize(Model.ProgressSteps)" aria-live="polite"></div>
+        <button class="jobs-inline-button" type="button" id="add-progress-step">Add job step</button>
     </div>
-    <div>
-        <label for="Budget">Maximum project budget (optional)</label>
-        <input id="Budget" name="Budget" type="number" min="0" step="0.01" value="@Model.Budget" placeholder="e.g. 500" />
-        @Html.ValidationMessage("Budget")
-    </div>
-</div>
-<div class="jobs-form-row">
-    <div>
-        <label for="DeadlineUtc">Deadline (optional, UTC date)</label>
-        <input id="DeadlineUtc" name="DeadlineUtc" type="date" value="@(Model.DeadlineUtc?.ToString("yyyy-MM-dd"))" />
-        @Html.ValidationMessage("DeadlineUtc")
-    </div>
-    <div>
-        <label for="ExpectedDays">Expected duration in days (optional)</label>
-        <input id="ExpectedDays" name="ExpectedDays" type="number" min="1" max="3650" value="@Model.ExpectedDays" />
-        @Html.ValidationMessage("ExpectedDays")
-    </div>
-</div>
-<div class="jobs-form-row">
-    <div>
-        <label for="RequiredLanguages">Required working languages (optional)</label>
-        <input id="RequiredLanguages" name="RequiredLanguages" value="@Model.RequiredLanguages" maxlength="300" placeholder="English, Malay" aria-describedby="language-help" />
-        @Html.ValidationMessage("RequiredLanguages")
-        <small id="language-help">Every listed language must be declared on the freelancer's profile.</small>
-    </div>
-    <div>
-        <label for="RequiredTimeZoneId">Required working time zone (optional)</label>
-        <select id="RequiredTimeZoneId" name="RequiredTimeZoneId" aria-describedby="zone-help">
-            <option value="">Any time zone</option>
-            @foreach (var zone in TimeZoneInfo.GetSystemTimeZones())
-            {
-                <option value="@zone.Id" selected="@(Model.RequiredTimeZoneId == zone.Id)">@zone.DisplayName</option>
-            }
-        </select>
-        @Html.ValidationMessage("RequiredTimeZoneId")
-        <small id="zone-help">If chosen, the same time zone must be declared on the profile.</small>
-    </div>
-</div>
-<fieldset class="recommendation-constraints">
-    <legend>Requirements that must be confirmed</legend>
-    <label><input type="checkbox" name="RequireAllSkills" value="true" checked="@Model.RequireAllSkills" /> Every listed skill</label>
-    <label><input type="checkbox" name="StrictBudget" value="true" checked="@Model.StrictBudget" /> A published service or proposal within my maximum budget</label>
-    <label><input type="checkbox" name="StrictDeadline" value="true" checked="@Model.StrictDeadline" /> A published service or proposal that fits my deadline if started today</label>
-    <small>Matches always require an active account and availability for new work. Published services are indicative; confirm the scope and delivery with a proposal.</small>
-</fieldset>
+</section>

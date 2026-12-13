@@ -1,4 +1,6 @@
 @using FMS.Security
+@using Microsoft.EntityFrameworkCore
+@inject DB FmsDb
 
 @{
     var headerVariant = ViewData["HeaderVariant"] as string ?? "workspace";
@@ -7,6 +9,21 @@
     var isSuperAdmin = User.IsSuperAdmin();
     var isFreelancer = User.IsInRole("Freelancer");
     var isCustomer = User.IsInRole("Customer");
+    string? sidebarProfilePicture = null;
+
+    if (isAuthenticated && int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var sidebarUserId))
+    {
+        sidebarProfilePicture = await FmsDb.Users
+            .AsNoTracking()
+            .Where(account => account.Id == sidebarUserId)
+            .Select(account => account.ProfilePicture)
+            .SingleOrDefaultAsync();
+
+        if (sidebarProfilePicture?.StartsWith("/uploads/profiles/", StringComparison.Ordinal) != true)
+        {
+            sidebarProfilePicture = null;
+        }
+    }
 
     var currentPath = Context.Request.Path.Value?.TrimEnd('/') ?? "";
 
@@ -25,12 +42,13 @@
             fms<span>.</span>
         </a>
 
-        <nav class="main-nav" aria-label="Main navigation">
-            <a href="#explore">Explore</a>
+        <button class="site-nav-toggle" type="button" data-site-nav-toggle aria-expanded="false" aria-controls="site-main-nav" aria-label="Open navigation menu"><span></span><span></span><span></span></button>
+        <nav id="site-main-nav" class="main-nav" data-site-nav aria-label="Main navigation">
+            <a href="/#explore">Explore</a>
             <a href="/Services">Browse services</a>
-            <a href="#how-it-works">How it works</a>
-            <a href="/Home/About">About</a>
-            <a href="/Home/FAQ">FAQ</a>
+            <a href="/#how-it-works">How it works</a>
+            <a href="/Home/About" class="@(IsActive("/Home/About") ? "is-active" : "")" aria-current="@(IsActive("/Home/About") ? "page" : null)">About Us</a>
+            <a href="/Home/FAQ" class="@(IsActive("/Home/FAQ") ? "is-active" : "")" aria-current="@(IsActive("/Home/FAQ") ? "page" : null)">FAQ</a>
         </nav>
 
         <div class="header-actions">
@@ -97,7 +115,14 @@ else
             <div class="sidebar-profile">
                 <a class="sidebar-avatar-link" href="@(isFreelancer && int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var avatarFreelancerId) ? $"/Freelancers/Details/{avatarFreelancerId}" : "/Account/EditProfile")" aria-label="Open your profile">
                     <div class="sidebar-avatar" aria-hidden="true">
-                        @((User.Identity?.Name ?? "U").Substring(0, 1).ToUpper())
+                        @if (!string.IsNullOrWhiteSpace(sidebarProfilePicture))
+                        {
+                            <img src="@sidebarProfilePicture" alt="" />
+                        }
+                        else
+                        {
+                            @((User.Identity?.Name ?? "U").Substring(0, 1).ToUpper())
+                        }
                     </div>
                 </a>
 
@@ -124,14 +149,14 @@ else
                 {
                     <a href="/SuperAdmin"
                        class="sidebar-link @(IsActive("/SuperAdmin", false) || IsActive("/SuperAdmin/Details") ? "is-active" : "")"
-                   aria-current="@(IsActive("/SuperAdmin", false) || IsActive("/SuperAdmin/Details") ? "page" : null)">
+                       aria-current="@(IsActive("/SuperAdmin", false) || IsActive("/SuperAdmin/Details") ? "page" : null)">
                         @await Html.PartialAsync("_WorkspaceIcon", "dashboard")
                         <span>Account oversight</span>
                     </a>
 
                     <a href="/SuperAdmin/Audit"
                        class="sidebar-link @(IsActive("/SuperAdmin/Audit") ? "is-active" : "")"
-                   aria-current="@(IsActive("/SuperAdmin/Audit") ? "page" : null)">
+                       aria-current="@(IsActive("/SuperAdmin/Audit") ? "page" : null)">
                         @await Html.PartialAsync("_WorkspaceIcon", "contract")
                         <span>Audit history</span>
                     </a>
@@ -206,14 +231,21 @@ else
                 {
                     <a href="/Services/MyServices"
                        class="sidebar-link @(IsActive("/Services/MyServices") ? "is-active" : "")"
-                   aria-current="@(IsActive("/Services/MyServices") ? "page" : null)">
+                       aria-current="@(IsActive("/Services/MyServices") ? "page" : null)">
                         @await Html.PartialAsync("_WorkspaceIcon", "services")
                         <span>My services</span>
                     </a>
 
+                    <a href="/Wallets"
+                       class="sidebar-link @(IsActive("/Wallets") ? "is-active" : "")"
+                       aria-current="@(IsActive("/Wallets") ? "page" : null)">
+                        @await Html.PartialAsync("_WorkspaceIcon", "payment")
+                        <span>My wallet</span>
+                    </a>
+
                     <a href="/Jobs/MyProposals"
                        class="sidebar-link @(IsActive("/Jobs/MyProposals") ? "is-active" : "")"
-                   aria-current="@(IsActive("/Jobs/MyProposals") ? "page" : null)">
+                       aria-current="@(IsActive("/Jobs/MyProposals") ? "page" : null)">
                         @await Html.PartialAsync("_WorkspaceIcon", "proposal")
                         <span>My proposals</span>
                     </a>
@@ -223,14 +255,14 @@ else
                 {
                     <a href="/Freelancers/FindFreelancers"
                        class="sidebar-link @(IsActive("/Freelancers/FindFreelancers") ? "is-active" : "")"
-                   aria-current="@(IsActive("/Freelancers/FindFreelancers") ? "page" : null)">
+                       aria-current="@(IsActive("/Freelancers/FindFreelancers") ? "page" : null)">
                         @await Html.PartialAsync("_WorkspaceIcon", "people")
                         <span>Find freelancers</span>
                     </a>
 
                     <a href="/Enquiries"
                        class="sidebar-link @(IsActive("/Enquiries") ? "is-active" : "")"
-                   aria-current="@(IsActive("/Enquiries") ? "page" : null)">
+                       aria-current="@(IsActive("/Enquiries") ? "page" : null)">
                         @await Html.PartialAsync("_WorkspaceIcon", "support")
                         <span>Enquiries</span>
                     </a>

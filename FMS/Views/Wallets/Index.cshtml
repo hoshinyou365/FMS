@@ -1,0 +1,119 @@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model FMS.Models.FreelancerWalletViewModel
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "My wallet";
+    ViewData["BodyClass"] = "workspace-page wallet-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/wallet.css" };
+}
+<main class="wallet-main">
+    <header class="wallet-heading">
+        <div>
+            <p class="eyebrow">FREELANCER FINANCE</p>
+            <h1>My wallet</h1>
+            <p>Track your project earnings and the payout method selected by the FMS administrator.</p>
+        </div>
+        <span class="wallet-provider-mark">PayPal or DuitNow · Admin processed</span>
+    </header>
+
+    @if (TempData["WalletMessage"] is string message)
+    {
+        <div class="wallet-alert wallet-alert-success" role="status">@message</div>
+    }
+    @if (TempData["WalletError"] is string error)
+    {
+        <div class="wallet-alert wallet-alert-error" role="alert">@error</div>
+    }
+
+    <section class="wallet-summary-grid" aria-label="Wallet summary">
+        <article class="wallet-summary-card"><span>Gross earnings</span><strong>RM @Model.GrossEarnings.ToString("N2")</strong><small>Customer payments received</small></article>
+        <article class="wallet-summary-card"><span>FMS commission</span><strong>RM @Model.PlatformCommission.ToString("N2")</strong><small>8% platform fee</small></article>
+        <article class="wallet-summary-card"><span>Your earnings</span><strong>RM @Model.NetEarnings.ToString("N2")</strong><small>After platform commission</small></article>
+        <article class="wallet-summary-card wallet-summary-highlight"><span>Paid out</span><strong>RM @Model.PaidOut.ToString("N2")</strong><small>Completed payouts by administrator</small></article>
+    </section>
+
+    <section class="wallet-panel">
+        <div class="wallet-panel-heading">
+            <div><p class="eyebrow">PAYOUT DESTINATION</p><h2>PayPal account</h2></div>
+            <span class="wallet-secure-label">Email only · No password required</span>
+        </div>
+        <p>After the customer approves the completed project, an FMS administrator may select PayPal and send your net earnings to this email. Enter an email linked to your PayPal account; never enter your PayPal password here.</p>
+        <form asp-controller="Wallets" asp-action="SavePayPalEmail" method="post" class="wallet-email-form">
+            @Html.AntiForgeryToken()
+            <label for="PayPalPayoutEmail">PayPal email address</label>
+            <input id="PayPalPayoutEmail" name="PayPalPayoutEmail" type="email" maxlength="254" required value="@Model.PayPalPayoutEmail" placeholder="you@example.com" autocomplete="email" />
+            <button type="submit" class="jobs-button">Save PayPal email</button>
+        </form>
+    </section>
+
+    <section class="wallet-panel">
+        <div class="wallet-panel-heading">
+            <div><p class="eyebrow">ALTERNATIVE PAYOUT DESTINATION</p><h2>Your DuitNow QR</h2></div>
+            <span class="wallet-secure-label">Private · Admin only</span>
+        </div>
+        <p>Upload your DuitNow QR if you prefer the administrator to pay you manually through a bank or e-wallet app. Only authorised FMS administrators can view this QR for an approved payout.</p>
+        @if (!string.IsNullOrWhiteSpace(Model.DuitNowQrFileName))
+        {
+            <div class="wallet-qr-current">
+                <img src="@Url.Action("MyDuitNowQr", "Wallets")" alt="Your saved DuitNow payout QR" />
+                <span>Saved QR: @Model.DuitNowQrFileName</span>
+            </div>
+        }
+        <form asp-controller="Wallets" asp-action="SaveDuitNowQr" method="post" enctype="multipart/form-data" class="wallet-email-form">
+            @Html.AntiForgeryToken()
+            <label for="qrImage">Upload / replace DuitNow QR image</label>
+            <input id="qrImage" name="qrImage" type="file" accept=".png,.jpg,.jpeg,.webp" data-max-files="1" data-max-bytes="4194304" data-allowed-extensions=".png,.jpg,.jpeg,.webp" required />
+            <button type="submit" class="jobs-button">Save DuitNow QR</button>
+        </form>
+        <div class="wallet-payout-timing">
+            <strong>How payout timing works</strong>
+            <span><b>PayPal:</b> estimated around 2–3 minutes after PayPal accepts the payout request. Reviews, holds or account issues can delay it.</span>
+            <span><b>DuitNow QR:</b> may take longer because an administrator sends the transfer manually and then records the bank reference.</span>
+        </div>
+    </section>
+
+    <section class="wallet-panel">
+        <div class="wallet-panel-heading"><div><p class="eyebrow">PROJECT TRANSACTIONS</p><h2>Earnings and payout history</h2></div><span>@Model.Payments.Count record(s)</span></div>
+        <p class="wallet-footnote">Active PayPal payouts are checked against PayPal's latest transaction status whenever this wallet page loads. Refresh this page to check again; FMS will not send the payout a second time.</p>
+        @if (Model.Payments.Count == 0)
+        {
+            <div class="wallet-empty"><strong>No project earnings yet</strong><p>When a customer pays for a project, your earnings appear here. Payouts are sent only after the customer approves the final work.</p></div>
+        }
+        else
+        {
+            <div class="wallet-transaction-list">
+                @foreach (var payment in Model.Payments)
+                {
+                    <article class="wallet-transaction">
+                        <div class="wallet-transaction-main">
+                            <strong>@payment.JobRequest.Title</strong>
+                            <span>@payment.PaymentDateUtc.ToLocalTime().ToString("dd MMM yyyy, h:mm tt") · Customer payment: @payment.PaymentMethod</span>
+                            @if (payment.PayoutMethod == FMS.Models.FreelancerPayoutMethod.PayPal)
+                            {
+                                <small>Payout destination: @(string.IsNullOrWhiteSpace(payment.PayPalReceiverEmail) ? Model.PayPalPayoutEmail ?? "Not set" : payment.PayPalReceiverEmail) · PayPal</small>
+                            }
+                            else if (payment.PayoutMethod == FMS.Models.FreelancerPayoutMethod.DuitNowQr)
+                            {
+                                <small>Payout method: DuitNow QR · Reference: @(payment.PayoutTransactionReference ?? "Not recorded yet")</small>
+                            }
+                            else
+                            {
+                                <small>Payout method: Awaiting administrator selection</small>
+                            }
+                        </div>
+                        <div class="wallet-transaction-amounts">
+                            <strong>RM @((payment.FreelancerNetAmount ?? 0m).ToString("N2"))</strong>
+                            <span class="wallet-status wallet-status-@((payment.PayoutStatus?.ToString() ?? "AwaitingSetup").ToLowerInvariant())">@(payment.PayoutStatus == PayoutStatus.AwaitingApproval ? "Awaiting admin payout selection" : payment.PayoutStatus?.ToString() ?? "AwaitingSetup")</span>
+                            @if (!string.IsNullOrWhiteSpace(payment.PayoutFailureReason))
+                            {
+                                <small class="wallet-failure-note">@payment.PayoutFailureReason</small>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <p class="wallet-footnote">FMS administrators choose the payout method after customer approval. PayPal payouts are submitted through PayPal Payouts and may be delayed by account review. DuitNow payouts are manual transfers and remain pending until an administrator records the bank transfer reference.</p>
+</main>

@@ -51,7 +51,7 @@ public sealed class FreelancerRecommendationService(DB db, ISemanticMatcher sema
             .ToDictionaryAsync(item => item.Id, item => item.Count, token);
         var hiredJobs = db.JobRequests.Where(job => job.HiredFreelancerId.HasValue
             && job.Status == JobRequestStatus.Closed
-            && job.FinalSubmittedAtUtc.HasValue);
+            && job.ProjectApprovedAtUtc.HasValue);
         var completedMilestoneJobIds = hiredJobs
             .Where(job => job.Milestones.Any(milestone => milestone.Status != MilestoneStatus.Cancelled)
                 && job.Milestones.All(milestone => milestone.Status == MilestoneStatus.Approved || milestone.Status == MilestoneStatus.Cancelled)
@@ -112,7 +112,14 @@ public sealed class FreelancerRecommendationService(DB db, ISemanticMatcher sema
             if (reason is null) eligible.Add(candidate);
             else exclusions[reason] = exclusions.GetValueOrDefault(reason) + 1;
         }
-        if (eligible.Count == 0) return new([], "deterministic", "No available freelancers satisfy the current requirements. Review the limiting requirements below or refine your brief.", 0, exclusions);
+        if (candidates.Count == 0)
+            return new([], "deterministic",
+                "There are no active freelancer profiles to recommend yet. Ask freelancers to activate their accounts and make their profiles available for work.",
+                0, exclusions);
+        if (eligible.Count == 0)
+            return new([], "deterministic",
+                "Freelancers were found, but none passed the requirements marked as mandatory. Review the exclusion reasons below, or make the requirements more flexible.",
+                0, exclusions);
         var scores = await semantic.MatchAsync(RecommendationEngine.ProjectText(form), eligible.Select(RecommendationEngine.CandidateText).ToArray(), token);
         // A provider must return a complete, finite set. Never mix partial AI scores with lexical scores.
         if (scores is not null && (scores.Length != eligible.Count || scores.Any(score => !double.IsFinite(score) || score < 0 || score > 1))) scores = null;

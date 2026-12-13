@@ -1,0 +1,41 @@
+﻿ServiceTitle	TagName
+Responsive Business Website	website
+Responsive Business Website	responsive
+Brand Identity Starter Kit	branding
+Brand Identity Starter Kit	creative
+SEO Website Article	content
+SEO Website Article	SEO
+Mobile App UI Prototype	design
+Mobile App UI Prototype	mobile
+Social Media Content Plan	marketing
+Social Media Content Plan	social
+Cross-platform App Starter	mobile
+Cross-platform App Starter	development
+Promotional Video Editing	video
+Promotional Video Editing	creative
+Product Photo Retouching	creative
+Product Photo Retouching	professional
+Excel Data Dashboard	business
+Excel Data Dashboard	database
+English Malay Translation	content
+English Malay Translation	professional
+WordPress Business Website	website
+WordPress Business Website	business
+Admin Support Package	support
+Admin Support Package	business
+Website Security Review	support
+Website Security Review	professional
+Podcast Audio Cleanup	video
+Podcast Audio Cleanup	content
+Online Shop Product Listing	ecommerce
+Online Shop Product Listing	business
+Website QA Test Report	support
+Website QA Test Report	custom
+SQL Database Design	database
+SQL Database Design	development
+Social Media Design Pack	social
+Social Media Design Pack	design
+Remote IT Troubleshooting	support
+Remote IT Troubleshooting	fast-delivery
+Web App Cloud Deployment	development
+Web App Cloud Deployment	custom

@@ -1,0 +1,12 @@
+FMS DEMO DATA IMPORT CHECKLIST
+
+[ ] Run FMS once in Development so EF Core migrations are applied.
+[ ] Back up the target database.
+[ ] Connect SSMS to the same SQL Server/LocalDB instance as FMS.
+[ ] Select the FMS database.
+[ ] Open FMS_Demo_Data.sql and execute the full script.
+[ ] Refresh Users, FreelancerProfiles, CustomerProfiles, Services, ServicePackages, Portfolios, JobRequests, JobProposals, ServiceOrderInvitations, Messages and Notifications.
+[ ] Test a normal job request as a freelancer and customer.
+[ ] Test a specific-service invitation using demo.freelancer01@fms.local through demo.freelancer05@fms.local.
+
+Demo password for newly inserted accounts: Demo@12345

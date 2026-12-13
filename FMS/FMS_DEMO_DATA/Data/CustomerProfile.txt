@@ -1,0 +1,21 @@
+﻿CustomerEmail	CompanyName	BillingAddress	Country
+demo.client01@fms.local	Luna Cafe Sdn Bhd	Gaya Street, Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client02@fms.local	Borneo Fit Studio	Luyang, Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client03@fms.local	Northstar Education Centre	Likas, Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client04@fms.local	Seaside Homestay	Tanjung Aru, Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client05@fms.local	Kita Organics	Penampang, Sabah, Malaysia	Malaysia
+demo.client06@fms.local	Pandan Bakery	Inanam, Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client07@fms.local	Sabah Trails Travel	Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client08@fms.local	Pixel Stationery	Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client09@fms.local	Urban Living Decor	Likas, Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client10@fms.local	Bright Dental Clinic	Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client11@fms.local	Cedar Consulting	Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client12@fms.local	Ocean Mart Online	Menggatal, Sabah, Malaysia	Malaysia
+demo.client13@fms.local	Kota Events	Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client14@fms.local	LearnLab Tuition	Penampang, Sabah, Malaysia	Malaysia
+demo.client15@fms.local	Borneo Pet Care	Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client16@fms.local	Green Leaf Grocer	Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client17@fms.local	Craft & Co Studio	Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client18@fms.local	Skyline Property Group	Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client19@fms.local	Wellness Hub	Luyang, Kota Kinabalu, Sabah, Malaysia	Malaysia
+demo.client20@fms.local	Borneo Tech Supplies	Kota Kinabalu, Sabah, Malaysia	Malaysia

@@ -19,6 +19,10 @@
             <p class="eyebrow">YOUR FMS ACCOUNT</p>
             <h2 id="login-title">Welcome back.</h2>
             <p class="form-subtitle">Log in to continue to your workspace.</p>
+            @if (TempData["RegistrationSuccess"] is string registrationSuccess)
+            {
+                <p class="password-reset-notice" role="status" aria-live="polite">@registrationSuccess</p>
+            }
             @if (TempData["PasswordResetNotice"] is string resetNotice)
             {
                 <p class="password-reset-notice" role="status">@resetNotice</p>
@@ -27,17 +31,17 @@
             {
                 @Html.ValidationSummary(false, "", new { @class = "form-validation" })
             }
-            <form method="post" action="/Account/Login" class="account-form">
+            <form method="post" action="/Account/Login" class="account-form" data-loading-submit>
                 @Html.AntiForgeryToken()
                 <label for="Email">Email address</label>
                 <input id="Email" name="Email" type="email" value="@Model.Email" maxlength="254" autocomplete="email" required />
 
                 <label for="Password">Password</label>
-                <input id="Password" name="Password" type="password" autocomplete="current-password" required />
+                <div class="password-input-wrap"><input id="Password" name="Password" type="password" autocomplete="current-password" required /><button class="password-toggle" type="button" data-password-toggle="Password" aria-label="Show password">Show</button></div>
 
                 <p class="account-switch login-reset-link"><a href="/Account/ForgotPassword">Forgot your password?</a></p>
-                <label class="remember-option"><input type="checkbox" name="RememberMe" value="true" /> Keep me signed in</label>
-                <button class="account-submit" type="submit">Log in <span aria-hidden="true">&#8599;</span></button>
+                <label class="remember-option"><input type="checkbox" name="RememberMe" value="true" checked="@(Model.RememberMe ? "checked" : null)" /> Keep me signed in</label>
+                <button class="account-submit" type="submit" data-submit-label>Log in <span aria-hidden="true">&#8599;</span></button>
             </form>
             <p class="account-switch">Need an account? <a href="/Account/Register">Choose Client or Freelancer</a></p>
         </section>

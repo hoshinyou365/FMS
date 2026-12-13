@@ -1,15 +1,19 @@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @model FMS.Models.ProjectPaymentPageViewModel
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Project payment";
-    ViewData["BodyClass"] = "workspace-page";
+    ViewData["BodyClass"] = "workspace-page payment-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/payments.css" };
+    var pendingPayment = Model.Payments.FirstOrDefault(payment => payment.ProjectMilestoneId == null && payment.PaymentStatus == FMS.Models.PaymentStatus.Pending);
+    var paymentLockedToPayPal = pendingPayment?.PaymentMethod == FMS.Models.PaymentMethod.PayPal;
+    var paymentLockedToDuitNow = pendingPayment?.PaymentMethod == FMS.Models.PaymentMethod.DuitNowQr;
 }
 <main class="jobs-main payment-main">
-    <a class="jobs-back-link" href="/Jobs/Workspace/@Model.Job.JobRequestId">← Back to project workspace</a>
-    <p class="eyebrow">FINAL PROJECT PAYMENT</p>
+    <a class="jobs-back-link" href="/Jobs/Details/@Model.Job.JobRequestId">← Back to project details</a>
+    <p class="eyebrow">PROJECT PAYMENT</p>
     <h1>@Model.Job.Title</h1>
-    <p class="jobs-lead">Agreed project budget: <strong>@Model.AcceptedBidAmount.ToString("C")</strong></p>
+    <p class="jobs-lead">Agreed project budget: <strong>RM @Model.AcceptedBidAmount.ToString("N2")</strong></p>
     @if (Model.LatestProgressPercentage.HasValue)
     {
         <p class="jobs-lead">Final submitted progress: <strong>@Model.LatestProgressPercentage%</strong></p>
@@ -19,66 +23,147 @@
     {
         <div class="payment-notice" role="status">@paymentNotice</div>
     }
-
-    <div class="payment-manual-warning" role="note">
-        <strong>Manual payment verification.</strong>
-        Complete the transfer using your agreed payment channel, then enter its transaction reference. FMS does not collect card numbers, passwords or bank login details. An administrator will verify the transfer.
-    </div>
+    @if (TempData["PaymentError"] is string paymentError)
+    {
+        <div class="payment-error" role="alert">@paymentError</div>
+    }
 
     <section class="payment-checkout">
-        <h2>Project payment</h2>
-        <div class="payment-breakdown-row">
-            <span>Agreed project budget</span>
-            <strong>@Model.AcceptedBidAmount.ToString("C")</strong>
-        </div>
-        <div class="payment-breakdown-row payment-breakdown-total">
-            <span>Amount remaining</span>
-            <strong>@Model.AmountDue.ToString("C")</strong>
-        </div>
+        <p class="eyebrow">SECURE CHECKOUT</p>
+        <h2>Choose your payment method</h2>
+        <p class="payment-help">Choose PayPal for an online payment or DuitNow QR for a bank / e-wallet transfer. FMS calculates the platform commission from the agreed project amount.</p>
+        <div class="payment-breakdown-row"><span>Agreed project amount</span><strong>RM @Model.AcceptedBidAmount.ToString("N2")</strong></div>
+        <div class="payment-breakdown-row"><span>FMS platform commission (@Model.PlatformCommissionPercent.ToString("0.##")%)</span><strong>RM @((Model.AcceptedBidAmount * Model.PlatformCommissionPercent / 100m).ToString("N2"))</strong></div>
+        <div class="payment-breakdown-row"><span>Estimated freelancer earnings</span><strong>RM @((Model.AcceptedBidAmount - Model.AcceptedBidAmount * Model.PlatformCommissionPercent / 100m).ToString("N2"))</strong></div>
+        <div class="payment-breakdown-row payment-breakdown-total"><span>Remaining amount to pay</span><strong>RM @Model.AmountDue.ToString("N2")</strong></div>
 
-        @if (Model.Payments.Any(payment => payment.PaymentStatus == FMS.Models.PaymentStatus.Pending))
+        @if (Model.AmountDue <= 0m)
         {
-            <p class="payment-pending-note">Your payment is awaiting administrator verification. You do not need to submit another payment.</p>
+            <div class="payment-success-note">
+                Your customer payment has been verified. The project workspace is unlocked. Freelancer payout is handled separately by an FMS administrator after you approve the completed work.
+            </div>
+            <p><a class="jobs-button jobs-button-small" href="/Jobs/Workspace/@Model.Job.JobRequestId">Open project workspace</a></p>
         }
-        else if (Model.AmountDue <= 0m)
+        else if (paymentLockedToDuitNow)
         {
-            <p class="payment-success-note">The full agreed project amount has been paid and verified.</p>
+            <div class="payment-pending-note">
+                <strong>DuitNow payment submitted — awaiting admin verification</strong>
+                <span>Your transaction reference and payment evidence have been submitted. The FMS administrator must verify the incoming bank transaction before the project can proceed. Please do not pay again while this submission is pending.</span>
+                <span>DuitNow verification may take longer because it is checked manually.</span>
+            </div>
+            <a class="payment-pdf-link" href="@Url.Action("DownloadPaymentPdf", "Payments", new { id = pendingPayment!.ProjectPaymentId })">Download payment PDF</a>
+        }
+        else if (paymentLockedToPayPal)
+        {
+            <div class="payment-pending-note">
+                <strong>PayPal checkout is waiting for completion</strong>
+                <span>Continue with the same PayPal checkout. Do not start a second payment.</span>
+            </div>
+            @if (Model.PayPalConfigured && !string.IsNullOrWhiteSpace(Model.PayPalClientId))
+            {
+                <div class="payment-method-card payment-method-paypal">
+                    <div><h3>PayPal</h3><p>Usually completes in around 2–3 minutes after PayPal confirms the payment. This is an estimate, not a guarantee.</p></div>
+                    <div id="paypal-button-container" data-job-id="@Model.Job.JobRequestId" data-create-url="/Payments/CreatePayPalOrder" data-capture-url="/Payments/CapturePayPalOrder">
+                        <p class="payment-help">Loading secure PayPal checkout…</p>
+                    </div>
+                    <div id="paypal-payment-message" class="payment-notice" role="status" aria-live="polite" hidden></div>
+                    <form id="paypal-antiforgery-form" hidden>@Html.AntiForgeryToken()</form>
+                </div>
+            }
+            else
+            {
+                <p class="payment-pending-note">PayPal is not configured. Please ask the FMS administrator to check the Sandbox credentials before continuing this existing checkout.</p>
+            }
         }
         else
         {
-            <form method="post" action="/Payments/Checkout">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
-                <input type="hidden" name="PaymentPlan" value="FullProject" />
-                <label for="paymentMethod">Payment method</label>
-                <select id="paymentMethod" name="PaymentMethod" required>
-                    <option value="OnlineBanking">Online banking</option>
-                    <option value="EWallet">E-wallet</option>
-                    <option value="CreditCard">Credit card (off-platform)</option>
-                </select>
-                <label for="transactionReference">Transaction reference</label>
-                <input id="transactionReference" name="TransactionReference" maxlength="200" required placeholder="Enter your transaction reference" />
-                <p class="payment-help">Amount is taken automatically from the accepted contract. You only need to enter your payment method and transaction reference.</p>
-                <button class="jobs-button" type="submit">Submit payment <span aria-hidden="true">→</span></button>
-            </form>
+            <div class="payment-method-grid">
+                <section class="payment-method-card payment-method-paypal">
+                    <div class="payment-method-heading"><span class="payment-method-icon">P</span><div><h3>PayPal</h3><span class="payment-method-speed">Usually around 2–3 minutes</span></div></div>
+                    <p>Pay online through PayPal. FMS will update the payment status after the payment is confirmed by PayPal.</p>
+                    @if (string.Equals(Model.PayPalMode, "Sandbox", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <p class="payment-sandbox-label" role="status">Sandbox test mode · No real money will be charged</p>
+                    }
+                    @if (Model.PayPalConfigured && !string.IsNullOrWhiteSpace(Model.PayPalClientId))
+                    {
+                        <div id="paypal-button-container" data-job-id="@Model.Job.JobRequestId" data-create-url="/Payments/CreatePayPalOrder" data-capture-url="/Payments/CapturePayPalOrder">
+                            <p class="payment-help">Loading secure PayPal checkout…</p>
+                        </div>
+                        <div id="paypal-payment-message" class="payment-notice" role="status" aria-live="polite" hidden></div>
+                        <form id="paypal-antiforgery-form" hidden>@Html.AntiForgeryToken()</form>
+                    }
+                    else
+                    {
+                        <div class="payment-pending-note">PayPal is currently unavailable because its credentials are not configured. You can use DuitNow QR instead.</div>
+                    }
+                </section>
+
+                <section class="payment-method-card payment-method-qr">
+                    <div class="payment-method-heading"><span class="payment-method-icon">QR</span><div><h3>DuitNow QR</h3><span class="payment-method-speed">May take longer to process</span></div></div>
+                    <p>Scan the FMS Admin QR using your banking app or supported e-wallet. Transfer the exact amount, then submit your transaction reference and payment evidence below.</p>
+                    @if (Model.DuitNowQrAvailable && !string.IsNullOrWhiteSpace(Model.DuitNowQrImageUrl))
+                    {
+                        <div class="duitnow-qr-panel">
+                            <img src="@Model.DuitNowQrImageUrl" alt="FMS administrator DuitNow QR payment code" class="duitnow-qr-image" />
+                            <div><strong>FMS Admin · DuitNow QR</strong><span>Exact amount to transfer: <b>RM @Model.AmountDue.ToString("N2")</b></span><small>This is a static QR. Enter the exact amount manually in your banking app.</small></div>
+                        </div>
+                        <div class="payment-timing-note"><strong>Why can this take longer?</strong><span>After you submit the receipt, an FMS administrator must compare the transaction reference and amount with the actual bank transaction before approving it.</span></div>
+                        <form asp-controller="Payments" asp-action="SubmitDuitNowPayment" method="post" enctype="multipart/form-data" class="duitnow-submit-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
+                            <label for="TransactionReference">Bank transaction reference <span aria-hidden="true">*</span></label>
+                            <input id="TransactionReference" name="TransactionReference" type="text" minlength="4" maxlength="200" required autocomplete="off" placeholder="Enter the reference from your banking app" />
+                            <label for="Receipt">Upload payment evidence <span aria-hidden="true">*</span></label>
+                            <input id="Receipt" name="Receipt" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" data-max-files="1" data-max-bytes="5242880" data-allowed-extensions=".jpg,.jpeg,.png,.webp,.pdf" required />
+                            <small>Required to submit your payment. Accepted: JPG, PNG, WebP or PDF. Maximum 5 MB.</small>
+                            <button type="submit" class="jobs-button">Submit payment for verification</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="payment-pending-note">The FMS administrator has not uploaded a DuitNow QR image yet. Please contact support or choose PayPal.</div>
+                    }
+                </section>
+            </div>
+        }
+
+        @if (Model.AmountDue > 0m)
+        {
+            <p class="payment-help">A payment must be confirmed before the project workspace can proceed. A DuitNow receipt is mandatory evidence, but an uploaded receipt alone does not mean the transfer is verified. FMS does not operate an official escrow account.</p>
         }
     </section>
 
     @if (Model.Payments.Count > 0)
     {
         <section class="payment-history">
-            <h2>Payment history</h2>
-            @foreach (var payment in Model.Payments)
+            <h2>Payment and payout history</h2>
+            @foreach (var payment in Model.Payments.OrderByDescending(payment => payment.PaymentDateUtc))
             {
                 <article class="payment-record">
                     <div>
-                        <strong>@(payment.ProjectMilestoneId.HasValue ? "Previous job-step payment" : "Project payment")</strong>
-                        <span>@payment.PaymentMethod · Reference: @payment.TransactionReference</span>
+                        <strong>@(payment.ProjectMilestoneId.HasValue ? "Previous job-step payment" : "Project payment") · @payment.PaymentMethod</strong>
+                        <span>Reference: @(payment.TransactionReference ?? "Not available")</span>
                         <time datetime="@payment.PaymentDateUtc.ToString("O")">@payment.PaymentDateUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</time>
+                        @if (payment.VerifiedAtUtc.HasValue)
+                        {
+                            <small>Verified: @payment.VerifiedAtUtc.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</small>
+                            <small>FMS commission: RM @((payment.PlatformCommission ?? 0m).ToString("N2")) · Freelancer net: RM @((payment.FreelancerNetAmount ?? 0m).ToString("N2"))</small>
+                            <small>Freelancer payout: @(payment.PayoutMethod?.ToString() ?? "Awaiting admin selection") · @(payment.PayoutStatus?.ToString() ?? "Awaiting approval")</small>
+                        }
                     </div>
-                    <strong class="payment-status payment-status-@payment.PaymentStatus.ToString().ToLowerInvariant()">@payment.PaymentStatus · @payment.Amount.ToString("C")</strong>
+                    <div class="payment-record-actions">
+                        <strong class="payment-status payment-status-@payment.PaymentStatus.ToString().ToLowerInvariant()">@payment.PaymentStatus · RM @payment.Amount.ToString("N2")</strong>
+                        <a class="payment-pdf-link" href="@Url.Action("DownloadPaymentPdf", "Payments", new { id = payment.ProjectPaymentId })">Download PDF</a>
+                    </div>
                 </article>
             }
         </section>
     }
 </main>
+
+@if (Model.PayPalConfigured && !string.IsNullOrWhiteSpace(Model.PayPalClientId) && Model.AmountDue > 0m && (pendingPayment is null || paymentLockedToPayPal))
+{
+    <script src="https://www.paypal.com/sdk/js?client-id=@Uri.EscapeDataString(Model.PayPalClientId)&currency=@Uri.EscapeDataString(Model.CurrencyCode)&intent=capture"></script>
+    <script src="/js/paypal-checkout.js" asp-append-version="true" defer></script>
+}

@@ -61,7 +61,7 @@
         </div>
     }
 
-    <div id="review-results" class="review-results" tabindex="-1">
+    <div id="review-results" class="review-results" data-ajax-results tabindex="-1">
         @if (showReviews)
         {
             @if (!Model.CustomerActions || Model.HasFilters)
@@ -85,7 +85,7 @@
                         <a href="@Model.RatingUrl(stars)" aria-current="@(Model.Filter.Rating == stars ? "true" : null)" data-review-navigation>@stars star@(stars == 1 ? "" : "s")</a>
                     }
                 </nav>
-                <form class="review-filters" method="get" action="@resultsUrl" data-review-navigation>
+                <form class="review-filters" method="get" action="@resultsUrl" data-review-navigation data-ajax-search data-ajax-target="#review-results">
                     @if (Model.Filter.Rating is int filterRating)
                     {
                         <input type="hidden" name="rating" value="@filterRating" />

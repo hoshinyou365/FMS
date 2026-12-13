@@ -35,7 +35,17 @@
             {
                 <p>@(contract.ContractStatus == FMS.Models.ProjectContractStatus.RevisionRequested ? "Waiting for the other party to prepare a revised contract." : contract.ContractStatus.ToDisplayName())</p>
             }
-            <a class="jobs-text-link" href="/Jobs/Workspace/@contract.JobRequestId">Open project workspace</a>
+            @if (Model.History.First().ProjectContractId == contract.ProjectContractId
+                && (contract.ContractStatus is FMS.Models.ProjectContractStatus.Active or FMS.Models.ProjectContractStatus.Completed
+                    || contract.ContractStatus == FMS.Models.ProjectContractStatus.RevisionRejected
+                        && contract.ClientAcceptedAtUtc.HasValue && contract.FreelancerAcceptedAtUtc.HasValue))
+            {
+                <a class="jobs-text-link" href="/Jobs/Workspace/@contract.JobRequestId">Open project workspace</a>
+            }
+            else
+            {
+                <span class="workspace-locked-note">Workspace unlocks after both parties accept the contract and the customer payment is confirmed. PayPal is confirmed automatically; DuitNow QR requires receipt evidence and FMS admin approval.</span>
+            }
         </div>
     }
     <article class="job-detail-card">
@@ -60,7 +70,7 @@
 
     <article class="job-detail-card">
         <h2>Payment</h2>
-        <p><strong>Total agreed project price:</strong> @contract.AgreedAmount.ToString("C")</p>
+        <p><strong>Total agreed project price:</strong> @("RM " + contract.AgreedAmount.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-MY")))</p>
         <p><strong>Payment method:</strong> @contract.PaymentMethod</p>
         <h3>Payment terms</h3>
         <p>@contract.PaymentTerms</p>
@@ -135,15 +145,26 @@
 
             @if (Model.CanCreateRevision)
             {
-                <h2>Submit a revised contract version</h2>
-                <p>Describe agreed supplementary terms. The accepted proposal price and project deadline remain fixed; milestone and payment changes are captured in new versions automatically. Both parties must accept this new version.</p>
-                <form class="jobs-form" method="post" action="/Contracts/CreateRevision">
+                <h2>Review and edit the requested changes</h2>
+                <p>Update the price, deadline or scope as needed. Saving creates a new contract version, records your approval, and asks the other party to confirm the final version.</p>
+                <form class="jobs-form contract-revision-form" method="post" action="/Contracts/CreateRevision">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="ProjectContractId" value="@contract.ProjectContractId" />
-                    <label for="revision-addendum">Revised terms / addendum</label>
-                    <textarea id="revision-addendum" name="Addendum" maxlength="4000" minlength="10" rows="5" required>@ViewData.ModelState["Addendum"]?.AttemptedValue</textarea>
+                    <label for="revision-price">Agreed amount (RM)</label><input id="revision-price" name="AgreedAmount" type="number" min="0.01" step="0.01" value="@contract.AgreedAmount" />
+                    <label for="revision-deadline">Updated deadline</label><input id="revision-deadline" name="DeadlineUtc" type="date" value="@contract.DeadlineUtc.ToString("yyyy-MM-dd")" />
+                    <label for="revision-scope">Scope of work</label><textarea id="revision-scope" name="ScopeOfWork" maxlength="4000" rows="4">@contract.ScopeOfWork</textarea>
+                    <label for="revision-deliverables">Expected deliverables</label><textarea id="revision-deliverables" name="ExpectedDeliverables" maxlength="4000" rows="4">@contract.ExpectedDeliverables</textarea>
+                    <label for="revision-requirements">Requirements</label><textarea id="revision-requirements" name="Requirements" maxlength="2000" rows="3">@contract.Requirements</textarea>
+                    <label for="revision-client-responsibilities">Client responsibilities</label><textarea id="revision-client-responsibilities" name="ClientResponsibilities" maxlength="2000" rows="3">@contract.ClientResponsibilities</textarea>
+                    <label for="revision-freelancer-responsibilities">Freelancer responsibilities</label><textarea id="revision-freelancer-responsibilities" name="FreelancerResponsibilities" maxlength="2000" rows="3">@contract.FreelancerResponsibilities</textarea>
+                    <label for="revision-terms">Terms and conditions</label><textarea id="revision-terms" name="TermsAndConditions" maxlength="5000" rows="4">@contract.TermsAndConditions</textarea>
+                    <label for="revision-addendum">Change summary (required)</label><textarea id="revision-addendum" name="Addendum" maxlength="4000" minlength="10" rows="4" required>@ViewData.ModelState["Addendum"]?.AttemptedValue</textarea>
                     @Html.ValidationMessage("Addendum")
-                    <button class="jobs-button" type="submit">Create revised version</button>
+                    <button class="jobs-button" type="submit">Save revised terms and approve</button>
+                </form>
+                <form method="post" action="/Contracts/RejectRevision" class="contract-reject-form" onsubmit="return confirm('Reject this contract change request? The decision will be recorded.');">
+                    @Html.AntiForgeryToken()<input type="hidden" name="id" value="@contract.ProjectContractId" />
+                    <button class="jobs-danger-button" type="submit">Reject change request</button>
                 </form>
             }
         </section>
@@ -158,7 +179,7 @@
                 {
                     <article class="job-card">
                         <div class="job-card-top">
-                            <span class="job-status">@version.ContractStatus</span>
+                            <span class="job-status">@version.ToHistoryDisplayName()</span>
                             <span class="job-date">Version @version.Version</span>
                         </div>
                         <a class="jobs-text-link" href="/Contracts/Details/@version.ProjectContractId">View version @version.Version</a>

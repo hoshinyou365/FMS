@@ -1,57 +1,70 @@
-@model FMS.Models.JobRequestFormModel
-@using System.Text.Json
-@using FMS.Services
+﻿@model FMS.Models.JobRequestFormModel
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Post a job";
     ViewData["BodyClass"] = "workspace-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/recommendations.css" };
 }
-<main class="jobs-main jobs-form-main">
+<main class="jobs-main jobs-form-main job-wizard" data-job-wizard data-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
     <p class="eyebrow">START A PROJECT</p>
     <h1>Tell freelancers what you need.</h1>
-    <p class="jobs-lead">Share your marketing brief. Freelancers can review it and send you a proposal.</p>
-    @if (!ViewData.ModelState.IsValid)
-    {
-        @Html.ValidationSummary(false, "", new { @class = "form-validation" })
-    }
-    <form class="jobs-form" method="post" action="/Jobs/Create">
+    <p class="jobs-lead">Create a clear brief, choose your schedule and review everything before publishing.</p>
+    @if (!ViewData.ModelState.IsValid) { @Html.ValidationSummary(false, "Please review the highlighted fields.", new { @class = "form-validation" }) }
+    <ol class="job-wizard-progress" aria-label="Job posting steps">
+        <li class="is-current" data-step-indicator="1"><span>1</span> Job details</li>
+        <li data-step-indicator="2"><span>2</span> Job setup</li>
+        <li data-step-indicator="3"><span>3</span> Review</li>
+    </ol>
+    <form class="jobs-form" method="post" action="/Jobs/Create" enctype="multipart/form-data" novalidate data-job-wizard-form>
         @Html.AntiForgeryToken()
-        <details class="jobs-section job-create-stage" open>
-            <summary><span>01</span> Job Details <small>Describe the work, budget and deadline</small></summary>
-            @await Html.PartialAsync("~/Views/Shared/_JobRequirements.cshtml", Model)
-        </details>
-        <details class="jobs-section progress-template-picker job-create-stage" open
-                 id="progress-template-picker"
-                 data-templates="@JsonSerializer.Serialize(JobProgressTemplateCatalog.Templates)">
-            <h2>Choose a Job Progress Template</h2>
-            <p class="jobs-lead">Choose a starting point for the freelancer's job steps. Review and customize the steps before publishing.</p>
-            <p id="recommended-template-label" role="status"></p>
-            <div class="jobs-form-actions">
-                <button class="jobs-button jobs-button-small" type="button" id="use-recommended-template">Use Recommended Template</button>
-                <label for="another-progress-template">Choose another template</label>
-                <select id="another-progress-template">
-                    @foreach (var template in JobProgressTemplateCatalog.Templates)
-                    {
-                        <option value="@template.Key">@template.Name</option>
-                    }
-                </select>
-                <button class="jobs-inline-button" type="button" id="preview-another-template">Preview Selected Template</button>
-                <button class="jobs-inline-button" type="button" id="use-another-template">Use Selected Template</button>
-                <button class="jobs-inline-button" type="button" id="create-custom-steps">Create My Own Job Steps</button>
-            </div>
-            <div id="progress-template-preview" class="job-card" aria-live="polite"></div>
-            <input type="hidden" id="ProgressTemplateKey" name="ProgressTemplateKey" value="@Model.ProgressTemplateKey" />
-            <div id="progress-step-editor"
-                 class="jobs-list"
-                 data-initial-steps="@JsonSerializer.Serialize(Model.ProgressSteps)"
-                 aria-live="polite"></div>
-            <button class="jobs-inline-button" type="button" id="add-progress-step">Add job step</button>
-        </details>
-        <div class="jobs-form-actions">
-            <button class="jobs-button" type="submit">Publish job <span aria-hidden="true">→</span></button>
+        @if (Model.SelectedServiceId.HasValue) { <input type="hidden" name="SelectedServiceId" value="@Model.SelectedServiceId" /> }
+        @if (Model.SelectedPackageId.HasValue) { <input type="hidden" name="SelectedPackageId" value="@Model.SelectedPackageId" /> }
+        @if (Model.SelectedFreelancerId.HasValue) { <input type="hidden" name="SelectedFreelancerId" value="@Model.SelectedFreelancerId" /> }
+        @await Html.PartialAsync("~/Views/Shared/_JobRequirements.cshtml", Model)
+        <section class="job-wizard-panel job-review-panel" data-job-step="3" hidden>
+            <h2>Review your job request</h2><p>Check the details before publishing your request to freelancers.</p>
+            <dl class="job-review-summary"><div><dt>Title</dt><dd data-review="Title">—</dd></div><div><dt>Category</dt><dd data-review="CategoryId">—</dd></div><div><dt>Budget</dt><dd data-review="Budget">—</dd></div><div><dt>Start date</dt><dd data-review="StartDateUtc">—</dd></div><div><dt>Duration</dt><dd data-review="ExpectedDays">—</dd></div><div><dt>Expected completion</dt><dd data-review="DeadlineUtc">—</dd></div><div><dt>Skills</dt><dd data-review="RequiredSkills">—</dd></div><div><dt>Project brief</dt><dd data-review="Description">—</dd></div><div><dt>Attachments</dt><dd data-review="Attachments">None</dd></div><div><dt>Progress steps</dt><dd data-review="ProgressSteps">—</dd></div></dl>
+            @if (Model.SelectedFreelancerId.HasValue)
+            {
+                <p class="job-review-note">You selected this freelancer by choosing their service. After publishing, this request will be sent only to them. They must write an introduction and accept or decline; this request will skip freelancer recommendations.</p>
+            }
+            else
+            {
+                <p class="job-review-note">After posting, freelancers can apply. You can review applications before choosing a freelancer.</p>
+            }
+        </section>
+        <div class="jobs-form-actions job-wizard-actions">
+
+            <!-- Back button: visible on Page 2 and Page 3 -->
+            <button class="jobs-button"
+                    type="button"
+                    data-wizard-back
+                    hidden>
+                <span aria-hidden="true">←</span> Back
+            </button>
+
+            <!-- Next button: visible on Page 1 and Page 2 only -->
+            <button class="jobs-button"
+                    type="button"
+                    data-wizard-next>
+                Next <span aria-hidden="true">→</span>
+            </button>
+
+            <!-- Publish button: visible on Page 3 only -->
+            <button class="jobs-button"
+                    type="submit"
+                    data-wizard-submit
+                    data-submit-label
+                    hidden>
+                Publish Job Request
+                <span aria-hidden="true">✓</span>
+            </button>
+
             <a class="jobs-text-link" href="/Jobs">Cancel</a>
+
         </div>
+
     </form>
 </main>
 <script src="/js/job-progress-templates.js" defer></script>
+<script src="/js/job-post-wizard.js" asp-append-version="true" defer></script>

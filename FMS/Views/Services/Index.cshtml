@@ -1,96 +1,64 @@
 @model FMS.Models.ServiceCatalogViewModel
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
-    ViewData["Title"] = "Explore services";
+    ViewData["Title"] = "Browse services";
     ViewData["BodyClass"] = "workspace-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/services.css" };
 }
-    <main class="jobs-main service-main">
-        <p class="eyebrow">FIND YOUR NEXT GREAT COLLABORATION</p>
-        <div class="jobs-heading">
-            <div>
-                <h1>Explore services</h1>
-                <p>Browse creative services from independent freelancers and find the right fit for your project.</p>
-            </div>
-            @if (User.IsInRole(nameof(FMS.Models.UserRole.Freelancer)))
+<main class="jobs-main service-main">
+    <p class="eyebrow">FIND THE RIGHT EXPERTISE</p>
+    <div class="jobs-heading"><div><h1>Explore freelance services</h1><p>Compare packages, delivery times and service examples.</p></div></div>
+    <form class="service-filter-panel" method="get" action="/Services" data-ajax-search data-ajax-target="#service-results">
+        <div class="service-filter-search"><label for="q">Search services</label><input id="q" name="q" value="@Model.Search" placeholder="Try logo design, SEO, social media..." /></div>
+        <div class="service-filter-grid">
+            <div><label for="categoryId">Category</label><select id="categoryId" name="categoryId"><option value="">All categories</option>@foreach (var category in Model.Categories) { <option value="@category.CategoryId" selected="@(Model.CategoryId == category.CategoryId)">@category.CategoryName</option> }</select></div>
+            <div><label for="minPrice">Min budget (RM)</label><input id="minPrice" name="minPrice" type="number" min="0" step="0.01" value="@Model.MinPrice" /></div>
+            <div><label for="maxPrice">Max budget (RM)</label><input id="maxPrice" name="maxPrice" type="number" min="0" step="0.01" value="@Model.MaxPrice" /></div>
+            <div><label for="maxDeliveryDays">Delivery within (days)</label><input id="maxDeliveryDays" name="maxDeliveryDays" type="number" min="1" value="@Model.MaxDeliveryDays" /></div>
+            <div><label for="minRating">Seller rating</label><select id="minRating" name="minRating"><option value="">Any rating</option>@foreach (var rating in new[] { 3d, 4d, 4.5d }) { <option value="@rating" selected="@(Model.MinRating == rating)">@rating+ stars</option> }</select></div>
+            <div><label for="sort">Sort by</label><select id="sort" name="sort"><option value="newest" selected="@(Model.Sort == "newest")">Newest</option><option value="price-low" selected="@(Model.Sort == "price-low")">Price: low to high</option><option value="price-high" selected="@(Model.Sort == "price-high")">Price: high to low</option><option value="rating" selected="@(Model.Sort == "rating")">Top rated</option><option value="delivery" selected="@(Model.Sort == "delivery")">Fastest delivery</option></select></div>
+        </div>
+        <div class="jobs-form-actions"><button class="jobs-button" type="submit">Apply filters</button><a class="jobs-text-link" href="/Services" data-ajax-page data-ajax-target="#service-results">Clear filters</a></div>
+    </form>
+    <div id="service-results" data-ajax-results aria-live="polite">
+    @if (Model.Services.Count == 0)
+    {
+        <section class="jobs-empty"><h2>No services match those filters.</h2><p>Try a wider budget or delivery range.</p><a class="jobs-text-link" href="/Services" data-ajax-page data-ajax-target="#service-results">Clear all filters</a></section>
+    }
+    else
+    {
+        <p class="results-count">@Model.Services.Count service(s) found</p>
+        <section class="service-grid" aria-label="Available services">
+            @foreach (var service in Model.Services)
             {
-                <a class="jobs-button" href="/Services/Create">Create a service <span aria-hidden="true">+</span></a>
-            }
-        </div>
-
-        <form class="service-filters" method="get" action="/Services">
-            <div>
-                <label for="service-search">Search services</label>
-                <input id="service-search" name="q" type="search" value="@Model.Search" placeholder="Try brand identity or web design" />
-            </div>
-            <div>
-                <label for="categoryId">Category</label>
-                <select id="categoryId" name="categoryId">
-                    <option value="">All categories</option>
-                    @foreach (var category in Model.Categories)
-                    {
-                        <option value="@category.CategoryId" selected="@(Model.CategoryId == category.CategoryId)">@category.CategoryName</option>
-                    }
-                </select>
-            </div>
-            <div>
-                <label for="sort">Sort by</label>
-                <select id="sort" name="sort">
-                    <option value="newest" selected="@(Model.Sort == "newest")">Newest</option>
-                    <option value="price-low" selected="@(Model.Sort == "price-low")">Price: low to high</option>
-                    <option value="price-high" selected="@(Model.Sort == "price-high")">Price: high to low</option>
-                </select>
-            </div>
-            <button class="jobs-button" type="submit">Search <span aria-hidden="true">&#8599;</span></button>
-        </form>
-
-        <div class="service-results-heading">
-            <h2>Available services</h2>
-            <span>@Model.Services.Count service@(Model.Services.Count == 1 ? "" : "s")</span>
-        </div>
-        @if (Model.Services.Count == 0)
-        {
-            <section class="jobs-empty">
-                <h2>No services found.</h2>
-                <p>Try a different search or category, or check back when freelancers publish new services.</p>
-                @if (!string.IsNullOrEmpty(Model.Search) || Model.CategoryId.HasValue)
-                {
-                    <a class="jobs-text-link" href="/Services">Clear filters <span aria-hidden="true">→</span></a>
-                }
-            </section>
-        }
-        else
-        {
-            <section class="service-grid" aria-label="Available services">
-                @foreach (var service in Model.Services)
-                {
-                    <article class="service-card">
-                        @{ var primaryImage = service.Images.OrderBy(image => image.DisplayOrder).FirstOrDefault(); }
-                        @if (primaryImage is not null)
+                var image = service.Images.OrderBy(item => item.DisplayOrder).FirstOrDefault();
+                <article class="service-card service-gig-card">
+                    <a class="service-card-image @(image is null ? "service-card-image-placeholder" : "")" href="/Services/Details/@service.ServiceId">
+                        @if (image is not null)
                         {
-                            <a class="service-card-image" href="/Services/Details/@service.ServiceId" aria-label="View @service.ServiceTitle">
-                                <img src="@primaryImage.ImagePath" alt="@service.ServiceTitle work sample" loading="lazy" />
-                            </a>
+                            if (image.MediaType == "video")
+                            {
+                                <video src="@image.ImagePath" muted playsinline preload="metadata"></video>
+                            }
+                            else
+                            {
+                                <img src="@image.ImagePath" alt="@service.ServiceTitle example" loading="lazy" onerror="this.hidden=true;this.parentElement.classList.add('has-broken-image');" />
+                            }
                         }
                         else
                         {
-                            <a class="service-card-image service-card-image-placeholder" href="/Services/Details/@service.ServiceId" aria-label="View @service.ServiceTitle">
-                                <span aria-hidden="true">✦</span>
-                            </a>
+                            <span class="service-image-fallback" aria-hidden="true">✦</span>
                         }
-                        <div class="service-card-top">
-                            <span class="service-category">@service.Category.CategoryName</span>
-                            <span class="service-price">@service.Price.ToString("C")</span>
-                        </div>
-                        <h2><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h2>
-                        <p class="service-description">@service.Description</p>
-                        <div class="service-card-meta">
-                            <span>By @service.FreelancerProfile.User.FullName</span>
-                            <span>@service.DeliveryDays day@(service.DeliveryDays == 1 ? "" : "s") delivery</span>
-                        </div>
-                        <a class="jobs-text-link" href="/Services/Details/@service.ServiceId">View service <span aria-hidden="true">→</span></a>
-                    </article>
-                }
-            </section>
-        }
-    </main>
+                        @if (image is not null) { <span class="service-image-fallback" aria-hidden="true">✦</span> }
+                    </a>
+                    <div class="service-card-top"><span class="service-category">@service.Category.CategoryName@(string.IsNullOrWhiteSpace(service.Subcategory) ? "" : $" · {service.Subcategory}")</span><span class="service-rating">★ @service.FreelancerProfile.Rating.ToString("0.0")</span></div>
+                    <h2><a href="/Services/Details/@service.ServiceId">@service.ServiceTitle</a></h2>
+                    @if (service.ServiceTags.Any()) { <div class="service-tag-row">@foreach (var tag in service.ServiceTags.Take(4)) { <span>#@tag.Tag.TagName</span> }</div> }
+                    <div class="service-card-meta"><span>By @service.FreelancerProfile.User.FullName</span><span>@service.DeliveryDays days</span></div>
+                    <div class="service-card-footer"><span><small>Starting at</small><strong>@("RM " + service.Price.ToString("N2"))</strong></span><a class="jobs-button jobs-button-small" href="/Services/Details/@service.ServiceId">View gig</a></div>
+                </article>
+            }
+        </section>
+    }
+    </div>
+</main>

@@ -1,0 +1,41 @@
+﻿Email	FullName	Role	DemoPassword	Phone
+demo.freelancer01@fms.local	Aidan Tan	Freelancer	Demo@12345	+60123456001
+demo.freelancer02@fms.local	Nur Aisyah Rahman	Freelancer	Demo@12345	+60123456002
+demo.freelancer03@fms.local	Daniel Lim	Freelancer	Demo@12345	+60123456003
+demo.freelancer04@fms.local	Mei Ling Wong	Freelancer	Demo@12345	+60123456004
+demo.freelancer05@fms.local	Amir Hakim	Freelancer	Demo@12345	+60123456005
+demo.freelancer06@fms.local	Sofia Lee	Freelancer	Demo@12345	+60123456006
+demo.freelancer07@fms.local	Jason Chua	Freelancer	Demo@12345	+60123456007
+demo.freelancer08@fms.local	Farah Nadia	Freelancer	Demo@12345	+60123456008
+demo.freelancer09@fms.local	Ethan Wong	Freelancer	Demo@12345	+60123456009
+demo.freelancer10@fms.local	Priya Nair	Freelancer	Demo@12345	+60123456010
+demo.freelancer11@fms.local	Ryan Goh	Freelancer	Demo@12345	+60123456011
+demo.freelancer12@fms.local	Hannah Chong	Freelancer	Demo@12345	+60123456012
+demo.freelancer13@fms.local	Irfan Zulkifli	Freelancer	Demo@12345	+60123456013
+demo.freelancer14@fms.local	Chloe Tan	Freelancer	Demo@12345	+60123456014
+demo.freelancer15@fms.local	Marcus Lee	Freelancer	Demo@12345	+60123456015
+demo.freelancer16@fms.local	Nurul Iman	Freelancer	Demo@12345	+60123456016
+demo.freelancer17@fms.local	Oliver Tan	Freelancer	Demo@12345	+60123456017
+demo.freelancer18@fms.local	Bella Fernandez	Freelancer	Demo@12345	+60123456018
+demo.freelancer19@fms.local	Harith Iskandar	Freelancer	Demo@12345	+60123456019
+demo.freelancer20@fms.local	Grace Ong	Freelancer	Demo@12345	+60123456020
+demo.client01@fms.local	Luna Cafe	Customer	Demo@12345	+60134444001
+demo.client02@fms.local	Borneo Fit	Customer	Demo@12345	+60134444002
+demo.client03@fms.local	Northstar Education	Customer	Demo@12345	+60134444003
+demo.client04@fms.local	Seaside Homestay	Customer	Demo@12345	+60134444004
+demo.client05@fms.local	Kita Organics	Customer	Demo@12345	+60134444005
+demo.client06@fms.local	Pandan Bakery	Customer	Demo@12345	+60134444006
+demo.client07@fms.local	Sabah Trails	Customer	Demo@12345	+60134444007
+demo.client08@fms.local	Pixel Stationery	Customer	Demo@12345	+60134444008
+demo.client09@fms.local	Urban Living	Customer	Demo@12345	+60134444009
+demo.client10@fms.local	Bright Dental	Customer	Demo@12345	+60134444010
+demo.client11@fms.local	Cedar Consulting	Customer	Demo@12345	+60134444011
+demo.client12@fms.local	Ocean Mart	Customer	Demo@12345	+60134444012
+demo.client13@fms.local	Kota Events	Customer	Demo@12345	+60134444013
+demo.client14@fms.local	LearnLab	Customer	Demo@12345	+60134444014
+demo.client15@fms.local	Borneo Pet Care	Customer	Demo@12345	+60134444015
+demo.client16@fms.local	Green Leaf	Customer	Demo@12345	+60134444016
+demo.client17@fms.local	Craft & Co	Customer	Demo@12345	+60134444017
+demo.client18@fms.local	Skyline Property	Customer	Demo@12345	+60134444018
+demo.client19@fms.local	Wellness Hub	Customer	Demo@12345	+60134444019
+demo.client20@fms.local	Borneo Tech	Customer	Demo@12345	+60134444020

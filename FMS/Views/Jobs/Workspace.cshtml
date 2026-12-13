@@ -6,6 +6,10 @@
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/reviews.css" };
     var activeSteps = Model.Milestones.Where(step => step.Status != FMS.Models.MilestoneStatus.Cancelled).ToList();
     var currentProgress = Model.LatestProgressPercentage ?? 0;
+    var submittedStepCount = activeSteps.Count(step => step.Status == FMS.Models.MilestoneStatus.Completed
+        && Model.ProjectSubmissions.Any(submission => submission.ProjectMilestoneId == step.ProjectMilestoneId));
+    var approvedStepCount = activeSteps.Count(step => step.Status == FMS.Models.MilestoneStatus.Approved);
+    var allActiveStepsApproved = activeSteps.Count > 0 && approvedStepCount == activeSteps.Count;
     var canManageSteps = Model.IsOwner
         && Model.Job.Status != FMS.Models.JobRequestStatus.Cancelled
         && !Model.Job.FinalSubmittedAtUtc.HasValue
@@ -35,7 +39,7 @@
             <p><a class="jobs-button jobs-button-small" href="/Contracts/Details/@Model.CurrentContract.ProjectContractId">Review contract</a></p>
             @if (!Model.CanProceedUnderContract)
             {
-                <p class="jobs-lead">Both parties must accept the latest contract before project work or payments can proceed.</p>
+                <p class="jobs-lead">The latest contract must be accepted and the customer's payment must be confirmed before project work can proceed. PayPal payments are confirmed automatically by PayPal; DuitNow QR payments require receipt evidence and FMS admin approval.</p>
             }
         </section>
     }
@@ -95,14 +99,9 @@
                     <span class="@(progressDone ? "is-done" : "is-pending")" title="@progressStep.Title">@(progressDone ? "✓" : progressStep.SortOrder.ToString())</span>
                 }
             </div>
-            @if (Model.JobDetails is not null)
-            {
-                <p class="jobs-lead">Latest submitted progress: @currentProgress%.</p>
-            }
-            else
-            {
-                <p class="jobs-lead">@activeSteps.Count(step => step.Status is FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved) of @activeSteps.Count steps completed.</p>
-            }
+            <p class="jobs-lead">
+                @activeSteps.Count(step => step.Status is FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved) of @activeSteps.Count steps submitted or approved · @approvedStepCount approved by the client.
+            </p>
             <div class="jobs-list">
                 @foreach (var step in activeSteps)
                 {
@@ -114,8 +113,9 @@
                         .Where(submission => submission.ProjectMilestoneId == step.ProjectMilestoneId)
                         .OrderByDescending(submission => submission.UploadedAtUtc)
                         .ToList();
-                    var isStepComplete = step.Status is FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved;
-                    <details class="job-card progress-step-card @(isStepComplete ? "is-complete" : "is-active")" open="@(!isStepComplete ? "open" : null)">
+                    var isStepSubmitted = step.Status == FMS.Models.MilestoneStatus.Completed;
+                    var isStepApproved = step.Status == FMS.Models.MilestoneStatus.Approved;
+                    <details class="job-card progress-step-card @(isStepApproved ? "is-complete" : isStepSubmitted ? "is-awaiting-review" : "is-active")" open="@(!isStepApproved ? "open" : null)">
                         <summary class="job-card-top">
                             @if (Model.IsHiredFreelancer)
                             {
@@ -125,91 +125,125 @@
                             {
                                 <strong>@step.SortOrder. @step.Title</strong>
                             }
-                            <span class="job-status">@(isStepComplete ? "✓ Completed · Show details" : step.Status.ToString())</span>
+                            <span class="job-status">@(isStepApproved ? "✓ Approved · Show details" : isStepSubmitted && stepSubmissions.Count > 0 ? "Submitted · Awaiting client review" : isStepSubmitted ? "Missing evidence · Cannot approve" : step.Status == FMS.Models.MilestoneStatus.Pending ? "Not Started" : step.Status.ToString())</span>
                         </summary>
                         <div class="progress-step-content">
-                        @if (!string.IsNullOrWhiteSpace(step.Description))
-                        {
-                            <p class="job-detail-description">@step.Description</p>
-                        }
-                        @if (step.DueDateUtc.HasValue)
-                        {
-                            <p><strong>Due:</strong> @step.DueDateUtc.Value.ToLocalTime().ToString("MMM d, yyyy")</p>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(step.ProgressUpdate))
-                        {
-                            <h3>Latest progress note</h3>
-                            <p class="job-detail-description">@step.ProgressUpdate</p>
-                        }
-                        @foreach (var submission in stepSubmissions)
-                        {
-                            <p>
-                                <a class="jobs-text-link" href="/Files/Download/@submission.PrivateFileId">Download evidence: @submission.PrivateFile.OriginalFileName</a>
-                                <span class="job-date"> · @submission.UploadedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
-                            </p>
-                        }
-                        @if (stepUpdates.Count > 0)
-                        {
-                            <details>
-                                <summary>Step update history (@stepUpdates.Count)</summary>
-                                @foreach (var update in stepUpdates)
-                                {
-                                    <p class="job-detail-description">@update.Author.FullName · @update.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")<br />@update.Content</p>
-                                }
-                            </details>
-                        }
+                            @if (!string.IsNullOrWhiteSpace(step.Description))
+                            {
+                                <p class="job-detail-description">@step.Description</p>
+                            }
+                            @if (step.DueDateUtc.HasValue)
+                            {
+                                <p><strong>Due:</strong> @step.DueDateUtc.Value.ToLocalTime().ToString("MMM d, yyyy")</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(step.ProgressUpdate))
+                            {
+                                <h3>Latest progress note</h3>
+                                <p class="job-detail-description">@step.ProgressUpdate</p>
+                            }
+                            @foreach (var submission in stepSubmissions)
+                            {
+                                <p>
+                                    <a class="jobs-text-link" href="/Files/Download/@submission.PrivateFileId">Download evidence: @submission.PrivateFile.OriginalFileName</a>
+                                    <span class="job-date"> · @submission.UploadedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
+                                </p>
+                            }
+                            @if (stepUpdates.Count > 0)
+                            {
+                                <details>
+                                    <summary>Step update history (@stepUpdates.Count)</summary>
+                                    @foreach (var update in stepUpdates)
+                                    {
+                                        <p class="job-detail-description">@update.Author.FullName · @update.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")<br />@update.Content</p>
+                                    }
+                                </details>
+                            }
 
-                        @if (Model.IsHiredFreelancer)
-                        {
-                            <div class="job-card-actions">
-                                <a class="jobs-button jobs-button-small" href="/Jobs/Step/@step.ProjectMilestoneId">
-                                    @(step.Status is FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved
-                                        ? "View step"
-                                        : "Open step and update progress")
-                                </a>
-                            </div>
-                        }
+                            @if (Model.IsHiredFreelancer)
+                            {
+                                <div class="job-card-actions">
+                                    <a class="jobs-button jobs-button-small" href="/Jobs/Step/@step.ProjectMilestoneId">
+                                        @(step.Status is FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved
+                                            ? "View step"
+                                            : "Open step and update progress")
+                                    </a>
+                                </div>
+                            }
 
-                        @if (canManageSteps
-                            && step.Status is not (FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved))
-                        {
-                            <details class="jobs-edit-details">
-                                <summary>Edit step details</summary>
-                                <form class="jobs-form" method="post" action="/Jobs/UpdateJobStep">
+                            @if (canManageSteps
+                                && step.Status is not (FMS.Models.MilestoneStatus.Completed or FMS.Models.MilestoneStatus.Approved))
+                            {
+                                <details class="jobs-edit-details">
+                                    <summary>Edit step details</summary>
+                                    <form class="jobs-form" method="post" action="/Jobs/UpdateJobStep">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
+                                        <input type="hidden" name="ProjectMilestoneId" value="@step.ProjectMilestoneId" />
+                                        <label for="edit-step-title-@step.ProjectMilestoneId">Step title</label>
+                                        <input id="edit-step-title-@step.ProjectMilestoneId" name="Title" value="@step.Title" maxlength="200" required />
+                                        <label for="edit-step-description-@step.ProjectMilestoneId">Description (optional)</label>
+                                        <textarea id="edit-step-description-@step.ProjectMilestoneId" name="Description" maxlength="2000" rows="3">@step.Description</textarea>
+                                        <label for="edit-step-due-date-@step.ProjectMilestoneId">Due date (optional)</label>
+                                        <input id="edit-step-due-date-@step.ProjectMilestoneId" name="DueDateUtc" type="date" value="@step.DueDateUtc?.ToString("yyyy-MM-dd")" />
+                                        <button class="jobs-button jobs-button-small" type="submit">Save step details</button>
+                                    </form>
+                                </details>
+                            }
+
+                            @if (Model.IsOwner && canManageSteps && step.Status == FMS.Models.MilestoneStatus.Pending)
+                            {
+                                <form method="post" action="/Jobs/RemoveJobStep"
+                                      onsubmit="return confirm('Remove this job step? Only this not-started step will be marked as removed. Contract, payment records and other steps will remain unchanged.');">
                                     @Html.AntiForgeryToken()
-                                    <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
+                                    <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
+                                    <input type="hidden" name="projectMilestoneId" value="@step.ProjectMilestoneId" />
+                                    <button class="jobs-danger-button" type="submit">Remove step</button>
+                                </form>
+                            }
+
+                            @if (Model.IsOwner && Model.CanProceedUnderContract && step.Status == FMS.Models.MilestoneStatus.Completed)
+                            {
+                                <div class="job-card-actions">
+                                    <form method="post" action="/Jobs/ApproveJobStep">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@step.ProjectMilestoneId" />
+                                        <button class="jobs-button jobs-button-small" type="submit">Approve step</button>
+                                    </form>
+                                </div>
+                                <form class="jobs-form" method="post" action="/Jobs/RequestJobStepRevision">
+                                    @Html.AntiForgeryToken()
                                     <input type="hidden" name="ProjectMilestoneId" value="@step.ProjectMilestoneId" />
-                                    <label for="edit-step-title-@step.ProjectMilestoneId">Step title</label>
-                                    <input id="edit-step-title-@step.ProjectMilestoneId" name="Title" value="@step.Title" maxlength="200" required />
-                                    <label for="edit-step-description-@step.ProjectMilestoneId">Description (optional)</label>
-                                    <textarea id="edit-step-description-@step.ProjectMilestoneId" name="Description" maxlength="2000" rows="3">@step.Description</textarea>
-                                    <label for="edit-step-due-date-@step.ProjectMilestoneId">Due date (optional)</label>
-                                    <input id="edit-step-due-date-@step.ProjectMilestoneId" name="DueDateUtc" type="date" value="@step.DueDateUtc?.ToString("yyyy-MM-dd")" />
-                                    <button class="jobs-button jobs-button-small" type="submit">Save step details</button>
+                                    <label for="step-revision-@step.ProjectMilestoneId">Request a revision</label>
+                                    <textarea id="step-revision-@step.ProjectMilestoneId" name="Description" maxlength="2000" minlength="1" rows="3" required></textarea>
+                                    <button class="jobs-inline-button" type="submit">Send revision request</button>
                                 </form>
-                            </details>
-                        }
-
-                        @if (Model.IsOwner && Model.CanProceedUnderContract && step.Status == FMS.Models.MilestoneStatus.Completed)
-                        {
-                            <div class="job-card-actions">
-                                <form method="post" action="/Jobs/ApproveJobStep">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@step.ProjectMilestoneId" />
-                                    <button class="jobs-button jobs-button-small" type="submit">Approve step</button>
-                                </form>
-                            </div>
-                            <form class="jobs-form" method="post" action="/Jobs/RequestJobStepRevision">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="ProjectMilestoneId" value="@step.ProjectMilestoneId" />
-                                <label for="step-revision-@step.ProjectMilestoneId">Request a revision</label>
-                                <textarea id="step-revision-@step.ProjectMilestoneId" name="Description" maxlength="2000" minlength="1" rows="3" required></textarea>
-                                <button class="jobs-inline-button" type="submit">Send revision request</button>
-                            </form>
-                        }
+                            }
                         </div>
                     </details>
                 }
+            </div>
+        }
+        @if (Model.IsOwner && Model.CanProceedUnderContract && activeSteps.Count > 0
+            && !Model.Job.ProjectApprovedAtUtc.HasValue)
+        {
+            <div class="job-card approval-all-panel">
+                <div class="jobs-section-heading">
+                    <h3>Review submitted steps</h3>
+                    <span>@approvedStepCount / @activeSteps.Count approved</span>
+                </div>
+                <p class="jobs-lead">Approve All checks only the steps the freelancer has submitted. Steps that are not started, still in progress, or waiting for a revision will not be approved.</p>
+                <form method="post" action="/Jobs/ApproveAllCompletedJobSteps"
+                      onsubmit="return confirm('Are you sure you have checked all completed steps? This will approve every submitted step only. Unfinished and revision-requested steps will remain open.');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
+                    <button class="jobs-button" type="submit" disabled="@(submittedStepCount == 0)">
+                        Approve All (@submittedStepCount submitted)
+                    </button>
+                    @if (submittedStepCount == 0)
+                    {
+                        <p class="jobs-lead">No submitted steps with evidence are waiting for approval yet. The button will become active when the freelancer submits a step with its required evidence.</p>
+                    }
+                </form>
             </div>
         }
     </section>
@@ -247,18 +281,59 @@
         </section>
     }
 
-    @if (Model.Job.FinalSubmittedAtUtc.HasValue)
+    @if (activeSteps.Count > 0)
     {
-        <section class="jobs-section">
+        <section class="jobs-section" id="completion">
+            @if (Model.IsOwner && allActiveStepsApproved && Model.CanApproveProject && !Model.Job.ProjectApprovedAtUtc.HasValue)
+            {
+                <h2>All job steps approved</h2>
+                <p class="jobs-lead">You have approved every active job step and the full customer payment is confirmed. When you click Done, FMS will mark the project as complete and move the verified freelancer earnings to administrator payout processing.</p>
+                <form method="post" action="/ProjectProgress/ApproveProject"
+                      onsubmit="return confirm('Are you sure the entire project is finished? This will mark the project complete and make the verified freelancer payment available for administrator payout processing.');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
+                    <button class="jobs-button" type="submit">Done — proceed to payment</button>
+                </form>
+            }
+            else if (Model.IsOwner && allActiveStepsApproved && !Model.Job.ProjectApprovedAtUtc.HasValue)
+            {
+                <h2>Steps approved — payment confirmation needed</h2>
+                <p class="jobs-lead">All job steps have been approved, but FMS has not confirmed the full customer payment yet. Complete or verify the project payment before marking the project as done.</p>
+                @if (Model.PaymentPlan != FMS.Models.ProjectPaymentPlan.PerMilestone)
+                {
+                    <a class="jobs-button jobs-button-small" href="/Payments/Project/@Model.Job.JobRequestId">Open project payment</a>
+                }
+            }
+            else if (Model.IsOwner && !Model.Job.ProjectApprovedAtUtc.HasValue)
+            {
+                <h2>Project completion</h2>
+                <p class="jobs-lead">The Done button will appear automatically after every active step has been approved. Unfinished or revision-requested steps must be completed first.</p>
+            }
+            else if (Model.IsHiredFreelancer && allActiveStepsApproved && !Model.Job.ProjectApprovedAtUtc.HasValue)
+            {
+                <h2>Waiting for client confirmation</h2>
+                <p class="jobs-lead">The client has all the approved steps and can now mark the project as done. You do not need to submit the whole project again.</p>
+            }
+            else if (Model.Job.ProjectApprovedAtUtc.HasValue)
+            {
+                <h2>Project completed</h2>
+                <p class="jobs-notice">The client marked this project as done. Verified freelancer earnings are now available for administrator payout processing. The payout status is available in My Wallet.</p>
+            }
+        </section>
+    }
+    else if (Model.Job.FinalSubmittedAtUtc.HasValue)
+    {
+        <section class="jobs-section" id="completion">
             <h2>Project completion</h2>
-            <p class="jobs-lead">Final project submitted @Model.Job.FinalSubmittedAtUtc.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt"). The client reviews the final work first, then submits one payment for the agreed project budget.</p>
+            <p class="jobs-lead">Final project submitted @Model.Job.FinalSubmittedAtUtc.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt"). The client reviews the final work and approves it to trigger administrator payout processing.</p>
             @if (Model.IsOwner && !Model.ProjectIsComplete)
             {
                 @if (!Model.Job.ProjectApprovedAtUtc.HasValue)
                 {
                     @if (Model.CanApproveProject)
                     {
-                        <form method="post" action="/ProjectProgress/ApproveProject">
+                        <form method="post" action="/ProjectProgress/ApproveProject"
+                              onsubmit="return confirm('Are you sure you have reviewed the final project and want to mark it as complete?');">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
                             <button class="jobs-button" type="submit">Approve final project</button>
@@ -266,20 +341,20 @@
                     }
                     else
                     {
-                        <p class="jobs-lead">The freelancer must submit the final project at 100% progress before you can approve it.</p>
+                        <p class="jobs-lead">The final project must be submitted at 100% progress before you can approve it.</p>
                     }
                 }
                 else
                 {
-                    <p class="jobs-notice">Final work approved. Please submit the agreed project payment.</p>
-                    <p><a class="jobs-button jobs-button-small" href="/Payments/Project/@Model.Job.JobRequestId">Make final project payment</a></p>
+                    <p class="jobs-notice">Final work approved. FMS has moved verified earnings to administrator payout processing. The payout status is available in My Wallet.</p>
+                    <p><a class="jobs-text-link" href="/Jobs/Details/@Model.Job.JobRequestId">Back to project details</a></p>
                 }
             }
         </section>
     }
     else if (Model.IsHiredFreelancer && Model.CanSubmitFinalProject)
     {
-        <section class="jobs-section">
+        <section class="jobs-section" id="completion">
             <form class="jobs-form" method="post" action="/Jobs/SubmitProject">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="jobRequestId" value="@Model.Job.JobRequestId" />
@@ -291,9 +366,9 @@
     }
     else if (Model.IsOwner && Model.AcceptedBidAmount.HasValue && Model.CanProceedUnderContract)
     {
-        <section class="jobs-section">
+        <section class="jobs-section" id="completion">
             <h2>Agreed project budget</h2>
-            <p class="jobs-lead"><strong>@Model.AcceptedBidAmount.Value.ToString("C")</strong></p>
+            <p class="jobs-lead"><strong>@("RM " + Model.AcceptedBidAmount.Value.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-MY")))</strong></p>
             <p class="jobs-lead">Payment is available once the freelancer submits the final project and you approve the work.</p>
         </section>
     }

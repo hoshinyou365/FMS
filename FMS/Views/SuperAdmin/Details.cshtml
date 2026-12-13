@@ -37,14 +37,14 @@
                     <button type="submit">Save role change</button>
                 </form>
             </section>
-            <section><h2>@(Model.AccountStatus == FMS.Models.AccountStatus.Active ? "Suspend account" : "Reactivate account")</h2><p>Suspension blocks login and revokes existing sessions on their next request.</p>
-                <form class="admin-change-form" method="post" action="/SuperAdmin/UpdateStatus/@Model.Id">
+            <section><h2>@(Model.AccountStatus == FMS.Models.AccountStatus.Active ? "Deny account access" : "Restore account access")</h2><p>@(Model.AccountStatus == FMS.Models.AccountStatus.Active ? "Denying access suspends the account, blocks future sign-ins and revokes existing sessions." : "Restoring access reactivates the account so the user can sign in again.")</p>
+                <form class="admin-change-form" method="post" action="@(Model.AccountStatus == FMS.Models.AccountStatus.Active ? $"/SuperAdmin/DenyAccess/{Model.Id}" : $"/SuperAdmin/RestoreAccess/{Model.Id}")">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="ExpectedVersion" value="@Model.AuthorizationVersion" />
                     <input type="hidden" name="Status" value="@(Model.AccountStatus == FMS.Models.AccountStatus.Active ? FMS.Models.AccountStatus.Suspended : FMS.Models.AccountStatus.Active)" />
-                    <label for="status-reason">Reason for status change</label><textarea id="status-reason" name="Reason" minlength="5" maxlength="500" required rows="3" aria-describedby="status-help"></textarea>
-                    <small id="status-help">5 to 500 characters. Keep credentials and secrets out of this record.</small>
-                    <button type="submit">@(Model.AccountStatus == FMS.Models.AccountStatus.Active ? "Suspend account" : "Reactivate account")</button>
+                    <label for="status-reason">Reason</label><textarea id="status-reason" name="Reason" minlength="5" maxlength="500" required rows="3" aria-describedby="status-help"></textarea>
+                    <small id="status-help">5 to 500 characters. The reason is saved in the account audit history. Do not include passwords or secrets.</small>
+                    <button type="submit">@(Model.AccountStatus == FMS.Models.AccountStatus.Active ? "Deny access" : "Restore access")</button>
                 </form>
             </section>
         </div>

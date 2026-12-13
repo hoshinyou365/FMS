@@ -1,0 +1,12 @@
+FMS AI MARKETING CONTENT GENERATOR
+
+The freelancer-only AI Marketing Content Generator is available at /MarketingContent and from the My Services page.
+
+Configuration (do not commit API keys):
+  dotnet user-secrets set "Gemini:ApiKey" "YOUR_GEMINI_API_KEY" --project ".\FMS\FMS.csproj"
+
+Run the command from the folder that contains FMS.slnx. Alternatively, set the environment variable Gemini__ApiKey.
+
+The feature uses the existing named Gemini HttpClient and Gemini:ApiKey configuration used by the AI profile introduction feature. It adds no database tables or migrations.
+
+Rate limit: 5 generation requests per freelancer per 10 minutes. Generated text is a draft only; it is not published automatically.

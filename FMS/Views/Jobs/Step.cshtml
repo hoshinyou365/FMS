@@ -26,7 +26,11 @@
     <section class="jobs-section">
         <article class="job-detail-card">
             <div class="job-card-top">
-                <span class="job-status">@Model.Step.Status</span>
+                <span class="job-status">@(Model.Step.Status == FMS.Models.MilestoneStatus.Completed
+                    ? "Submitted · Awaiting client review"
+                    : Model.Step.Status == FMS.Models.MilestoneStatus.Approved
+                        ? "Approved by client"
+                        : Model.Step.Status.ToString())</span>
                 @if (Model.Step.DueDateUtc.HasValue)
                 {
                     <span class="job-date">Due @Model.Step.DueDateUtc.Value.ToLocalTime().ToString("MMM d, yyyy")</span>
@@ -88,25 +92,26 @@
     {
         <section class="jobs-section">
             <h2>Update your progress</h2>
-            <form class="jobs-form" method="post" action="/Jobs/UpdateJobStepProgress">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="ProjectMilestoneId" value="@Model.Step.ProjectMilestoneId" />
-                <label for="step-update">Progress description</label>
-                <textarea id="step-update" name="ProgressUpdate" maxlength="2000" rows="4" required>@Model.Step.ProgressUpdate</textarea>
-                <div class="job-card-actions">
-                    <button class="jobs-inline-button" type="submit" name="Status" value="InProgress">Save progress</button>
-                    <button class="jobs-button jobs-button-small" type="submit" name="Status" value="Completed">Submit step for client review</button>
-                </div>
-            </form>
-            <form class="jobs-form" method="post" action="/Jobs/UploadSubmission" enctype="multipart/form-data">
+            <form class="jobs-form step-submission-form" method="post" action="/Jobs/UploadSubmission" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="JobRequestId" value="@Model.Job.JobRequestId" />
                 <input type="hidden" name="ProjectMilestoneId" value="@Model.Step.ProjectMilestoneId" />
-                <label for="step-file">Upload evidence</label>
-                <input id="step-file" name="File" type="file" required />
-                <label for="step-file-description">Evidence description (optional)</label>
-                <textarea id="step-file-description" name="Description" maxlength="2000" rows="2"></textarea>
-                <button class="jobs-button jobs-button-small" type="submit">Upload evidence and submit step</button>
+
+                <label for="step-update">Progress description</label>
+                <textarea id="step-update" name="ProgressUpdate" maxlength="2000" rows="4" required>@Model.Step.ProgressUpdate</textarea>
+
+                <div class="step-evidence-fields">
+                    <label for="step-file">Upload evidence <span aria-hidden="true">*</span></label>
+                    <input id="step-file" name="File" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.docx,.zip,.mp4" data-max-files="1" data-max-bytes="52428800" data-allowed-extensions=".pdf,.jpg,.jpeg,.png,.webp,.gif,.docx,.zip,.mp4" required aria-describedby="step-evidence-help" />
+                    <small id="step-evidence-help">Evidence is required before you can submit this step for client review.</small>
+
+                    <label for="step-file-description">Evidence description (optional)</label>
+                    <textarea id="step-file-description" name="Description" maxlength="2000" rows="2"></textarea>
+                </div>
+
+                <div class="job-card-actions step-submit-actions">
+                    <button class="jobs-button jobs-button-small" type="submit">Submit progress and evidence for client review</button>
+                </div>
             </form>
         </section>
     }
@@ -142,7 +147,7 @@
                 <form method="post" action="/Jobs/ApproveJobStep">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@Model.Step.ProjectMilestoneId" />
-                    <button class="jobs-button jobs-button-small" type="submit">Approve step</button>
+                    <button class="jobs-button jobs-button-small" type="submit" onclick="return confirm('Have you checked the submitted evidence for this step and want to approve it?');">Approve step</button>
                 </form>
             </div>
             <form class="jobs-form" method="post" action="/Jobs/RequestJobStepRevision">

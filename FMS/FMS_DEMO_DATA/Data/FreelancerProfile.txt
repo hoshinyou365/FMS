@@ -1,0 +1,21 @@
+﻿FreelancerEmail	Headline	Description	Location	Experience	HourlyRate_RM	ExperienceLevel	Languages	TimeZoneId
+demo.freelancer01@fms.local	Full-stack Web Developer	I build responsive business websites and web applications with clean, maintainable code.	Kota Kinabalu, Sabah	3-5 years	450.00	2	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer02@fms.local	Graphic Designer	I create memorable brand identities, marketing visuals and polished social media designs.	Kota Kinabalu, Sabah	3 years	380.00	2	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer03@fms.local	Content Writer & SEO Specialist	I write clear, reader-friendly website content and SEO articles for growing businesses.	Penampang, Sabah	4 years	320.00	2	English, Malay, Mandarin	Asia/Kuala_Lumpur
+demo.freelancer04@fms.local	UI/UX Designer	I turn product ideas into intuitive user journeys, wireframes and modern interfaces.	Kota Kinabalu, Sabah	5 years	520.00	3	English, Mandarin	Asia/Kuala_Lumpur
+demo.freelancer05@fms.local	Digital Marketing Executive	I plan practical digital campaigns and social media content for small businesses.	Putatan, Sabah	3 years	400.00	2	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer06@fms.local	Mobile App Developer	I develop useful cross-platform mobile experiences with clear navigation and reliable features.	Kota Kinabalu, Sabah	4 years	600.00	2	English, Mandarin	Asia/Kuala_Lumpur
+demo.freelancer07@fms.local	Video Editor	I edit promotional videos, short-form reels and event highlights with engaging pacing.	Inanam, Sabah	3 years	350.00	2	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer08@fms.local	Product Photographer	I create clean product photos and consistent visual assets for online shops.	Kota Kinabalu, Sabah	4 years	420.00	2	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer09@fms.local	Data Analyst	I transform spreadsheets and raw datasets into understandable reports and dashboards.	Kota Kinabalu, Sabah	2 years	480.00	2	English, Mandarin	Asia/Kuala_Lumpur
+demo.freelancer10@fms.local	Malay-English Translator	I provide careful Malay-English translation with consistent terminology and natural tone.	Kota Kinabalu, Sabah	6 years	300.00	3	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer11@fms.local	WordPress Developer	I set up and customise WordPress websites for service providers and local brands.	Likas, Sabah	4 years	430.00	2	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer12@fms.local	Virtual Assistant	I help businesses organise schedules, research information and keep routine tasks on track.	Kota Kinabalu, Sabah	3 years	240.00	2	English, Mandarin	Asia/Kuala_Lumpur
+demo.freelancer13@fms.local	Cybersecurity Analyst	I review basic security configurations and prepare practical security improvement reports.	Kota Kinabalu, Sabah	5 years	650.00	3	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer14@fms.local	Audio & Podcast Editor	I clean dialogue, balance audio and prepare polished podcast episodes.	Kota Kinabalu, Sabah	2 years	280.00	1	English, Mandarin	Asia/Kuala_Lumpur
+demo.freelancer15@fms.local	E-commerce Specialist	I organise product catalogues and help configure online shop experiences.	Kota Kinabalu, Sabah	4 years	500.00	2	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer16@fms.local	Software QA Tester	I prepare test cases, reproduce bugs and document clear quality assurance findings.	Kota Kinabalu, Sabah	3 years	330.00	2	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer17@fms.local	Database Developer	I design relational databases and write SQL queries for everyday business systems.	Kota Kinabalu, Sabah	4 years	560.00	2	English, Mandarin	Asia/Kuala_Lumpur
+demo.freelancer18@fms.local	Social Media Designer	I produce consistent social media templates and campaign visuals for brands.	Kota Kinabalu, Sabah	3 years	360.00	2	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer19@fms.local	IT Support Specialist	I troubleshoot desktop issues, configure devices and prepare easy-to-follow support notes.	Kota Kinabalu, Sabah	5 years	290.00	3	English, Malay	Asia/Kuala_Lumpur
+demo.freelancer20@fms.local	Cloud Deployment Engineer	I help deploy web applications and configure secure cloud hosting environments.	Kota Kinabalu, Sabah	4 years	620.00	2	English, Mandarin	Asia/Kuala_Lumpur

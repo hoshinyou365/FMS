@@ -12,7 +12,7 @@
         <span class="admin-session"><span></span> ADMIN SESSION</span>
     </div>
     <p><a class="jobs-text-link" href="/Admin">Accounts</a> · <a class="jobs-text-link" href="/Admin/Payments">Payment verification</a></p>
-    <form class="admin-filters" method="get" action="/Admin/Projects">
+    <form class="admin-filters" method="get" action="/Admin/Projects" data-ajax-search data-ajax-target="#admin-project-results">
         <label for="project-search">Search projects</label>
         <input id="project-search" type="search" name="search" value="@ViewData["Search"]" maxlength="200" />
         <label for="project-status">Status</label>
@@ -25,7 +25,7 @@
         </select>
         <button type="submit">Filter</button>
     </form>
-    <section class="account-table-section">
+    <section class="account-table-section" id="admin-project-results" data-ajax-results aria-live="polite">
         <div class="table-scroll">
             <table class="account-table">
                 <thead><tr><th>PROJECT</th><th>CLIENT</th><th>FREELANCER</th><th>STATUS</th><th>APPLICATIONS</th><th>VIEW</th></tr></thead>

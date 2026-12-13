@@ -7,7 +7,8 @@
     {
         "/css/jobs.css",
         "/css/recommendations.css",
-        "/css/freelancer-profile.css"
+        "/css/freelancer-profile.css",
+        "/css/freelancer-profile-view.css"
     };
 }
 
@@ -21,8 +22,8 @@
         <p class="eyebrow">GET DISCOVERED</p>
         <h1>Your professional profile</h1>
         <p class="jobs-lead">
-            Help clients understand your skills, experience and working preferences.
-            Keep your professional information up to date so clients can learn more about you.
+            Upload supporting documents, keep your CV up to date, and showcase your portfolio.
+            These files help clients review your work before contacting you.
         </p>
     </header>
 
@@ -42,118 +43,64 @@
         </div>
     }
 
-    <!-- PROFESSIONAL DETAILS -->
-    <section class="freelancer-profile-card" aria-labelledby="professional-heading">
-
+    <!-- SUPPORTED FILES -->
+    <section class="freelancer-profile-card" aria-labelledby="supported-files-heading">
         <div class="freelancer-section-heading">
             <div>
                 <span class="freelancer-section-number">01</span>
-                <p class="freelancer-section-eyebrow">YOUR PROFESSIONAL IDENTITY</p>
-                <h2 id="professional-heading">Professional Details</h2>
-                <p>Tell clients about your experience, expertise and availability.</p>
+                <p class="freelancer-section-eyebrow">YOUR SUPPORTING DOCUMENTS</p>
+                <h2 id="supported-files-heading">Upload Supported Files</h2>
+                <p>Upload documents or work samples that help clients understand your capabilities.</p>
             </div>
         </div>
 
-        <form method="post" action="/Freelancers/MatchingProfile"
-              class="freelancer-profile-form">
-
-            @Html.AntiForgeryToken()
-
-            <div class="freelancer-field">
-                <label for="Description">Professional introduction</label>
-                <textarea name="Description" id="Description"
-                          maxlength="4000" rows="5"
-                          placeholder="Introduce yourself and explain what services you provide...">@Model.Description</textarea>
-                <small>Give clients a short introduction about yourself and your professional strengths.</small>
-            </div>
-
-            <div class="freelancer-field">
-                <label for="Experience">Work experience</label>
-                <textarea name="Experience" id="Experience"
-                          maxlength="2000" rows="4"
-                          placeholder="Describe your previous work experience and projects...">@Model.Experience</textarea>
-            </div>
-
-            <div class="freelancer-field">
-                <label for="Skills">Professional skills</label>
-                <input name="Skills" id="Skills" maxlength="1000"
-                       value="@Model.Skills"
-                       placeholder="e.g. HTML, CSS, JavaScript, UI/UX Design" />
-                <small>Separate each skill with a comma. You can enter up to 20 skills.</small>
-            </div>
-
-            <div class="freelancer-form-grid">
-
-                <div class="freelancer-field">
-                    <label for="ExperienceLevel">Experience level</label>
-                    <select name="ExperienceLevel" id="ExperienceLevel">
-                        <option value="">Not specified</option>
-                        @foreach (var level in Enum.GetValues<FMS.Models.ExperienceLevel>())
-                        {
-                            <option value="@level" selected="@(Model.ExperienceLevel == level)">
-                                @level
-                            </option>
-                        }
-                    </select>
-                </div>
-
-                <div class="freelancer-field">
-                    <label for="HourlyRate">Hourly rate (RM)</label>
-                    <div class="freelancer-input-prefix">
-                        <span>RM</span>
-                        <input name="HourlyRate" id="HourlyRate"
-                               value="@Model.HourlyRate"
-                               type="number" min="0" step="0.01"
-                               placeholder="e.g. 50.00" />
+        @if (Model.SupportedFiles.Count > 0)
+        {
+            <div class="freelancer-supported-files-list">
+                @foreach (var attachment in Model.SupportedFiles.OrderByDescending(item => item.UploadedAtUtc))
+                {
+                    <div class="freelancer-current-file">
+                        <div class="freelancer-file-icon">&#128196;</div>
+                        <div class="freelancer-file-info">
+                            <strong>@attachment.PrivateFile.OriginalFileName</strong>
+                            <span>@(Math.Max(1, (int)Math.Ceiling(attachment.PrivateFile.Length / 1024d))) KB · Uploaded @attachment.UploadedAtUtc.ToLocalTime().ToString("dd MMM yyyy")</span>
+                        </div>
+                        <span class="freelancer-file-status">Uploaded</span>
+                        <a class="freelancer-save-button" href="/Files/Download/@attachment.PrivateFileId">View / Download</a>
+                        <form method="post" action="/Freelancers/DeleteSupportedFile" class="freelancer-delete-form"
+                              onsubmit="return confirm('Remove this supported file?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@attachment.FreelancerProfileAttachmentId" />
+                            <button class="freelancer-delete-button" type="submit">Remove</button>
+                        </form>
                     </div>
-                </div>
-
-                <div class="freelancer-field">
-                    <label for="Languages">Working languages</label>
-                    <input name="Languages" id="Languages" maxlength="300"
-                           value="@Model.Languages"
-                           placeholder="e.g. English, Malay, Chinese" />
-                </div>
-
-                <div class="freelancer-field">
-                    <label for="TimeZoneId">Working time zone</label>
-                    <select name="TimeZoneId" id="TimeZoneId">
-                        <option value="">Not specified</option>
-                        @foreach (var zone in TimeZoneInfo.GetSystemTimeZones())
-                        {
-                            <option value="@zone.Id" selected="@(Model.TimeZoneId == zone.Id)">
-                                @zone.DisplayName
-                            </option>
-                        }
-                    </select>
-                </div>
-
+                }
             </div>
-
-            <div class="freelancer-availability">
-                <div>
-                    <strong>Work availability</strong>
-                    <p>Let clients know whether you are accepting new projects.</p>
-                </div>
-
-                <label class="freelancer-availability-toggle">
-                    <input type="checkbox" name="Availability" value="true"
-                           checked="@Model.Availability" />
-                    <span class="freelancer-toggle-track"></span>
-                    <span class="freelancer-toggle-label">
-                        Available for new projects
-                    </span>
-                </label>
+        }
+        else
+        {
+            <div class="freelancer-empty-portfolio">
+                <h3>No supported files uploaded yet</h3>
+                <p>Your uploaded files will appear here and on your public freelancer profile.</p>
             </div>
+        }
 
-            <div class="freelancer-form-footer">
-                <button class="freelancer-save-button" type="submit">
-                    Save professional details
-                    <span aria-hidden="true">&#8599;</span>
-                </button>
-            </div>
-
+        <form method="post" action="/Freelancers/UploadSupportedFiles"
+              enctype="multipart/form-data" class="freelancer-upload-form">
+            @Html.AntiForgeryToken()
+            <label for="supported-files">Choose supporting files</label>
+            <input id="supported-files" name="files" type="file" multiple
+                   accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4"
+                   data-max-files="@(Math.Max(0, 5 - Model.SupportedFiles.Count))" data-max-bytes="10485760"
+                   data-allowed-extensions=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4"
+                   disabled="@(Model.SupportedFiles.Count >= 5)" />
+            <small>Keep up to 5 files in total, 10 MB each. Supported: PDF, JPG, PNG, WebP, DOCX, ZIP and MP4. Remove an existing file before adding more when the limit is reached.</small>
+            <button class="freelancer-save-button" type="submit">
+                Upload supported files
+                <span aria-hidden="true">&#8599;</span>
+            </button>
         </form>
+        <p class="freelancer-private-note">Files uploaded here are displayed on your public freelancer profile. Do not upload passwords, identity documents or other sensitive personal information.</p>
     </section>
 
     <!-- PRIVATE CV -->
@@ -162,7 +109,7 @@
         <div class="freelancer-section-heading">
             <div>
                 <span class="freelancer-section-number">02</span>
-                <p class="freelancer-section-eyebrow">YOUR DOCUMENT</p>
+                <p class="freelancer-section-eyebrow">YOUR CV / RESUME</p>
                 <h2 id="resume-heading">CV / Resume</h2>
                 <p>Choose whether customers and visitors can view your CV from your public profile.</p>
             </div>
@@ -198,10 +145,11 @@
             <label for="resume-file">@(Model.ResumeFile is null ? "Choose your CV" : "Replace your CV")</label>
 
             <input id="resume-file" name="file" type="file"
-                   accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4"
+                   accept=".pdf,.docx,.jpg,.jpeg,.png,.webp"
+                   data-max-files="1" data-max-bytes="10485760" data-allowed-extensions=".pdf,.docx,.jpg,.jpeg,.png,.webp"
                    required />
 
-            <small>Accepted formats: PDF, JPG, PNG, WebP, DOCX, ZIP or MP4. Maximum 10 MB.</small>
+            <small>Accepted formats: PDF, DOCX, JPG, PNG or WebP. Maximum 10 MB.</small>
 
             <button class="freelancer-save-button" type="submit">
                 @(Model.ResumeFile is null ? "Upload CV" : "Replace CV")
@@ -263,6 +211,10 @@
                             </div>
 
                             <div class="freelancer-field">
+                                <label>Portfolio image URL</label>
+                                <input name="ImageUrl" type="url" maxlength="2048" value="@item.ImageUrl" placeholder="https://example.com/project-image.jpg" />
+                            </div>
+                            <div class="freelancer-field">
                                 <label>Project URL</label>
                                 <input name="ProjectUrl" type="url" maxlength="2048"
                                        value="@item.ProjectUrl"
@@ -282,7 +234,7 @@
                             <div class="freelancer-field">
                                 <label>Replace attachment (optional)</label>
                                 <input name="Attachment" type="file"
-                                       accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
+                                       accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" data-max-files="1" data-max-bytes="10485760" data-allowed-extensions=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
                                 <small>Maximum file size: 10 MB.</small>
                             </div>
 
@@ -343,6 +295,12 @@
                 </div>
 
                 <div class="freelancer-field">
+                    <label for="new-portfolio-image">Portfolio image URL (optional)</label>
+                    <input id="new-portfolio-image" name="ImageUrl" type="url" maxlength="2048"
+                           placeholder="https://example.com/project-image.jpg" />
+                </div>
+
+                <div class="freelancer-field">
                     <label for="new-portfolio-url">Project URL (optional)</label>
                     <input id="new-portfolio-url" name="ProjectUrl"
                            type="url" maxlength="2048"
@@ -353,7 +311,7 @@
                     <label for="new-portfolio-attachment">Project attachment (optional)</label>
                     <input id="new-portfolio-attachment" name="Attachment"
                            type="file"
-                           accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
+                           accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" data-max-files="1" data-max-bytes="10485760" data-allowed-extensions=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
                     <small>Maximum file size: 10 MB.</small>
                 </div>
 

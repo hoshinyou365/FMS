@@ -1,4 +1,4 @@
-﻿@model FMS.Models.FreelancerDirectoryViewModel
+@model FMS.Models.FreelancerDirectoryViewModel
 
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
@@ -19,7 +19,7 @@
 
     <section class="directory-search-section">
         <form method="get" action="/Freelancers/FindFreelancers"
-              class="directory-search-form">
+              class="directory-search-form" data-ajax-search data-ajax-target="#freelancer-results">
 
             <div class="directory-search-input">
                 <span aria-hidden="true">&#128269;</span>
@@ -36,7 +36,7 @@
             @if (!string.IsNullOrWhiteSpace(Model.Search))
             {
                 <a href="/Freelancers/FindFreelancers"
-                   class="directory-clear-button">
+                   class="directory-clear-button" data-ajax-page data-ajax-target="#freelancer-results">
                     Clear
                 </a>
             }
@@ -48,10 +48,10 @@
         <aside class="directory-filters">
             <div class="directory-filter-heading">
                 <h2>Filters</h2>
-                <a href="/Freelancers/FindFreelancers">Reset</a>
+                <a href="/Freelancers/FindFreelancers" data-ajax-page data-ajax-target="#freelancer-results">Reset</a>
             </div>
 
-            <form method="get" action="/Freelancers/FindFreelancers">
+            <form method="get" action="/Freelancers/FindFreelancers" data-ajax-search data-ajax-target="#freelancer-results">
 
                 <div class="directory-filter-group">
                     <label for="filterSearch">Search</label>
@@ -73,7 +73,7 @@
             </div>
         </aside>
 
-        <section class="directory-results">
+        <section class="directory-results" id="freelancer-results" data-ajax-results aria-live="polite">
 
             <div class="directory-results-heading">
                 <div>

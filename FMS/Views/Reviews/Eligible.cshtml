@@ -15,5 +15,5 @@
         <a class="jobs-button jobs-button-small" href="/Reviews/CreateProject?jobRequestId=@project.JobRequestId">Review this freelancer</a>
     </section>
 }
-@if (Model.Orders.Count == 0 && Model.Projects.Count == 0) { <section class="jobs-empty"><h2>No completed work ready for review.</h2><p>Completed work appears here once all milestones are approved, payment is verified, and the freelancer submits the project. Reviews you have already written are listed under My reviews.</p></section> }
+@if (Model.Orders.Count == 0 && Model.Projects.Count == 0) { <section class="jobs-empty"><h2>No completed work ready for review.</h2><p>Completed work appears here once all active job steps are approved, the client marks the project as done, and the contracted payment is verified. Reviews you have already written are listed under My reviews.</p></section> }
 <nav class="review-pagination" aria-label="Completed order pages">@if (Model.Page > 1) { <a href="/Reviews/Eligible?page=@(Model.Page - 1)">Previous</a> }<span>Page @Model.Page of @Model.Pages</span>@if (Model.Page < Model.Pages) { <a href="/Reviews/Eligible?page=@(Model.Page + 1)">Next</a> }</nav>

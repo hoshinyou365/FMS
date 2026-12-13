@@ -85,3 +85,48 @@
     .admin-project-payment { align-items: stretch; flex-direction: column; }
     .admin-payment-actions { flex-basis: auto; }
 }
+
+
+/* DuitNow verification and administrator-selected freelancer payouts. */
+.admin-qr-settings{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:24px;align-items:center;margin:22px 0 30px;padding:22px;border:1px solid var(--line,#e1e6de);border-radius:14px;background:var(--surface,#fff)}
+.admin-qr-settings h2{margin:0 0 8px;font-size:20px}
+.admin-qr-settings p{max-width:680px;color:var(--muted,#68716b);font-size:12px;line-height:1.65}
+.admin-qr-upload{display:grid;gap:9px;max-width:420px;margin-top:16px}
+.admin-qr-upload label,.admin-manual-payout-form label{font-size:11px;font-weight:700}
+.admin-qr-upload input,.admin-manual-payout-form input{width:100%;min-height:38px;padding:8px;border:1px solid var(--line,#e1e6de);border-radius:8px;background:var(--surface,#fff);color:var(--text,#17231c)}
+.admin-qr-upload button,.admin-payout-option button{min-height:38px;padding:9px 13px;border:0;border-radius:8px;background:#214e3f;color:#fff;font:600 11px var(--body);cursor:pointer}
+.admin-qr-preview{display:grid;justify-items:center;gap:8px;padding:14px;border:1px solid var(--line,#e1e6de);border-radius:12px;background:#fff}
+.admin-qr-preview img{display:block;width:min(100%,250px);height:auto;object-fit:contain}
+.admin-qr-preview span{color:#52665a;font-size:11px;font-weight:700}
+.admin-qr-empty{display:grid;place-items:center;min-height:150px;color:#68716b;font-size:12px;text-align:center}
+.admin-payment-section{margin:28px 0}
+.admin-payment-section-heading{display:flex;align-items:end;justify-content:space-between;gap:14px;margin-bottom:14px}
+.admin-payment-section-heading h2{margin:0;font-size:20px}
+.admin-payment-section-heading>span{color:var(--muted,#68716b);font-size:11px;font-weight:700}
+.admin-project-payment h3{margin:8px 0;font-size:17px}
+.admin-payment-status{display:inline-block;color:#9a6a2e;font-size:10px;font-weight:800;letter-spacing:.06em}
+.admin-payment-actions{display:flex;flex-direction:column;gap:9px;min-width:160px}
+.admin-payment-actions form,.admin-payout-option form{margin:0}
+.admin-payment-actions button{width:100%;min-height:38px;padding:9px 12px;border:0;border-radius:8px;background:#214e3f;color:#fff;font:600 10px var(--body);cursor:pointer}
+.admin-payment-actions button:disabled{opacity:.45;cursor:not-allowed}
+.admin-payment-actions .admin-payment-reject{border:1px solid #b75f4e;background:transparent;color:#9a4f40}
+.admin-payout-options{display:grid;grid-template-columns:repeat(2,minmax(190px,1fr));gap:12px;flex:1;max-width:620px}
+.admin-payout-option{display:grid;align-content:start;gap:8px;padding:14px;border:1px solid var(--line,#e1e6de);border-radius:10px;background:var(--surface,#fff)}
+.admin-payout-option>strong{font-size:13px}
+.admin-payout-option p{font-size:11px;line-height:1.55}
+.admin-payout-option button{width:100%}
+.admin-manual-payout-form{display:grid;gap:7px;margin-top:4px!important}
+.admin-manual-payout-form input{min-width:0}
+html[data-theme="dark"] .admin-qr-settings,html[data-theme="dark"] .admin-payout-option{background:#17251e;border-color:#34483c;color:#edf5ef}
+html[data-theme="dark"] .admin-qr-preview{border-color:#34483c}
+html[data-theme="dark"] .admin-qr-upload input,html[data-theme="dark"] .admin-manual-payout-form input{background:#101b15;border-color:#405548;color:#edf5ef}
+@media(max-width:760px){.admin-qr-settings{grid-template-columns:1fr}.admin-payout-options{grid-template-columns:1fr;max-width:none}.admin-payment-section-heading{align-items:start;flex-direction:column}}
+
+/* Inline SuperAdmin access controls */
+.superadmin-row-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; }
+.superadmin-inline-access-form { display:inline-flex; margin:0; }
+.superadmin-inline-access-form button { border:1px solid currentColor; padding:.45rem .7rem; background:transparent; font:inherit; cursor:pointer; }
+.superadmin-inline-access-form .access-deny-button { color:#b42318; }
+.superadmin-inline-access-form .access-restore-button { color:#15803d; }
+.client-validation-message { display:block; margin-top:.3rem; color:#b42318; font-size:.85rem; }
+.service-form [aria-invalid="true"] { border-color:#b42318; }

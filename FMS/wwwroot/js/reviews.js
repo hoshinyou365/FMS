@@ -1,27 +1,39 @@
-for (const button of document.querySelectorAll("[data-review-disclosure]")) {
-    const text = document.getElementById(button.getAttribute("aria-controls"));
-    let expanded = false;
+function initReviewDisclosures(scope = document) {
+    for (const button of scope.querySelectorAll("[data-review-disclosure]")) {
+        if (button.dataset.reviewDisclosureReady === "true") continue;
+        const text = document.getElementById(button.getAttribute("aria-controls"));
+        if (!text) continue;
+        button.dataset.reviewDisclosureReady = "true";
+        let expanded = false;
 
-    function updateDisclosure() {
-        text.classList.toggle("is-collapsed", !expanded);
-        button.hidden = !expanded && text.scrollHeight <= text.clientHeight + 1;
-        button.setAttribute("aria-expanded", String(expanded));
-        button.textContent = expanded ? "Read less" : "Read more";
-    }
-
-    button.addEventListener("click", () => {
-        expanded = !expanded;
-        updateDisclosure();
-        if (!expanded && button.getBoundingClientRect().top < 0) {
-            button.scrollIntoView({ block: "center", behavior: "instant" });
+        function updateDisclosure() {
+            text.classList.toggle("is-collapsed", !expanded);
+            button.hidden = !expanded && text.scrollHeight <= text.clientHeight + 1;
+            button.setAttribute("aria-expanded", String(expanded));
+            button.textContent = expanded ? "Read less" : "Read more";
         }
-    });
 
-    updateDisclosure();
-    const observer = new ResizeObserver(updateDisclosure);
-    observer.observe(text);
-    document.fonts.ready.then(updateDisclosure);
+        button.addEventListener("click", () => {
+            expanded = !expanded;
+            updateDisclosure();
+            if (!expanded && button.getBoundingClientRect().top < 0) {
+                button.scrollIntoView({ block: "center", behavior: "instant" });
+            }
+        });
+
+        updateDisclosure();
+        if (typeof ResizeObserver !== "undefined") {
+            const observer = new ResizeObserver(updateDisclosure);
+            observer.observe(text);
+        }
+        document.fonts?.ready?.then(updateDisclosure);
+    }
 }
+
+initReviewDisclosures();
+document.addEventListener("fms:ajax-content-updated", event => {
+    if (event.detail?.target) initReviewDisclosures(event.detail.target);
+});
 
 for (const results of document.querySelectorAll(".review-results")) {
     const status = results.querySelector("[data-review-status]");

@@ -47,6 +47,16 @@ public sealed class AccountController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
+        model.FullName = model.FullName?.Trim() ?? string.Empty;
+        model.Email = model.Email?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(model.Email) || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(model.Email))
+            ModelState.AddModelError(nameof(model.Email), "Enter a valid email address.");
+        if (string.IsNullOrWhiteSpace(model.Password))
+            ModelState.AddModelError(nameof(model.Password), "Enter a password.");
+        if (!string.Equals(model.Password, model.ConfirmPassword, StringComparison.Ordinal))
+            ModelState.AddModelError(nameof(model.ConfirmPassword), "The password and confirmation do not match.");
+        if (model.FullName.Length < 2)
+            ModelState.AddModelError(nameof(model.FullName), "Enter a name containing at least 2 characters.");
         if (model.Role is not (UserRole.Customer or UserRole.Freelancer))
         {
             ModelState.AddModelError(nameof(model.Role), "Choose Customer or Freelancer.");
@@ -75,11 +85,19 @@ public sealed class AccountController(
         };
         user.PasswordHash = passwordHasher.HashPassword(user, model.Password);
 
+        // Every freelancer account starts with an empty profile row in the same
+        // database save. Profile details remain optional and can be completed later.
+        if (user.Role == UserRole.Freelancer)
+            user.FreelancerProfile = new FreelancerProfile();
+
         db.Users.Add(user);
         await db.SaveChangesAsync();
-        await SignInAsync(user, isPersistent: false);
 
-        return RedirectToRoleHome(user.Role);
+        // Registration creates the account but does not authenticate the user.
+        // The user must sign in manually from the login page.
+        TempData["RegistrationSuccess"] =
+            "Registration successful! Your account has been created. You can now log in.";
+        return RedirectToAction(nameof(Login));
     }
 
     [AllowAnonymous]
@@ -117,6 +135,15 @@ public sealed class AccountController(
         if (verification == PasswordVerificationResult.SuccessRehashNeeded)
         {
             user.PasswordHash = passwordHasher.HashPassword(user, model.Password);
+            await db.SaveChangesAsync();
+        }
+
+        // Backfill older freelancer accounts that were created before profile
+        // rows were automatically created during registration.
+        if (user.Role == UserRole.Freelancer
+            && !await db.FreelancerProfiles.AnyAsync(profile => profile.FreelancerId == user.Id))
+        {
+            db.FreelancerProfiles.Add(new FreelancerProfile { FreelancerId = user.Id });
             await db.SaveChangesAsync();
         }
 
@@ -291,6 +318,11 @@ public sealed class AccountController(
                 model.ProfessionalInfo = new FreelancerMatchingForm
                 {
                     Description = profile.Description,
+                    Headline = profile.Headline,
+                    Location = profile.Location,
+                    CoverImage = profile.CoverImage,
+                    Education = profile.Education,
+                    Certifications = profile.Certifications,
                     Experience = profile.Experience,
                     HourlyRate = profile.HourlyRate,
                     Availability = profile.Availability,
@@ -375,6 +407,9 @@ public sealed class AccountController(
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> EditProfile(ProfileManagementViewModel pageModel)
     {
+        if (pageModel?.PersonalInfo is null)
+            return BadRequest("The profile form is incomplete. Reload the profile page and try again.");
+
         var model = pageModel.PersonalInfo;
 
         var user = await GetCurrentUserAsync();
@@ -385,6 +420,11 @@ public sealed class AccountController(
 
         model.Role = user.Role;
         model.ProfilePicture = user.ProfilePicture;
+        model.FullName = model.FullName?.Trim() ?? string.Empty;
+        model.Email = model.Email?.Trim() ?? string.Empty;
+        model.PhoneNumber = string.IsNullOrWhiteSpace(model.PhoneNumber) ? null : model.PhoneNumber.Trim();
+        if (model.FullName.Length < 2)
+            ModelState.AddModelError("PersonalInfo.FullName", "Enter a name containing at least 2 characters.");
 
         if (!ModelState.IsValid)
         {

@@ -84,7 +84,7 @@ public static class ProjectContractPdf
             $"Client: {contract.ClientFullName} ({contract.ClientEmail}), account ID {contract.ClientId}",
             $"Freelancer: {contract.FreelancerFullName} ({contract.FreelancerEmail}), account ID {contract.FreelancerId}");
         AddSection(lines, "3. Payment",
-            $"Total agreed project price: {contract.AgreedAmount:C}",
+            $"Total agreed project price: RM {contract.AgreedAmount:N2}",
             $"Payment method: {contract.PaymentMethod}",
             $"Payment terms: {contract.PaymentTerms}",
             $"Payment schedule: {contract.PaymentSchedule}");

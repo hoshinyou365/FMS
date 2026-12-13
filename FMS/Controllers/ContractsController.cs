@@ -126,6 +126,15 @@ public sealed class ContractsController(DB db, NotificationService notifications
                 ? ProjectContractStatus.WaitingForFreelancerAcceptance
                 : ProjectContractStatus.WaitingForClientAcceptance;
 
+        // New contracts use the agreed full-project payment workflow. Existing explicit
+        // per-milestone plans are preserved rather than silently overwritten.
+        if (contract.ContractStatus == ProjectContractStatus.Active)
+        {
+            var job = await db.JobRequests.SingleOrDefaultAsync(item => item.JobRequestId == contract.JobRequestId, token);
+            if (job is not null && !job.PaymentPlan.HasValue)
+                job.PaymentPlan = ProjectPaymentPlan.FullProject;
+        }
+
         try
         {
             await db.SaveChangesAsync(token);
@@ -220,11 +229,16 @@ public sealed class ContractsController(DB db, NotificationService notifications
             || current.ContractStatus != ProjectContractStatus.RevisionRequested
             || current.RevisionRequestedById == userId)
             return Conflict("Only the other party can submit the requested contract revision.");
+        if (model.DeadlineUtc.HasValue && model.DeadlineUtc.Value.Date < current.StartDateUtc.Date)
+        {
+            ModelState.AddModelError(nameof(model.DeadlineUtc), "The revised deadline cannot be before the project start date.");
+            return await Details(model.ProjectContractId);
+        }
 
         var nextVersion = await db.ProjectContracts
             .Where(contract => contract.JobRequestId == current.JobRequestId)
             .MaxAsync(contract => contract.Version, token) + 1;
-        var revised = ProjectContractWorkflow.CreateRevision(current, nextVersion, userId, model.Addendum.Trim());
+        var revised = ProjectContractWorkflow.CreateRevision(current, nextVersion, userId, model.Addendum.Trim(), model);
         db.ProjectContracts.Add(revised);
         await db.SaveChangesAsync(token);
 
@@ -232,14 +246,40 @@ public sealed class ContractsController(DB db, NotificationService notifications
             [current.ClientId, current.FreelancerId],
             NotificationType.ProjectStatus,
             "A revised contract is ready",
-            $"Version {revised.Version} of the contract for “{revised.ProjectTitle}” is ready for both parties to review.",
+            $"Version {revised.Version} of the contract for “{revised.ProjectTitle}” is ready. The other party must review and confirm the updated terms.",
             $"contract:created:{revised.ProjectContractId}",
             projectId: revised.JobRequestId);
         await db.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
 
-        TempData["ContractNotice"] = $"Contract version {revised.Version} was created. Both parties must accept this version.";
+        TempData["ContractNotice"] = $"Contract version {revised.Version} was created. Your approval is recorded; the other party must confirm the final version.";
         return RedirectToAction(nameof(Details), new { id = revised.ProjectContractId });
+    }
+
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RejectRevision(int id, CancellationToken token)
+    {
+        if (!TryGetUserId(out var userId)) return Forbid();
+        await using var transaction = await ProjectWrite.ForContractAsync(db, id, token);
+        var contract = await LoadCurrentParticipantContractAsync(id, userId, token);
+        if (contract is null) return NotFound();
+        if (contract.ContractStatus != ProjectContractStatus.RevisionRequested
+            || contract.RevisionRequestedById == userId)
+            return Conflict("Only the other party can reject this change request.");
+
+        contract.ContractStatus = ProjectContractStatus.RevisionRejected;
+        await db.SaveChangesAsync(token);
+        var requesterId = contract.RevisionRequestedById ?? (userId == contract.ClientId ? contract.FreelancerId : contract.ClientId);
+        await notifications.AddAsync(requesterId, NotificationType.ProjectStatus,
+            "Contract change request rejected",
+            $"The requested contract changes for “{contract.ProjectTitle}” were rejected. The current agreed version remains available where both parties had already accepted it.",
+            $"contract:revision-rejected:{contract.ProjectContractId}", projectId: contract.JobRequestId);
+        await db.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        TempData["ContractNotice"] = "The change request was rejected and recorded in the contract history.";
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpGet]

@@ -5,6 +5,11 @@ namespace FMS.Models;
 public sealed class FreelancerMatchingForm : IValidatableObject
 {
     [StringLength(4000)] public string? Description { get; set; }
+    [StringLength(160)] public string? Headline { get; set; }
+    [StringLength(160)] public string? Location { get; set; }
+    [StringLength(500), Url] public string? CoverImage { get; set; }
+    [StringLength(3000)] public string? Education { get; set; }
+    [StringLength(3000)] public string? Certifications { get; set; }
     [StringLength(2000)] public string? Experience { get; set; }
     [StringLength(1000)] public string? Skills { get; set; }
     [Range(typeof(decimal), "0", "9999999999999999")] public decimal? HourlyRate { get; set; }
@@ -13,6 +18,7 @@ public sealed class FreelancerMatchingForm : IValidatableObject
     [StringLength(300)] public string? Languages { get; set; }
     [StringLength(100)] public string? TimeZoneId { get; set; }
     public PrivateFile? ResumeFile { get; set; }
+    public IReadOnlyList<FreelancerProfileAttachment> SupportedFiles { get; set; } = [];
     public IReadOnlyList<Portfolio> PortfolioItems { get; set; } = [];
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -37,5 +43,7 @@ public sealed class PortfolioFormModel
     public string? Description { get; set; }
     [StringLength(2048), Url]
     public string? ProjectUrl { get; set; }
+    [StringLength(2048), Url]
+    public string? ImageUrl { get; set; }
     public IFormFile? Attachment { get; set; }
 }

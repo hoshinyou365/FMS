@@ -1,11 +1,12 @@
-﻿using System.Net.Http.Json;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace FMS.Services;
 
 public sealed class GeminiProfileIntroductionService(
     IHttpClientFactory httpClientFactory,
-    IConfiguration configuration)
+    IConfiguration configuration,
+    ILogger<GeminiProfileIntroductionService> logger)
 {
     public async Task<string> GenerateAsync(
         string fullName,
@@ -47,13 +48,21 @@ public sealed class GeminiProfileIntroductionService(
             {
                 new { parts = new[] { new { text = prompt } } }
             },
-            generationConfig = new { temperature = 0.7, maxOutputTokens = 300 }
+            generationConfig = new { maxOutputTokens = 300 }
         }, cancellationToken);
 
         if (!response.IsSuccessStatusCode)
         {
             var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new HttpRequestException($"Gemini request failed ({(int)response.StatusCode}). {errorBody}");
+
+            // Keep Google's diagnostic response in the server log only. Never log the API key.
+            logger.LogError(
+                "Gemini profile introduction request failed. HTTP {StatusCode}. Provider response: {ErrorBody}",
+                (int)response.StatusCode,
+                errorBody.Length > 4000 ? errorBody[..4000] : errorBody);
+
+            throw new HttpRequestException(
+                $"Gemini profile introduction request failed ({(int)response.StatusCode}).");
         }
 
         var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);

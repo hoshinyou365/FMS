@@ -1,0 +1,21 @@
+﻿SenderEmail	ReceiverEmail	MessageContent
+demo.client01@fms.local	demo.freelancer05@fms.local	Hello, I would like to discuss the requirements for create a website for a local cafe. Please let me know if you need any further information.
+demo.client02@fms.local	demo.freelancer06@fms.local	Hello, I would like to discuss the requirements for design a new fitness studio logo. Please let me know if you need any further information.
+demo.client03@fms.local	demo.freelancer07@fms.local	Hello, I would like to discuss the requirements for write five educational blog articles. Please let me know if you need any further information.
+demo.client04@fms.local	demo.freelancer08@fms.local	Hello, I would like to discuss the requirements for design a tuition app prototype. Please let me know if you need any further information.
+demo.client05@fms.local	demo.freelancer09@fms.local	Hello, I would like to discuss the requirements for plan one month of social media posts. Please let me know if you need any further information.
+demo.client06@fms.local	demo.freelancer10@fms.local	Hello, I would like to discuss the requirements for develop a simple booking mobile app. Please let me know if you need any further information.
+demo.client07@fms.local	demo.freelancer11@fms.local	Hello, I would like to discuss the requirements for edit three short travel videos. Please let me know if you need any further information.
+demo.client08@fms.local	demo.freelancer12@fms.local	Hello, I would like to discuss the requirements for retouch twenty product photos. Please let me know if you need any further information.
+demo.client09@fms.local	demo.freelancer13@fms.local	Hello, I would like to discuss the requirements for build a monthly sales dashboard. Please let me know if you need any further information.
+demo.client10@fms.local	demo.freelancer14@fms.local	Hello, I would like to discuss the requirements for translate a clinic information leaflet. Please let me know if you need any further information.
+demo.client11@fms.local	demo.freelancer15@fms.local	Hello, I would like to discuss the requirements for refresh our wordpress website. Please let me know if you need any further information.
+demo.client12@fms.local	demo.freelancer16@fms.local	Hello, I would like to discuss the requirements for organise customer enquiry records. Please let me know if you need any further information.
+demo.client13@fms.local	demo.freelancer17@fms.local	Hello, I would like to discuss the requirements for review website security settings. Please let me know if you need any further information.
+demo.client14@fms.local	demo.freelancer18@fms.local	Hello, I would like to discuss the requirements for clean up four podcast episodes. Please let me know if you need any further information.
+demo.client15@fms.local	demo.freelancer19@fms.local	Hello, I would like to discuss the requirements for prepare our online shop catalogue. Please let me know if you need any further information.
+demo.client16@fms.local	demo.freelancer20@fms.local	Hello, I would like to discuss the requirements for test a new registration workflow. Please let me know if you need any further information.
+demo.client17@fms.local	demo.freelancer01@fms.local	Hello, I would like to discuss the requirements for design a customer database. Please let me know if you need any further information.
+demo.client18@fms.local	demo.freelancer02@fms.local	Hello, I would like to discuss the requirements for create campaign social graphics. Please let me know if you need any further information.
+demo.client19@fms.local	demo.freelancer03@fms.local	Hello, I would like to discuss the requirements for troubleshoot staff computer issues. Please let me know if you need any further information.
+demo.client20@fms.local	demo.freelancer04@fms.local	Hello, I would like to discuss the requirements for deploy a small business web portal. Please let me know if you need any further information.

@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using FMS.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -75,9 +75,11 @@ public sealed class NotificationsController(DB db) : Controller
             var customer = User.IsInRole(nameof(UserRole.Customer));
             var job = await db.JobRequests.AsNoTracking().Where(j => j.JobRequestId == projectId)
                 .Select(j => new { j.CustomerId, j.HiredFreelancerId, j.Status,
+                    ServiceInvitationFreelancerId = j.ServiceOrderInvitation == null ? (int?)null : j.ServiceOrderInvitation.FreelancerId,
                     Applied = j.Proposals.Any(p => p.FreelancerId == userId) }).SingleOrDefaultAsync();
             if (job == null || customer && job.CustomerId != userId ||
-                !customer && job.HiredFreelancerId != userId && !job.Applied && job.Status != JobRequestStatus.Open)
+                !customer && job.HiredFreelancerId != userId && !job.Applied && job.Status != JobRequestStatus.Open ||
+                !customer && job.ServiceInvitationFreelancerId.HasValue && job.ServiceInvitationFreelancerId.Value != userId)
             {
                 TempData["ProgressNotice"] = "This job is no longer available. Your current jobs are listed below.";
                 return RedirectToAction("Index", "Jobs");
@@ -91,18 +93,22 @@ public sealed class NotificationsController(DB db) : Controller
                         s.ProjectMilestoneId == stepId && s.JobRequestId == projectId))
                     return RedirectToAction("Step", "Jobs", new { id = stepId });
 
-                if (parts[0] == "contract" || notification.NotificationType == NotificationType.Payment)
+                var serviceOrderAccepted = parts.Length >= 2
+                    && parts[0] == "service-order" && parts[1] == "accepted";
+                if (parts[0] == "contract" || serviceOrderAccepted || notification.NotificationType == NotificationType.Payment)
                 {
                     var contract = await db.ProjectContracts.Where(c => c.JobRequestId == projectId)
                         .OrderByDescending(c => c.Version).Select(c => new { c.ProjectContractId, c.ContractStatus }).FirstOrDefaultAsync();
-                    if (contract != null && (parts[0] == "contract" || contract.ContractStatus is not (ProjectContractStatus.Active or ProjectContractStatus.Completed)))
+                    if (contract != null && (parts[0] == "contract" || serviceOrderAccepted || contract.ContractStatus is not (ProjectContractStatus.Active or ProjectContractStatus.Completed)))
                         return RedirectToAction("Details", "Contracts", new { id = contract.ProjectContractId });
                     if (customer && notification.NotificationType == NotificationType.Payment && job.Status != JobRequestStatus.Cancelled)
                         return RedirectToAction("Project", "Payments", new { id = projectId });
                 }
                 return RedirectToAction("Workspace", "Jobs", new { id = projectId });
             }
-            return RedirectToAction("Details", "Jobs", new { id = projectId }, customer && job.Status == JobRequestStatus.Open ? "proposals" : null);
+            var fragment = job.ServiceInvitationFreelancerId.HasValue ? "service-order"
+                : customer && job.Status == JobRequestStatus.Open ? "proposals" : null;
+            return RedirectToAction("Details", "Jobs", new { id = projectId }, fragment);
         }
 
         return RedirectToAction(nameof(Index), new { type = notification.NotificationType });

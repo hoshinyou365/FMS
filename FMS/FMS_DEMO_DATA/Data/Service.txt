@@ -1,0 +1,21 @@
+﻿FreelancerEmail	CategoryName	ServiceTitle	Description	Subcategory	Price_RM	DeliveryDays
+demo.freelancer01@fms.local	Web Development	Responsive Business Website	I will build a responsive business website with clear navigation, contact details and a mobile-friendly layout.	Business Website	350	7
+demo.freelancer02@fms.local	Graphic Design	Brand Identity Starter Kit	I will design a clean logo, colour palette and basic brand assets for your business.	Branding	220	5
+demo.freelancer03@fms.local	Writing	SEO Website Article	I will write an original, reader-friendly article structured around your target keywords.	SEO Writing	160	4
+demo.freelancer04@fms.local	UI/UX Design	Mobile App UI Prototype	I will create a user-flow and high-fidelity mobile app prototype in Figma.	App Interface	420	7
+demo.freelancer05@fms.local	Digital Marketing	Social Media Content Plan	I will prepare a practical social media content calendar and sample creative directions.	Social Media	280	6
+demo.freelancer06@fms.local	Mobile App Development	Cross-platform App Starter	I will build a simple cross-platform app starter with core screens and navigation.	Mobile App	850	14
+demo.freelancer07@fms.local	Video & Animation	Promotional Video Editing	I will edit your clips into a concise promotional video with titles and music balancing.	Video Editing	250	5
+demo.freelancer08@fms.local	Photography	Product Photo Retouching	I will retouch product photographs with consistent lighting and clean backgrounds.	Product Photography	180	4
+demo.freelancer09@fms.local	Data Analysis	Excel Data Dashboard	I will clean your spreadsheet and create a simple dashboard with useful charts.	Reporting	320	6
+demo.freelancer10@fms.local	Translation	English Malay Translation	I will translate your document between English and Malay with a natural tone.	Translation	140	3
+demo.freelancer11@fms.local	Web Development	WordPress Business Website	I will configure a WordPress business site with essential pages and responsive styling.	WordPress	390	7
+demo.freelancer12@fms.local	Virtual Assistance	Admin Support Package	I will help organise online research, data entry and weekly administrative tasks.	Admin Support	120	5
+demo.freelancer13@fms.local	Cybersecurity	Website Security Review	I will review common website security settings and provide a practical findings report.	Security Review	480	8
+demo.freelancer14@fms.local	音频制作	Podcast Audio Cleanup	I will remove common background noise and balance speech for a polished podcast episode.	Podcast Editing	130	3
+demo.freelancer15@fms.local	E-commerce	Online Shop Product Listing	I will organise product descriptions, categories and images for your online shop.	E-commerce	300	6
+demo.freelancer16@fms.local	Software Testing	Website QA Test Report	I will test key website journeys and provide reproducible bug reports.	Quality Assurance	170	4
+demo.freelancer17@fms.local	Database Development	SQL Database Design	I will design relational tables and prepare SQL queries for your small business system.	Database	520	9
+demo.freelancer18@fms.local	Graphic Design	Social Media Design Pack	I will design consistent promotional templates for your social media channels.	Social Design	210	5
+demo.freelancer19@fms.local	IT Support	Remote IT Troubleshooting	I will help diagnose common computer or software problems and document the solution.	IT Support	100	2
+demo.freelancer20@fms.local	Cloud Computing	Web App Cloud Deployment	I will prepare a deployment plan and configure a small web app hosting environment.	Cloud Deployment	650	10

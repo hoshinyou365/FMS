@@ -1,0 +1,157 @@
+@model FMS.Models.JobRequestEditFormModel
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Edit job request";
+    ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/recommendations.css" };
+    var categories = ViewBag.Categories as IReadOnlyList<FMS.Models.Category> ?? [];
+    var hasApplications = ViewBag.HasApplications is true;
+    var hasPendingContract = ViewBag.HasPendingContract is true;
+    var existingSteps = ViewBag.ExistingSteps as IReadOnlyList<FMS.Models.ProjectMilestone> ?? [];
+    var existingAttachments = ViewBag.ExistingAttachments as IReadOnlyList<FMS.Models.JobRequestAttachment> ?? [];
+}
+<main class="jobs-main jobs-form-main">
+    <a class="jobs-back-link" href="/Jobs/Details/@Model.JobRequestId">← Back to job request</a>
+    <p class="eyebrow">EDIT PROJECT REQUEST</p>
+    <h1>Update your job details.</h1>
+    <p class="jobs-lead">Review your changes before saving. Your existing applications, contract history and project records will be preserved.</p>
+    @if (hasApplications)
+    {
+        <div class="jobs-notice" role="status">Freelancers who have already applied will receive a notification that the job details have changed.</div>
+    }
+    @if (hasPendingContract)
+    {
+        <div class="jobs-notice" role="status">A freelancer has been hired, but the contract has not been accepted by both parties. The pending contract details will be updated. The freelancer's agreed proposal fee will remain unchanged.</div>
+    }
+    @if (!ViewData.ModelState.IsValid)
+    {
+        @Html.ValidationSummary(false, "Please review the highlighted fields.", new { @class = "form-validation" })
+    }
+    <form class="jobs-form" method="post" action="/Jobs/Edit">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="JobRequestId" />
+        <label asp-for="Title">Job title</label>
+        <input asp-for="Title" maxlength="200" required />
+        @Html.ValidationMessageFor(model => model.Title)
+
+        <label asp-for="Description">Project brief / responsibilities</label>
+        <textarea asp-for="Description" maxlength="4000" rows="6" required></textarea>
+        @Html.ValidationMessageFor(model => model.Description)
+
+        <div class="jobs-form-row">
+            <div>
+                <label asp-for="CategoryId">Service category</label>
+                <select asp-for="CategoryId">
+                    <option value="">Any category</option>
+                    @foreach (var category in categories)
+                    {
+                        <option value="@category.CategoryId">@category.CategoryName</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label asp-for="PreferredExperienceLevel">Preferred experience</label>
+                <select asp-for="PreferredExperienceLevel" asp-items="Html.GetEnumSelectList<FMS.Models.ExperienceLevel>()">
+                    <option value="">Any experience level</option>
+                </select>
+            </div>
+        </div>
+
+        <label asp-for="RequiredSkills">Required skills</label>
+        <input asp-for="RequiredSkills" maxlength="1000" placeholder="e.g. UI design, HTML, CSS" />
+
+        <div class="jobs-form-row">
+            <div>
+                <label asp-for="MinimumBudget">Minimum budget (RM)</label>
+                <input asp-for="MinimumBudget" type="number" min="0" step="0.01" />
+                @Html.ValidationMessageFor(model => model.MinimumBudget)
+            </div>
+            <div>
+                <label asp-for="Budget">Maximum budget (RM)</label>
+                <input asp-for="Budget" type="number" min="0" step="0.01" />
+                @Html.ValidationMessageFor(model => model.Budget)
+            </div>
+        </div>
+        <small>The budget range is an estimate. The freelancer's expected fee and the final agreed contract payment remain separate.</small>
+
+        @if (existingSteps.Count > 0)
+        {
+            <section class="jobs-section" aria-labelledby="saved-job-steps-heading">
+                <h2 id="saved-job-steps-heading">Saved project steps</h2>
+                <p class="jobs-lead">These steps were loaded from your existing job request. They are preserved when you save this edit.</p>
+                <ol class="job-step-preview">
+                    @foreach (var step in existingSteps)
+                    {
+                        <li>
+                            <strong>@step.Title</strong>
+                            @if (!string.IsNullOrWhiteSpace(step.Description))
+                            {
+                                <span> — @step.Description</span>
+                            }
+                            <small> · @step.Status</small>
+                        </li>
+                    }
+                </ol>
+            </section>
+        }
+
+        @if (existingAttachments.Count > 0)
+        {
+            <section class="jobs-section" aria-labelledby="saved-job-attachments-heading">
+                <h2 id="saved-job-attachments-heading">Existing reference files</h2>
+                <p class="jobs-lead">Your existing uploaded files are kept. You do not need to upload them again.</p>
+                <ul class="job-attachment-list">
+                    @foreach (var attachment in existingAttachments)
+                    {
+                        <li><a href="/Files/Download/@attachment.PrivateFileId">@attachment.PrivateFile.OriginalFileName</a></li>
+                    }
+                </ul>
+            </section>
+        }
+
+        <div class="jobs-form-row">
+            <div>
+                <label asp-for="StartDateUtc">Start date</label>
+                <input asp-for="StartDateUtc" type="date" />
+            </div>
+            <div>
+                <label asp-for="ExpectedDays">Estimated duration (days)</label>
+                <input asp-for="ExpectedDays" type="number" min="1" max="3650" />
+            </div>
+        </div>
+        <label asp-for="DeadlineUtc">Deadline</label>
+        <input asp-for="DeadlineUtc" type="date" />
+
+        <div class="jobs-form-row">
+            <div>
+                <label asp-for="RequiredLanguages">Required languages</label>
+                <input asp-for="RequiredLanguages" maxlength="300" placeholder="English, Malay" />
+            </div>
+            <div>
+                <div class="timezone-picker" data-timezone-picker>
+                    <label asp-for="RequiredTimeZoneId">Required time zone</label>
+                    <input type="search" class="timezone-search" data-timezone-search placeholder="Search time zones or cities…" autocomplete="off" aria-label="Search time zones" />
+                    <select asp-for="RequiredTimeZoneId" data-timezone-select>
+                        <option value="">Any time zone</option>
+                        @{ var zones = TimeZoneInfo.GetSystemTimeZones(); var klZone = zones.FirstOrDefault(zone => zone.Id.Equals("Asia/Kuala_Lumpur", StringComparison.OrdinalIgnoreCase) || zone.Id.Equals("Singapore Standard Time", StringComparison.OrdinalIgnoreCase) || zone.DisplayName.Contains("Kuala Lumpur", StringComparison.OrdinalIgnoreCase) || zone.StandardName.Contains("Singapore", StringComparison.OrdinalIgnoreCase)); }
+                        @if (klZone is not null) { <option value="@klZone.Id" selected="@(Model.RequiredTimeZoneId == klZone.Id)">Kuala Lumpur (UTC+08:00)</option> }
+                        @foreach (var zone in zones.Where(zone => klZone is null || zone.Id != klZone.Id)) { <option value="@zone.Id" selected="@(Model.RequiredTimeZoneId == zone.Id)">@zone.DisplayName</option> }
+                    </select>
+                    <small>Search by city or time zone. Kuala Lumpur is UTC+08:00.</small>
+                </div>
+            </div>
+        </div>
+
+        <fieldset class="recommendation-constraints">
+            <legend>Matching requirements</legend>
+            <label><input asp-for="RequireAllSkills" /> Every listed skill is required</label>
+            <label><input asp-for="StrictBudget" /> Freelancer proposal must fit my maximum budget</label>
+            <label><input asp-for="StrictDeadline" /> Freelancer delivery must fit my deadline</label>
+        </fieldset>
+
+        <div class="jobs-form-actions">
+            <button class="jobs-button" type="submit">Save changes</button>
+            <a class="jobs-text-link" href="/Jobs/Details/@Model.JobRequestId">Cancel</a>
+        </div>
+    </form>
+</main>

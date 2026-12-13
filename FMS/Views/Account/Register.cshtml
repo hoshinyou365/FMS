@@ -23,13 +23,15 @@
             {
                 @Html.ValidationSummary(false, "", new { @class = "form-validation" })
             }
-            <form method="post" action="/Account/Register" class="account-form">
+            <form method="post" action="/Account/Register" class="account-form" data-loading-submit>
                 @Html.AntiForgeryToken()
                 <label for="FullName">Your name</label>
-                <input id="FullName" name="FullName" value="@Model.FullName" maxlength="100" autocomplete="name" required />
+                <input id="FullName" name="FullName" value="@Model.FullName" minlength="2" maxlength="100" autocomplete="name" required aria-describedby="FullName-error" />
+                @Html.ValidationMessage("FullName", "", new { @class = "field-validation-error", id = "FullName-error" })
 
                 <label for="Email">Email address</label>
-                <input id="Email" name="Email" type="email" value="@Model.Email" maxlength="254" autocomplete="email" required />
+                <input id="Email" name="Email" type="email" value="@Model.Email" maxlength="254" autocomplete="email" required aria-describedby="Email-error" />
+                @Html.ValidationMessage("Email", "", new { @class = "field-validation-error", id = "Email-error" })
 
                 <label for="Role">I want to</label>
                 <select id="Role" name="Role" required>
@@ -37,14 +39,18 @@
                     <option value="Customer" selected="@(Model.Role == FMS.Models.UserRole.Customer)">Client – hire talent for my project</option>
                     <option value="Freelancer" selected="@(Model.Role == FMS.Models.UserRole.Freelancer)">Freelancer – offer my services</option>
                 </select>
+                @Html.ValidationMessage("Role", "", new { @class = "field-validation-error", id = "Role-error" })
 
-                <label for="Password">Password <span>At least 8 characters</span></label>
-                <input id="Password" name="Password" type="password" minlength="8" maxlength="100" autocomplete="new-password" required />
+                <label for="Password">Password</label>
+                <div class="password-input-wrap"><input id="Password" name="Password" type="password" minlength="8" maxlength="100" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s])\S{8,100}" title="Use 8–100 characters with uppercase and lowercase letters, a number, and a special character. Do not include spaces." autocomplete="new-password" aria-describedby="password-format-help" required /><button class="password-toggle" type="button" data-password-toggle="Password" aria-label="Show password">Show</button></div>
+                <small id="password-format-help" class="password-format-help">Use 8–100 characters, including uppercase and lowercase letters, a number and a special character. No spaces.</small>
+                @Html.ValidationMessage("Password", "", new { @class = "field-validation-error", id = "Password-error" })
 
                 <label for="ConfirmPassword">Confirm password</label>
-                <input id="ConfirmPassword" name="ConfirmPassword" type="password" minlength="8" maxlength="100" autocomplete="new-password" required />
+                <div class="password-input-wrap"><input id="ConfirmPassword" name="ConfirmPassword" type="password" data-match-field="#Password" minlength="8" maxlength="100" autocomplete="new-password" required aria-describedby="ConfirmPassword-error" /><button class="password-toggle" type="button" data-password-toggle="ConfirmPassword" aria-label="Show password">Show</button></div>
+                @Html.ValidationMessage("ConfirmPassword", "", new { @class = "field-validation-error", id = "ConfirmPassword-error" })
 
-                <button class="account-submit" type="submit">Create account <span aria-hidden="true">&#8599;</span></button>
+                <button class="account-submit" type="submit" data-submit-label>Create account <span aria-hidden="true">&#8599;</span></button>
             </form>
             <p class="account-terms">By joining, you agree to use FMS respectfully and professionally.</p>
         </section>

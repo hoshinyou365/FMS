@@ -1,0 +1,52 @@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model FMS.Models.MarketingContentForm
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "AI Marketing Content Generator";
+    ViewData["BodyClass"] = "workspace-page";
+    ViewData["PageStyles"] = new[] { "/css/marketing-content.css" };
+}
+<main class="marketing-tool-main">
+    <header class="marketing-tool-heading">
+        <p class="eyebrow">FREELANCER TOOLS</p>
+        <h1>AI Marketing Content Generator</h1>
+        <p>Create a marketing post for your service. Review the result and edit it before publishing.</p>
+    </header>
+    <div class="marketing-tool-grid">
+        <section class="marketing-tool-panel">
+            <h2>Tell us about your post</h2>
+            <form asp-action="Generate" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                <label asp-for="Topic"></label>
+                <input asp-for="Topic" maxlength="120" placeholder="e.g. Custom logo design" />
+                <span asp-validation-for="Topic" class="text-danger"></span>
+                <label asp-for="Description"></label>
+                <textarea asp-for="Description" rows="5" maxlength="2000" placeholder="Describe what you offer, who it helps and what is included. Avoid sharing private client information."></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+                <div class="marketing-tool-row">
+                    <div><label asp-for="Platform"></label><select asp-for="Platform"><option>Facebook</option><option>Instagram</option><option>LinkedIn</option><option>TikTok</option><option>X</option></select></div>
+                    <div><label asp-for="Tone"></label><select asp-for="Tone"><option>Professional and friendly</option><option>Creative and engaging</option><option>Formal</option><option>Casual</option></select></div>
+                </div>
+                <label asp-for="Goal"></label>
+                <select asp-for="Goal"><option>Attract potential clients</option><option>Promote a service</option><option>Announce an offer</option><option>Build brand awareness</option></select>
+                <label asp-for="CallToAction"></label>
+                <input asp-for="CallToAction" maxlength="120" placeholder="e.g. Message me to discuss your project" />
+                <button class="marketing-generate-button" type="submit">Generate marketing post</button>
+            </form>
+        </section>
+        <section class="marketing-tool-panel marketing-result-panel">
+            <h2>Your generated content</h2>
+            @if (!string.IsNullOrWhiteSpace(Model.GeneratedContent))
+            {
+                <textarea id="generatedMarketingContent" class="marketing-generated-output" rows="15" readonly>@Model.GeneratedContent</textarea>
+                <button class="marketing-copy-button" type="button" onclick="navigator.clipboard.writeText(document.getElementById('generatedMarketingContent').value).then(()=>this.textContent='Copied!').catch(()=>this.textContent='Copy unavailable')">Copy content</button>
+                <p class="marketing-disclaimer">AI-generated content may contain mistakes. Check all details and claims before publishing.</p>
+            }
+            else
+            {
+                <div class="marketing-result-empty"><span aria-hidden="true">✦</span><h3>Your post will appear here</h3><p>Enter your service details and generate a draft to get started.</p></div>
+            }
+        </section>
+    </div>
+</main>

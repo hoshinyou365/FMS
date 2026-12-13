@@ -16,18 +16,19 @@
     }
 </div>
 
+<div id="enquiry-results" data-ajax-results aria-live="polite">
 <nav class="enquiry-counts" aria-label="Filter conversations by status">
-    <a href="@Url.Action("Index", new { search = Model.Search, priority = Model.Priority })" aria-current="@(!Model.Status.HasValue ? "page" : null)">All <strong>@Model.Total</strong></a>
+    <a href="@Url.Action("Index", new { search = Model.Search, priority = Model.Priority })" data-ajax-page data-ajax-target="#enquiry-results" aria-current="@(!Model.Status.HasValue ? "page" : null)">All <strong>@Model.Total</strong></a>
     @foreach (var entry in new[] { (EnquiryStatus.Open, Model.Open), (EnquiryStatus.InProgress, Model.InProgress), (EnquiryStatus.Resolved, Model.Resolved), (EnquiryStatus.Closed, Model.Closed) })
     {
-        <a href="@Url.Action("Index", new { status = entry.Item1, search = Model.Search, priority = Model.Priority })"
+        <a href="@Url.Action("Index", new { status = entry.Item1, search = Model.Search, priority = Model.Priority })" data-ajax-page data-ajax-target="#enquiry-results"
            aria-current="@(Model.Status == entry.Item1 ? "page" : null)">@entry.Item1.Label() <strong>@entry.Item2</strong></a>
     }
 </nav>
 
 <section class="enquiry-inbox" aria-labelledby="inbox-title">
     <div class="enquiry-inbox-heading"><h2 id="inbox-title">@(Model.IsAdmin ? "Client conversations" : "Your conversations")</h2><span>@Model.TotalFiltered result@(Model.TotalFiltered == 1 ? "" : "s")</span></div>
-    <form method="get" action="/Enquiries" class="enquiry-filters">
+    <form method="get" action="/Enquiries" class="enquiry-filters" data-ajax-search data-ajax-target="#enquiry-results">
         <div class="enquiry-search-field">
             <label for="enquiry-search">Search enquiries</label>
             <input id="enquiry-search" name="search" type="search" value="@Model.Search" maxlength="200" placeholder="@(Model.IsAdmin ? "Subject, reference, name or email" : "Subject or reference number")" />
@@ -47,7 +48,7 @@
             }
         </select></div>
         <button class="jobs-button jobs-button-small" type="submit">Apply filters</button>
-        @if (hasFilters) { <a class="jobs-text-link" href="/Enquiries">Clear</a> }
+        @if (hasFilters) { <a class="jobs-text-link" href="/Enquiries" data-ajax-page data-ajax-target="#enquiry-results">Clear</a> }
     </form>
 
     @if (Model.Enquiries.Count == 0)
@@ -56,7 +57,7 @@
             <span class="enquiry-empty-symbol" aria-hidden="true">&#9993;</span>
             <h2>@(hasFilters ? "No matching conversations." : Model.IsAdmin ? "Your inbox is all clear." : "No enquiries yet.")</h2>
             <p>@(hasFilters ? "Try a different search or clear your filters to see more enquiries." : Model.IsAdmin ? "New client enquiries will appear here when they are submitted." : "Need a hand with your account, a project, or a payment? Start a conversation with our team.")</p>
-            @if (hasFilters) { <a class="jobs-text-link" href="/Enquiries">Clear filters <span aria-hidden="true">&#8594;</span></a> }
+            @if (hasFilters) { <a class="jobs-text-link" href="/Enquiries" data-ajax-page data-ajax-target="#enquiry-results">Clear filters <span aria-hidden="true">&#8594;</span></a> }
             else if (!Model.IsAdmin) { <a class="jobs-button" href="/Enquiries/Create">Create your first enquiry <span aria-hidden="true">&#8599;</span></a> }
         </div>
     }
@@ -84,11 +85,12 @@
         <nav class="enquiry-pagination" aria-label="Enquiry pages">
             <span>Showing @((Model.Page - 1) * Model.PageSize + 1)&ndash;@Math.Min(Model.Page * Model.PageSize, Model.TotalFiltered) of @Model.TotalFiltered</span>
             <div>
-                @if (Model.Page > 1) { <a href="@Url.Action("Index", new { search = Model.Search, status = Model.Status, priority = Model.Priority, page = Model.Page - 1 })" rel="prev">&#8592; Previous</a> }
+                @if (Model.Page > 1) { <a href="@Url.Action("Index", new { search = Model.Search, status = Model.Status, priority = Model.Priority, page = Model.Page - 1 })" rel="prev" data-ajax-page data-ajax-target="#enquiry-results">&#8592; Previous</a> }
                 <span>Page @Model.Page of @Model.TotalPages</span>
-                @if (Model.Page < Model.TotalPages) { <a href="@Url.Action("Index", new { search = Model.Search, status = Model.Status, priority = Model.Priority, page = Model.Page + 1 })" rel="next">Next &#8594;</a> }
+                @if (Model.Page < Model.TotalPages) { <a href="@Url.Action("Index", new { search = Model.Search, status = Model.Status, priority = Model.Priority, page = Model.Page + 1 })" rel="next" data-ajax-page data-ajax-target="#enquiry-results">Next &#8594;</a> }
             </div>
         </nav>
     }
 </section>
+</div>
 <p class="enquiry-help-note"><span aria-hidden="true">&#9432;</span> @(Model.IsAdmin ? "Replies are visible to the client. Keep personal information out of conversations." : "Your enquiries are private and visible only to you and the FMS support team.")</p>

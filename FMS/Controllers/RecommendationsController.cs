@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using FMS.Models;
 using FMS.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -81,7 +81,8 @@ public sealed class RecommendationsController(DB db, FreelancerRecommendationSer
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Task.FromResult<JobRequest?>(null);
         return db.JobRequests.SingleOrDefaultAsync(job => job.JobRequestId == id && job.CustomerId == userId
-            && job.Status == JobRequestStatus.Open && job.HiredFreelancerId == null, token);
+            && job.Status == JobRequestStatus.Open && job.HiredFreelancerId == null
+            && job.ServiceOrderInvitation == null, token);
     }
     private async Task PopulateCategories(JobRequestFormModel form, CancellationToken token) =>
         form.Categories = await db.Categories.AsNoTracking().OrderBy(category => category.CategoryName).ToListAsync(token);

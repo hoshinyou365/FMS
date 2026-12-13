@@ -74,28 +74,51 @@ public sealed class ProjectTaskState
         var submitted = submissions.FirstOrDefault(s => s.Payment != PaymentStatus.Pending) ?? submissions.FirstOrDefault();
         var work = Steps.FirstOrDefault(s => s.Status == MilestoneStatus.RevisionRequested)
             ?? Steps.FirstOrDefault(s => s.Status is MilestoneStatus.InProgress or MilestoneStatus.Pending);
+        var allStepsApproved = Steps.Count > 0 && Steps.All(step => step.Status == MilestoneStatus.Approved);
+
+        if (allStepsApproved)
+        {
+            return customer
+                ? Task("Ready to finish", "Every active job step has been approved. Confirm that the project is done to move verified earnings to administrator payout processing.",
+                    "Mark project done", workspace + "#completion", true)
+                : Task("Waiting for client confirmation", "The client approved every job step. The client must mark the project as done before administrator payout processing can begin.",
+                    "View project", workspace + "#completion");
+        }
+
         if (submitted != null && customer)
         {
             if (submitted.Payment == PaymentStatus.Pending)
-                return Task("Awaiting payment verification", $"An administrator is checking payment for {submitted.Title}. You can still request a revision.",
-                    "View submission", $"/Jobs/Step/{submitted.Id}");
-            return Task("Awaiting client review", submitted.Title, "Review submission", $"/Jobs/Step/{submitted.Id}", true);
+                return Task("Awaiting payment verification", $"An administrator is checking payment for {submitted.Title}. You can still review the workspace.",
+                    "View submissions", workspace + "#job-steps-title");
+            return Task("Awaiting client review", submitted.Title, "Review submitted steps", workspace + "#job-steps-title", true);
         }
-        if (work != null && !FinalSubmitted)
+
+        if (work != null)
         {
             var revision = work.Status == MilestoneStatus.RevisionRequested;
             return Task(revision ? "Revision requested" : "Work in progress",
                 customer ? $"Waiting for the freelancer to update {work.Title}." : work.Title,
                 customer ? "View step" : revision ? "Revise submission" : "Update progress", $"/Jobs/Step/{work.Id}", !customer);
         }
-        if (!customer && submitted != null && !FinalSubmitted && work == null)
-            return Task("Ready for final submission", $"The client still needs to review {submitted.Title}. You can now send the final project.", "Submit final project", workspace + "#completion", true);
+
+        if (submitted != null && !customer)
+            return Task("Awaiting client approval", "Your submitted steps are waiting for the client to review and approve. You do not need to submit the whole project again.",
+                "View project", workspace + "#job-steps-title");
+
         if (FinalSubmitted)
-            return Task("Final project submitted", customer ? "Check payment and approve completion once every step is approved." : "Waiting for the client to approve completion.",
+            return Task("Final project submitted", customer ? "Review the final project and approve completion." : "Waiting for the client to approve completion.",
                 customer ? "Review completion" : "View final submission", workspace + "#completion", customer);
-        if (Steps.Count > 0 || LegacyProgress == 100)
-            return Task("Ready for final submission", customer ? "Waiting for the freelancer to submit the final project." : "Send the finished project to the client for final review.",
+
+        if (Steps.Count > 0)
+            return customer
+                ? Task("Waiting for freelancer", "The freelancer has not submitted any steps for review yet.", "View workspace", workspace + "#job-steps-title")
+                : Task("Work in progress", "Complete each job step and submit its evidence. The client will approve submitted steps in the workspace.",
+                    "Continue work", workspace + "#job-steps-title", true);
+
+        if (LegacyProgress == 100)
+            return Task("Ready for final submission", customer ? "Waiting for the freelancer to submit the final project." : "Submit the finished project for client review.",
                 customer ? "View workspace" : "Submit final project", workspace + "#completion", !customer);
+
         return Task("Awaiting job steps", customer ? "Add a step so the freelancer can submit work." : "Waiting for the client to add a job step.",
             customer ? "Manage job steps" : "View workspace", workspace + "#job-steps-title", customer);
     }

@@ -1,9 +1,11 @@
 @model FMS.Models.SuperAdminDashboard
+@using System.Security.Claims
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "SuperAdmin dashboard";
     ViewData["BodyClass"] = "admin-page";
     ViewData["PageStyles"] = new[] { "/css/admin.css" };
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 }
 <main class="admin-main superadmin-main" id="main-content">
     <div class="admin-title-row">
@@ -24,10 +26,10 @@
             <div class="admin-stat"><span>@status.ToString().ToUpperInvariant()</span><strong>@Model.StatusCounts.GetValueOrDefault(status)</strong></div>
         }
     </section>
-    <section class="account-table-section" aria-labelledby="accounts-heading">
+    <section class="account-table-section" id="superadmin-account-results" data-ajax-results aria-live="polite" aria-labelledby="accounts-heading">
         <div class="table-heading-row">
             <div><h2 id="accounts-heading">Accounts</h2><span>@Model.TotalFiltered results</span></div>
-            <form class="admin-filters" method="get" action="/SuperAdmin">
+            <form class="admin-filters" method="get" action="/SuperAdmin" data-ajax-search data-ajax-target="#superadmin-account-results">
                 <label class="visually-hidden" for="account-search">Search accounts</label>
                 <input id="account-search" name="search" type="search" value="@Model.Search" maxlength="200" placeholder="Name or email" />
                 <label class="visually-hidden" for="role-filter">Role</label>
@@ -38,12 +40,12 @@
                 <select id="status-filter" name="status"><option value="">All statuses</option>
                     @foreach (var status in Enum.GetValues<FMS.Models.AccountStatus>()) { <option value="@status" selected="@(Model.Status == status)">@status</option> }
                 </select>
-                <button type="submit">Filter</button><a href="/SuperAdmin">Reset</a>
+                <button type="submit">Filter</button><a href="/SuperAdmin" data-ajax-page data-ajax-target="#superadmin-account-results">Reset</a>
             </form>
         </div>
         <div class="table-scroll">
             <table class="account-table">
-                <thead><tr><th scope="col">ACCOUNT</th><th scope="col">ROLE</th><th scope="col">STATUS</th><th scope="col">JOINED (UTC)</th><th scope="col">MANAGE</th></tr></thead>
+                <thead><tr><th scope="col">ACCOUNT</th><th scope="col">ROLE</th><th scope="col">STATUS</th><th scope="col">JOINED (UTC)</th><th scope="col">MANAGE / ACCESS</th></tr></thead>
                 <tbody>
                 @foreach (var account in Model.Accounts)
                 {
@@ -51,16 +53,28 @@
                         <td><span class="role-pill role-@account.Role.ToString().ToLowerInvariant()">@account.Role.ToDisplayName()</span></td>
                         <td><span class="role-pill status-@account.AccountStatus.ToString().ToLowerInvariant()">@account.AccountStatus</span></td>
                         <td class="joined-date">@account.CreatedAtUtc.ToString("dd MMM yyyy")</td>
-                        <td><a href="/SuperAdmin/Details/@account.Id">Manage account</a></td></tr>
+                        <td class="superadmin-row-actions">
+                            <a href="/SuperAdmin/Details/@account.Id">Manage account</a>
+                            @if (currentUserId != account.Id.ToString())
+                            {
+                                <form method="post" action="@(account.AccountStatus == FMS.Models.AccountStatus.Active ? $"/SuperAdmin/DenyAccess/{account.Id}" : $"/SuperAdmin/RestoreAccess/{account.Id}")" class="superadmin-inline-access-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="ExpectedVersion" value="@account.AuthorizationVersion" />
+                                    <input type="hidden" name="Status" value="@(account.AccountStatus == FMS.Models.AccountStatus.Active ? FMS.Models.AccountStatus.Suspended : FMS.Models.AccountStatus.Active)" />
+                                    <input type="hidden" name="Reason" value="@(account.AccountStatus == FMS.Models.AccountStatus.Active ? "Access denied by SuperAdmin" : "Access restored by SuperAdmin")" />
+                                    <button type="submit" class="@(account.AccountStatus == FMS.Models.AccountStatus.Active ? "access-deny-button" : "access-restore-button")" onclick="return confirm('@(account.AccountStatus == FMS.Models.AccountStatus.Active ? "Deny this account access?" : "Restore this account access?")')">@(account.AccountStatus == FMS.Models.AccountStatus.Active ? "Deny access" : "Restore access")</button>
+                                </form>
+                            }
+                        </td></tr>
                 }
                 @if (Model.Accounts.Count == 0) { <tr><td class="no-accounts" colspan="5">No accounts match these filters.</td></tr> }
                 </tbody>
             </table>
         </div>
         <nav class="admin-pagination" aria-label="Account pages">
-            @if (Model.Page > 1) { <a href="@Url.Action("Index", new { search = Model.Search, role = Model.Role, status = Model.Status, page = Model.Page - 1 })">Previous</a> }
+            @if (Model.Page > 1) { <a href="@Url.Action("Index", new { search = Model.Search, role = Model.Role, status = Model.Status, page = Model.Page - 1 })" data-ajax-page data-ajax-target="#superadmin-account-results">Previous</a> }
             <span>Page @Model.Page of @Model.TotalPages</span>
-            @if (Model.Page < Model.TotalPages) { <a href="@Url.Action("Index", new { search = Model.Search, role = Model.Role, status = Model.Status, page = Model.Page + 1 })">Next</a> }
+            @if (Model.Page < Model.TotalPages) { <a href="@Url.Action("Index", new { search = Model.Search, role = Model.Role, status = Model.Status, page = Model.Page + 1 })" data-ajax-page data-ajax-target="#superadmin-account-results">Next</a> }
         </nav>
     </section>
 </main>

@@ -9,6 +9,11 @@ using Microsoft.EntityFrameworkCore;//connect database, migration, and query dat
 using System.Security.Claims;
 using FMS.Services;
 using System.Threading.RateLimiting;
+using System.Globalization;
+
+var malaysiaCulture = CultureInfo.GetCultureInfo("en-MY");
+CultureInfo.DefaultThreadCurrentCulture = malaysiaCulture;
+CultureInfo.DefaultThreadCurrentUICulture = malaysiaCulture;
 
 var builder = WebApplication.CreateBuilder(args);//used to configure the application, add services, and build the app
 builder.Services.AddControllersWithViews();
@@ -24,10 +29,21 @@ builder.Services.Configure<PasswordResetEmailOptions>(
 builder.Services.AddScoped<PasswordResetEmailSender>();
 builder.Services.AddScoped<AccountAdministrationService>();
 builder.Services.AddScoped<PrivilegedAccountProvisioner>();
+builder.Services.AddScoped<DemoDataSeeder>();
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddOptions<PayPalOptions>()
+    .Bind(builder.Configuration.GetSection(PayPalOptions.SectionName))
+    .Validate(options => options.Mode is "Sandbox" or "Live", "PayPal:Mode must be Sandbox or Live.")
+    .Validate(options => System.Text.RegularExpressions.Regex.IsMatch(options.Currency ?? "", "^[A-Z]{3}$"), "PayPal:Currency must be a three-letter uppercase currency code.")
+    .Validate(options => options.PlatformCommissionPercent is >= 0m and <= 100m, "PayPal:PlatformCommissionPercent must be between 0 and 100.")
+    .ValidateOnStart();
+builder.Services.AddHttpClient<PayPalApiClient>(client => client.Timeout = TimeSpan.FromSeconds(45));
+builder.Services.AddScoped<FreelancerPayoutService>();
 builder.Services.AddHttpClient("Gemini", client => client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddScoped<GeminiProfileIntroductionService>();
+builder.Services.AddScoped<GeminiMarketingContentService>();
 builder.Services.AddSingleton<PrivateFileStorage>();
+builder.Services.AddSingleton<DuitNowQrStorage>();
 builder.Services.AddHostedService<NotificationReminderService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddMemoryCache(options => options.SizeLimit = 2000);
@@ -53,6 +69,9 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("recommendations", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy("ai-content", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
 });
 var connectionString = builder.Configuration.GetConnectionString("FMS")
     ?? throw new InvalidOperationException("ConnectionStrings:FMS is not configured.");
@@ -84,6 +103,13 @@ await using (var scope = app.Services.CreateAsyncScope())
     await db.SaveChangesAsync();
 
     await scope.ServiceProvider.GetRequiredService<PrivilegedAccountProvisioner>().ProvisionAsync();
+
+    // Demo records are created only for local Development runs. The seeder is idempotent
+    // and preserves every existing user and database record.
+    if (app.Environment.IsDevelopment())
+    {
+        await scope.ServiceProvider.GetRequiredService<DemoDataSeeder>().SeedAsync();
+    }
 }
 
 app.UseStaticFiles();

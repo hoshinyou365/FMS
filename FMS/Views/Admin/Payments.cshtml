@@ -1,61 +1,179 @@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @model FMS.Models.AdminProjectPaymentsViewModel
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Payment verification";
     ViewData["BodyClass"] = "admin-page";
-    ViewData["PageStyles"] = new[] { "/css/admin.css" };
+    ViewData["PageStyles"] = new[] { "/css/admin.css", "/css/payments.css" };
 }
-    <main class="admin-main">
-        <div class="admin-title-row">
-            <div>
-                <p class="eyebrow">MARKETPLACE PAYMENTS</p>
-                <h1>Verify project payments</h1>
-                <p class="admin-subtitle">Check the off-platform transaction reference before confirming funds were received.</p>
-            </div>
-            <span class="admin-session"><span></span> ADMIN SESSION</span>
+<main class="admin-main">
+    <div class="admin-title-row">
+        <div>
+            <p class="eyebrow">MARKETPLACE PAYMENTS</p>
+            <h1>Payment verification & freelancer payouts</h1>
+            <p class="admin-subtitle">Only DuitNow QR customer payments need manual verification. PayPal customer payments are confirmed automatically by PayPal. After the customer approves the completed project, choose how to pay the freelancer.</p>
         </div>
-        <p><a class="jobs-text-link" href="/Admin/Projects">Project monitoring</a> · <a class="jobs-text-link" href="/Admin">Accounts</a></p>
+        <span class="admin-session"><span></span> ADMIN SESSION</span>
+    </div>
+    <p><a class="jobs-text-link" href="/Admin/Projects">Project monitoring</a> · <a class="jobs-text-link" href="/Admin">Accounts</a></p>
 
-        @if (TempData["AdminMessage"] is string message)
-        {
-            <p class="admin-notice" role="status">@message</p>
-        }
+    @if (TempData["AdminMessage"] is string message)
+    {
+        <p class="admin-notice" role="status">@message</p>
+    }
+    @if (TempData["AdminError"] is string error)
+    {
+        <p class="payment-error" role="alert">@error</p>
+    }
 
+    <section class="admin-qr-settings">
+        <div>
+            <p class="eyebrow">CUSTOMER PAYMENT QR</p>
+            <h2>FMS Admin DuitNow QR</h2>
+            <p>This is the QR customers see when they select DuitNow at checkout. Upload / replace it here whenever your receiving QR changes. Use a bank-issued merchant QR approved for your intended marketplace activity where available.</p>
+            <form asp-controller="Admin" asp-action="UploadDuitNowQr" method="post" enctype="multipart/form-data" class="admin-qr-upload">
+                @Html.AntiForgeryToken()
+                <label for="qrImage">Upload or replace QR image</label>
+                <input id="qrImage" type="file" name="qrImage" accept=".png,.jpg,.jpeg,.webp" data-max-files="1" data-max-bytes="4194304" data-allowed-extensions=".png,.jpg,.jpeg,.webp" required />
+                <button type="submit">Upload / replace QR</button>
+            </form>
+        </div>
+        <div class="admin-qr-preview">
+            @if (!string.IsNullOrWhiteSpace(Model.DuitNowQrImageUrl))
+            {
+                <img src="@Model.DuitNowQrImageUrl" alt="Current FMS Admin DuitNow payment QR" />
+                <span>Active customer payment QR</span>
+            }
+            else
+            {
+                <div class="admin-qr-empty">No DuitNow QR uploaded yet</div>
+            }
+        </div>
+    </section>
+
+    <section class="admin-payment-section">
+        <div class="admin-payment-section-heading">
+            <div><p class="eyebrow">CUSTOMER TRANSFERS</p><h2>Pending DuitNow QR verification</h2></div>
+            <span>@Model.PendingPayments.Count pending</span>
+        </div>
         @if (Model.PendingPayments.Count == 0)
         {
-            <section class="jobs-empty"><p>There are no pending project payments to verify.</p></section>
+            <section class="jobs-empty"><p>There are no pending DuitNow payment submissions.</p></section>
         }
         else
         {
-            <section class="admin-project-payments" aria-label="Pending payments">
+            <section class="admin-project-payments" aria-label="Pending DuitNow payments">
                 @foreach (var payment in Model.PendingPayments)
                 {
                     <article class="admin-project-payment">
                         <div>
-                            <span class="admin-payment-status">PENDING VERIFICATION</span>
-                            <h2>@payment.JobRequest.Title</h2>
-                            <p><strong>Client:</strong> @payment.CustomerProfile.User.FullName</p>
+                            <span class="admin-payment-status">PENDING VERIFICATION · ATTEMPT @payment.AttemptNumber</span>
+                            <h3>@payment.JobRequest.Title</h3>
+                            <p><strong>Customer:</strong> @payment.CustomerProfile.User.FullName</p>
                             <p><strong>Freelancer:</strong> @payment.FreelancerProfile.User.FullName</p>
-                            <p><strong>Amount:</strong> @payment.Amount.ToString("C") · <strong>Method:</strong> @payment.PaymentMethod</p>
-                            <p><strong>Reference:</strong> @payment.TransactionReference</p>
-                            <p><strong>Submitted:</strong> @payment.PaymentDateUtc.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</p>
+                            <p><strong>Exact amount:</strong> RM @payment.Amount.ToString("N2")</p>
+                            <p><strong>Bank transaction reference:</strong> @payment.TransactionReference</p>
+                            <p><strong>Submitted:</strong> @payment.PaymentDateUtc.ToLocalTime().ToString("dd MMM yyyy, h:mm tt")</p>
+                            @if (!string.IsNullOrWhiteSpace(payment.ManualReceiptStorageName))
+                            {
+                                <a class="payment-pdf-link" href="@Url.Action("PaymentReceipt", "Admin", new { id = payment.ProjectPaymentId })" target="_blank" rel="noopener">Open uploaded payment evidence</a>
+                            }
+                            else
+                            {
+                                <p class="payment-error">Receipt evidence is missing. Do not verify this payment.</p>
+                            }
                         </div>
                         <div class="admin-payment-actions">
-                            <form method="post" action="/Admin/VerifyProjectPayment" onsubmit="return confirm('Confirm that this payment has been received?');">
+                            <form asp-controller="Admin" asp-action="VerifyProjectPayment" method="post" onsubmit="return confirm('Have you checked your bank / merchant statement and confirmed the exact amount was received?');">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@payment.ProjectPaymentId" />
                                 <input type="hidden" name="attemptNumber" value="@payment.AttemptNumber" />
-                                <button type="submit">Verify payment</button>
+                                <button type="submit" disabled="@(string.IsNullOrWhiteSpace(payment.ManualReceiptStorageName))">Verify received payment</button>
                             </form>
-                            <form method="post" action="/Admin/RejectProjectPayment" onsubmit="return confirm('Mark this payment as not verified?');">
+                            <form asp-controller="Admin" asp-action="RejectProjectPayment" method="post" onsubmit="return confirm('Reject this payment submission?');">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@payment.ProjectPaymentId" />
                                 <input type="hidden" name="attemptNumber" value="@payment.AttemptNumber" />
-                                <button class="admin-payment-reject" type="submit">Reject payment</button>
+                                <button class="admin-payment-reject" type="submit">Reject submission</button>
                             </form>
                         </div>
                     </article>
                 }
             </section>
         }
-    </main>
+    </section>
+
+    <section class="admin-payment-section">
+        <div class="admin-payment-section-heading">
+            <div><p class="eyebrow">FREELANCER EARNINGS</p><h2>Ready for payout</h2></div>
+            <span>@Model.PendingPayouts.Count awaiting selection</span>
+        </div>
+        @if (Model.PendingPayouts.Count == 0)
+        {
+            <section class="jobs-empty"><p>No customer-approved project earnings are waiting for payout selection.</p></section>
+        }
+        else
+        {
+            <section class="admin-project-payments" aria-label="Freelancer payouts">
+                @foreach (var payment in Model.PendingPayouts)
+                {
+                    <article class="admin-project-payment admin-payout-card">
+                        <div>
+                            <span class="admin-payment-status">@((payment.PayoutStatus ?? FMS.Models.PayoutStatus.AwaitingApproval).ToString().ToUpperInvariant())</span>
+                            <h3>@payment.JobRequest.Title</h3>
+                            <p><strong>Freelancer:</strong> @payment.FreelancerProfile.User.FullName</p>
+                            <p><strong>Customer payment:</strong> @payment.PaymentMethod · RM @payment.Amount.ToString("N2")</p>
+                            <p><strong>FMS commission:</strong> RM @((payment.PlatformCommission ?? 0m).ToString("N2"))</p>
+                            <p><strong>Freelancer net:</strong> RM @((payment.FreelancerNetAmount ?? 0m).ToString("N2"))</p>
+                            <p><strong>PayPal email:</strong> @(payment.FreelancerProfile.PayPalPayoutEmail ?? "Not provided")</p>
+                            <p><strong>Current payout method:</strong> @(payment.PayoutMethod?.ToString() ?? "Not selected")</p>
+                            @if (!string.IsNullOrWhiteSpace(payment.PayoutFailureReason))
+                            {
+                                <p class="wallet-failure-note">@payment.PayoutFailureReason</p>
+                            }
+                        </div>
+                        <div class="admin-payout-options">
+                            <div class="admin-payout-option">
+                                <strong>PayPal payout</strong>
+                                <p>Usually around 2–3 minutes after PayPal accepts the payout request. This is only an estimate; PayPal review, holds or account issues can delay it.</p>
+                                @if (!string.IsNullOrWhiteSpace(payment.FreelancerProfile.PayPalPayoutEmail))
+                                {
+                                    <form asp-controller="Admin" asp-action="SendPayPalPayout" method="post" onsubmit="return confirm('Send the freelancer net earnings through PayPal? Check the payout amount and recipient first.');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@payment.ProjectPaymentId" />
+                                        <button type="submit">Select PayPal and pay</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <p class="payment-pending-note">The freelancer must save a valid PayPal payout email before you can use this method.</p>
+                                }
+                            </div>
+                            <div class="admin-payout-option">
+                                <strong>Manual DuitNow payout</strong>
+                                <p>May take longer because the administrator makes the bank / e-wallet transfer manually and records the transfer reference after sending it.</p>
+                                @if (!string.IsNullOrWhiteSpace(payment.FreelancerProfile.DuitNowQrStorageName))
+                                {
+                                    <a class="payment-pdf-link" href="@Url.Action("FreelancerPayoutQr", "Admin", new { id = payment.FreelancerId })" target="_blank" rel="noopener">View freelancer DuitNow QR</a>
+                                    <form asp-controller="Admin" asp-action="CompleteDuitNowPayout" method="post" class="admin-manual-payout-form" onsubmit="return confirm('Have you already sent the DuitNow transfer to the freelancer?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="PaymentId" value="@payment.ProjectPaymentId" />
+                                        <label for="payout-reference-@payment.ProjectPaymentId">Bank transfer reference</label>
+                                        <input id="payout-reference-@payment.ProjectPaymentId" name="TransactionReference" type="text" minlength="3" maxlength="200" required placeholder="Enter sent transfer reference" />
+                                        <button type="submit">Record DuitNow payout</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <p class="payment-pending-note">The freelancer has not uploaded a DuitNow payout QR. They can add it from My Wallet.</p>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </section>
+        }
+    </section>
+    <p class="payment-help">Pay freelancers only after the customer has approved the completed project. FMS records the selected payout route; never mark a manual DuitNow transfer complete until the bank transfer has actually been sent and its reference is recorded. PayPal payouts require an eligible PayPal Business account, Payouts API access and sufficient available funds.</p>
+    <p class="payment-help">This FMS project is configured for MYR. PayPal's Malaysia rules allow MYR payouts between Malaysian PayPal users; MYR cannot be sent to non-Malaysian users or converted to / from MYR for those payouts. Check the recipient's country and currency before selecting PayPal. <a href="https://developer.paypal.com/payouts/supported-features/" target="_blank" rel="noopener">PayPal country and currency rules</a>.</p>
+</main>

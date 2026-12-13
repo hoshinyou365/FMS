@@ -114,7 +114,7 @@
                         <input id="ProfilePhoto"
                                name="PersonalInfo.ProfilePhoto"
                                type="file"
-                               accept=".jpg,.jpeg,.png,.webp" />
+                               accept=".jpg,.jpeg,.png,.webp" data-max-files="1" data-max-bytes="5242880" data-allowed-extensions=".jpg,.jpeg,.png,.webp" />
 
                         <label class="profile-photo-button"
                                for="ProfilePhoto">
@@ -129,6 +129,25 @@
                             new { @class = "profile-field-error" })
 
                     </div>
+
+                    <div class="profile-photo-cropper" id="profile-photo-cropper" hidden>
+                        <div class="profile-photo-cropper-heading">
+                            <strong>Crop your profile photo</strong>
+                            <span>Drag the image to reposition it. Use the slider to zoom.</span>
+                        </div>
+                        <div class="profile-photo-cropper-stage">
+                            <canvas id="profile-photo-crop-canvas" width="512" height="512"
+                                    aria-label="Profile photo crop preview" role="img"></canvas>
+                        </div>
+                        <label class="profile-photo-zoom-label" for="profile-photo-zoom">Zoom</label>
+                        <input id="profile-photo-zoom" class="profile-photo-zoom" type="range"
+                               min="1" max="3" step="0.05" value="1" />
+                        <div class="profile-photo-cropper-actions">
+                            <button type="button" class="profile-photo-crop-cancel" id="profile-photo-crop-cancel">Cancel</button>
+                            <button type="button" class="profile-photo-crop-apply" id="profile-photo-crop-apply">Use cropped photo</button>
+                        </div>
+                        <p class="profile-photo-crop-status" id="profile-photo-crop-status" role="status" aria-live="polite"></p>
+                    </div>
                 </div>
 
                 <!-- PERSONAL FIELDS -->
@@ -141,6 +160,7 @@
                                name="PersonalInfo.FullName"
                                type="text"
                                value="@personal.FullName"
+                               minlength="2"
                                maxlength="100"
                                autocomplete="name"
                                required />
@@ -287,6 +307,27 @@
 
                 <div class="profile-fields">
 
+                    <div class="profile-field profile-field-full">
+                        <label for="Headline">Professional headline</label>
+                        <input id="Headline" name="Headline" value="@professional.Headline" maxlength="160" placeholder="e.g. UI/UX Designer | Brand Specialist" />
+                    </div>
+                    <div class="profile-field">
+                        <label for="Location">Location</label>
+                        <input id="Location" name="Location" value="@professional.Location" maxlength="160" placeholder="e.g. Kota Kinabalu, Sabah" />
+                    </div>
+                    <div class="profile-field profile-field-full">
+                        <label for="CoverImage">Cover image URL (optional)</label>
+                        <input id="CoverImage" name="CoverImage" type="url" value="@professional.CoverImage" maxlength="500" placeholder="https://..." />
+                    </div>
+                    <div class="profile-field profile-field-full">
+                        <label for="Education">Education</label>
+                        <textarea id="Education" name="Education" maxlength="3000" rows="3" placeholder="Qualification, institution and year">@professional.Education</textarea>
+                    </div>
+                    <div class="profile-field profile-field-full">
+                        <label for="Certifications">Certifications</label>
+                        <textarea id="Certifications" name="Certifications" maxlength="3000" rows="3" placeholder="Certificate name, provider and year">@professional.Certifications</textarea>
+                    </div>
+
                     <!-- PROFESSIONAL SKILLS -->
                     <div class="profile-field profile-field-full">
 
@@ -396,22 +437,20 @@
                     <!-- TIME ZONE -->
                     <div class="profile-field">
 
-                        <label for="TimeZoneId">Working time zone</label>
-
-                        <select id="TimeZoneId"
-                                name="TimeZoneId">
-
-                            <option value="">Not specified</option>
-
-                            @foreach (var zone in TimeZoneInfo.GetSystemTimeZones())
-                            {
-                                <option value="@zone.Id"
-                                        selected="@(professional.TimeZoneId == zone.Id)">
-                                    @zone.DisplayName
-                                </option>
-                            }
-
-                        </select>
+                        <label for="TimeZoneSearch">Working time zone</label>
+                        <div class="timezone-picker" data-timezone-picker>
+                            <input id="TimeZoneSearch" type="search" class="timezone-search" data-timezone-search placeholder="Search time zones or cities…" autocomplete="off" aria-label="Search time zones" />
+                            <select id="TimeZoneId" name="TimeZoneId" data-timezone-select>
+                                <option value="">Not specified</option>
+                                @{ var zones = TimeZoneInfo.GetSystemTimeZones(); var klZone = zones.FirstOrDefault(zone => zone.Id.Equals("Asia/Kuala_Lumpur", StringComparison.OrdinalIgnoreCase) || zone.Id.Equals("Singapore Standard Time", StringComparison.OrdinalIgnoreCase) || zone.DisplayName.Contains("Kuala Lumpur", StringComparison.OrdinalIgnoreCase) || zone.StandardName.Contains("Singapore", StringComparison.OrdinalIgnoreCase)); }
+                                @if (klZone is not null) { <option value="@klZone.Id" selected="@(string.IsNullOrWhiteSpace(professional.TimeZoneId) || professional.TimeZoneId == klZone.Id)">Kuala Lumpur (UTC+08:00)</option> }
+                                @foreach (var zone in zones.Where(zone => klZone is null || zone.Id != klZone.Id))
+                                {
+                                    <option value="@zone.Id" selected="@(professional.TimeZoneId == zone.Id)">@zone.DisplayName</option>
+                                }
+                            </select>
+                            <small>Search by city or time zone. Kuala Lumpur is UTC+08:00.</small>
+                        </div>
 
                     </div>
 
@@ -467,6 +506,103 @@
 
             </form>
 
+        </section>
+
+        <!-- PORTFOLIO MANAGEMENT -->
+        <section class="profile-card professional-details-card profile-portfolio-manager" aria-labelledby="profile-portfolio-heading">
+            <div class="profile-card-heading">
+                <div>
+                    <h2 id="profile-portfolio-heading">Portfolio</h2>
+                    <p>Add a project and click <strong>Save portfolio project</strong>. It will be saved to your account and displayed to customers viewing your freelancer profile.</p>
+                </div>
+                <span class="profile-step">03</span>
+            </div>
+
+            @if (professional.PortfolioItems.Count > 0)
+            {
+                <div class="profile-portfolio-list">
+                    @foreach (var item in professional.PortfolioItems.OrderByDescending(item => item.CreatedDate))
+                    {
+                        <article class="profile-portfolio-item">
+                            <form method="post" action="/Freelancers/SavePortfolio" enctype="multipart/form-data" class="profile-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="PortfolioId" value="@item.PortfolioId" />
+                                <div class="profile-field profile-field-full">
+                                    <label>Project title</label>
+                                    <input name="ProjectTitle" maxlength="200" value="@item.ProjectTitle" required />
+                                </div>
+                                <div class="profile-field profile-field-full">
+                                    <label>Description</label>
+                                    <textarea name="Description" maxlength="2000" rows="3">@item.Description</textarea>
+                                </div>
+                                <div class="profile-field profile-field-full">
+                                    <label>Project image URL (optional)</label>
+                                    <input name="ImageUrl" type="url" maxlength="2048" value="@item.ImageUrl" placeholder="https://example.com/project-image.jpg" />
+                                </div>
+                                <div class="profile-field profile-field-full">
+                                    <label>Project URL (optional)</label>
+                                    <input name="ProjectUrl" type="url" maxlength="2048" value="@item.ProjectUrl" placeholder="https://example.com" />
+                                </div>
+                                @if (item.AttachmentFileId.HasValue)
+                                {
+                                    <p class="profile-portfolio-current-file"><a href="/Files/Download/@item.AttachmentFileId">View current portfolio attachment</a></p>
+                                }
+                                <div class="profile-field profile-field-full">
+                                    <label>Upload / replace attachment (optional)</label>
+                                    <input name="Attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" data-max-files="1" data-max-bytes="10485760" data-allowed-extensions=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
+                                    <small>Maximum 10 MB. Supported: PDF, images, DOCX, ZIP and MP4.</small>
+                                </div>
+                                <div class="profile-form-footer profile-portfolio-actions">
+                                    <button class="account-submit" type="submit">Save portfolio project</button>
+                                </div>
+                            </form>
+                            <form method="post" action="/Freelancers/DeletePortfolio" class="profile-portfolio-delete" onsubmit="return confirm('Delete this portfolio project?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.PortfolioId" />
+                                <button type="submit" class="profile-portfolio-delete-button">Delete project</button>
+                            </form>
+                        </article>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="profile-portfolio-empty">
+                    <strong>No portfolio projects added yet</strong>
+                    <p>Add your previous work below. Your projects will be visible to customers on your freelancer profile.</p>
+                </div>
+            }
+
+            <div class="profile-portfolio-add">
+                <h3>Add a portfolio project</h3>
+                <form method="post" action="/Freelancers/SavePortfolio" enctype="multipart/form-data" class="profile-form">
+                    @Html.AntiForgeryToken()
+                    <div class="profile-fields">
+                        <div class="profile-field profile-field-full">
+                            <label for="new-portfolio-title">Project title</label>
+                            <input id="new-portfolio-title" name="ProjectTitle" maxlength="200" required placeholder="e.g. Restaurant Website Design" />
+                        </div>
+                        <div class="profile-field profile-field-full">
+                            <label for="new-portfolio-description">Description</label>
+                            <textarea id="new-portfolio-description" name="Description" maxlength="2000" rows="3" placeholder="Describe the project and your contribution…"></textarea>
+                        </div>
+                        <div class="profile-field">
+                            <label for="new-portfolio-image">Project image URL (optional)</label>
+                            <input id="new-portfolio-image" name="ImageUrl" type="url" maxlength="2048" placeholder="https://example.com/project-image.jpg" />
+                        </div>
+                        <div class="profile-field">
+                            <label for="new-portfolio-url">Project URL (optional)</label>
+                            <input id="new-portfolio-url" name="ProjectUrl" type="url" maxlength="2048" placeholder="https://example.com" />
+                        </div>
+                        <div class="profile-field profile-field-full">
+                            <label for="new-portfolio-attachment">Project attachment (optional)</label>
+                            <input id="new-portfolio-attachment" name="Attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" data-max-files="1" data-max-bytes="10485760" data-allowed-extensions=".pdf,.jpg,.jpeg,.png,.webp,.docx,.zip,.mp4" />
+                            <small>Maximum 10 MB. Supported: PDF, images, DOCX, ZIP and MP4.</small>
+                        </div>
+                    </div>
+                    <div class="profile-form-footer"><button class="account-submit" type="submit">Add portfolio project <span aria-hidden="true">+</span></button></div>
+                </form>
+            </div>
         </section>
     }
 

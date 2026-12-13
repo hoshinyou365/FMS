@@ -1,0 +1,61 @@
+﻿FreelancerEmail	SkillName
+demo.freelancer01@fms.local	HTML
+demo.freelancer01@fms.local	CSS
+demo.freelancer01@fms.local	JavaScript
+demo.freelancer02@fms.local	Photoshop
+demo.freelancer02@fms.local	Illustrator
+demo.freelancer02@fms.local	Figma
+demo.freelancer03@fms.local	Copywriting
+demo.freelancer03@fms.local	SEO
+demo.freelancer03@fms.local	Social Media
+demo.freelancer04@fms.local	Figma
+demo.freelancer04@fms.local	UI Design
+demo.freelancer04@fms.local	Photoshop
+demo.freelancer05@fms.local	Social Media
+demo.freelancer05@fms.local	Copywriting
+demo.freelancer05@fms.local	SEO
+demo.freelancer06@fms.local	JavaScript
+demo.freelancer06@fms.local	React
+demo.freelancer06@fms.local	UI Design
+demo.freelancer07@fms.local	Video Editing
+demo.freelancer07@fms.local	Photoshop
+demo.freelancer07@fms.local	Social Media
+demo.freelancer08@fms.local	Photoshop
+demo.freelancer08@fms.local	Illustrator
+demo.freelancer08@fms.local	Social Media
+demo.freelancer09@fms.local	Data Analysis
+demo.freelancer09@fms.local	SQL
+demo.freelancer09@fms.local	Python
+demo.freelancer10@fms.local	Copywriting
+demo.freelancer10@fms.local	Testing
+demo.freelancer10@fms.local	Social Media
+demo.freelancer11@fms.local	WordPress
+demo.freelancer11@fms.local	HTML
+demo.freelancer11@fms.local	CSS
+demo.freelancer12@fms.local	Data Analysis
+demo.freelancer12@fms.local	Testing
+demo.freelancer12@fms.local	Copywriting
+demo.freelancer13@fms.local	SQL
+demo.freelancer13@fms.local	Testing
+demo.freelancer13@fms.local	ASP.NET Core
+demo.freelancer14@fms.local	Video Editing
+demo.freelancer14@fms.local	Photoshop
+demo.freelancer14@fms.local	Social Media
+demo.freelancer15@fms.local	E-commerce
+demo.freelancer15@fms.local	Copywriting
+demo.freelancer15@fms.local	SEO
+demo.freelancer16@fms.local	Testing
+demo.freelancer16@fms.local	JavaScript
+demo.freelancer16@fms.local	SQL
+demo.freelancer17@fms.local	SQL
+demo.freelancer17@fms.local	C#
+demo.freelancer17@fms.local	ASP.NET Core
+demo.freelancer18@fms.local	Photoshop
+demo.freelancer18@fms.local	Illustrator
+demo.freelancer18@fms.local	Social Media
+demo.freelancer19@fms.local	IT Support
+demo.freelancer19@fms.local	Testing
+demo.freelancer19@fms.local	SQL
+demo.freelancer20@fms.local	ASP.NET Core
+demo.freelancer20@fms.local	SQL
+demo.freelancer20@fms.local	Python

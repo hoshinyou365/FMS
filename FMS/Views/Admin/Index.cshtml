@@ -32,10 +32,10 @@
             <p class="admin-notice admin-error" role="alert">@error</p>
         }
 
-        <section class="account-table-section" aria-labelledby="accounts-heading">
+        <section class="account-table-section" id="admin-account-results" data-ajax-results aria-live="polite" aria-labelledby="accounts-heading">
             <div class="table-heading-row">
                 <div><h2 id="accounts-heading">Accounts</h2><span>@Model.Accounts.Count shown</span></div>
-                <form class="admin-filters" method="get" action="/Admin">
+                <form class="admin-filters" method="get" action="/Admin" data-ajax-search data-ajax-target="#admin-account-results">
                     <label class="visually-hidden" for="account-search">Search accounts</label>
                     <input id="account-search" type="search" name="search" value="@Model.Search" placeholder="Name or email" />
                     <label class="visually-hidden" for="role-filter">Filter by role</label>
@@ -46,7 +46,7 @@
                         <option value="Admin" selected="@(Model.RoleFilter == "Admin")">Admins</option>
                         <option value="SuperAdmin" selected="@(Model.RoleFilter == "SuperAdmin")">SuperAdmins</option>
                     </select>
-                    <button type="submit">Filter</button>
+                    <button type="submit">Filter</button><a href="/Admin" data-ajax-page data-ajax-target="#admin-account-results">Reset</a>
                 </form>
             </div>
 

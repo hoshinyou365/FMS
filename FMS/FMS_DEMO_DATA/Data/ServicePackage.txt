@@ -1,0 +1,61 @@
+﻿ServiceTitle	Tier	Price_RM	DeliveryDays	Features
+Responsive Business Website	Basic	350.00	7	Core deliverable and project communication.
+Responsive Business Website	Standard	560.00	9	Expanded deliverables, source files and two revisions.
+Responsive Business Website	Premium	840.00	11	Full package, priority support and additional revisions.
+Brand Identity Starter Kit	Basic	220.00	5	Core deliverable and project communication.
+Brand Identity Starter Kit	Standard	352.00	7	Expanded deliverables, source files and two revisions.
+Brand Identity Starter Kit	Premium	528.00	9	Full package, priority support and additional revisions.
+SEO Website Article	Basic	160.00	4	Core deliverable and project communication.
+SEO Website Article	Standard	256.00	6	Expanded deliverables, source files and two revisions.
+SEO Website Article	Premium	384.00	8	Full package, priority support and additional revisions.
+Mobile App UI Prototype	Basic	420.00	7	Core deliverable and project communication.
+Mobile App UI Prototype	Standard	672.00	9	Expanded deliverables, source files and two revisions.
+Mobile App UI Prototype	Premium	1008.00	11	Full package, priority support and additional revisions.
+Social Media Content Plan	Basic	280.00	6	Core deliverable and project communication.
+Social Media Content Plan	Standard	448.00	8	Expanded deliverables, source files and two revisions.
+Social Media Content Plan	Premium	672.00	10	Full package, priority support and additional revisions.
+Cross-platform App Starter	Basic	850.00	14	Core deliverable and project communication.
+Cross-platform App Starter	Standard	1360.00	16	Expanded deliverables, source files and two revisions.
+Cross-platform App Starter	Premium	2040.00	18	Full package, priority support and additional revisions.
+Promotional Video Editing	Basic	250.00	5	Core deliverable and project communication.
+Promotional Video Editing	Standard	400.00	7	Expanded deliverables, source files and two revisions.
+Promotional Video Editing	Premium	600.00	9	Full package, priority support and additional revisions.
+Product Photo Retouching	Basic	180.00	4	Core deliverable and project communication.
+Product Photo Retouching	Standard	288.00	6	Expanded deliverables, source files and two revisions.
+Product Photo Retouching	Premium	432.00	8	Full package, priority support and additional revisions.
+Excel Data Dashboard	Basic	320.00	6	Core deliverable and project communication.
+Excel Data Dashboard	Standard	512.00	8	Expanded deliverables, source files and two revisions.
+Excel Data Dashboard	Premium	768.00	10	Full package, priority support and additional revisions.
+English Malay Translation	Basic	140.00	3	Core deliverable and project communication.
+English Malay Translation	Standard	224.00	5	Expanded deliverables, source files and two revisions.
+English Malay Translation	Premium	336.00	7	Full package, priority support and additional revisions.
+WordPress Business Website	Basic	390.00	7	Core deliverable and project communication.
+WordPress Business Website	Standard	624.00	9	Expanded deliverables, source files and two revisions.
+WordPress Business Website	Premium	936.00	11	Full package, priority support and additional revisions.
+Admin Support Package	Basic	120.00	5	Core deliverable and project communication.
+Admin Support Package	Standard	192.00	7	Expanded deliverables, source files and two revisions.
+Admin Support Package	Premium	288.00	9	Full package, priority support and additional revisions.
+Website Security Review	Basic	480.00	8	Core deliverable and project communication.
+Website Security Review	Standard	768.00	10	Expanded deliverables, source files and two revisions.
+Website Security Review	Premium	1152.00	12	Full package, priority support and additional revisions.
+Podcast Audio Cleanup	Basic	130.00	3	Core deliverable and project communication.
+Podcast Audio Cleanup	Standard	208.00	5	Expanded deliverables, source files and two revisions.
+Podcast Audio Cleanup	Premium	312.00	7	Full package, priority support and additional revisions.
+Online Shop Product Listing	Basic	300.00	6	Core deliverable and project communication.
+Online Shop Product Listing	Standard	480.00	8	Expanded deliverables, source files and two revisions.
+Online Shop Product Listing	Premium	720.00	10	Full package, priority support and additional revisions.
+Website QA Test Report	Basic	170.00	4	Core deliverable and project communication.
+Website QA Test Report	Standard	272.00	6	Expanded deliverables, source files and two revisions.
+Website QA Test Report	Premium	408.00	8	Full package, priority support and additional revisions.
+SQL Database Design	Basic	520.00	9	Core deliverable and project communication.
+SQL Database Design	Standard	832.00	11	Expanded deliverables, source files and two revisions.
+SQL Database Design	Premium	1248.00	13	Full package, priority support and additional revisions.
+Social Media Design Pack	Basic	210.00	5	Core deliverable and project communication.
+Social Media Design Pack	Standard	336.00	7	Expanded deliverables, source files and two revisions.
+Social Media Design Pack	Premium	504.00	9	Full package, priority support and additional revisions.
+Remote IT Troubleshooting	Basic	100.00	2	Core deliverable and project communication.
+Remote IT Troubleshooting	Standard	160.00	4	Expanded deliverables, source files and two revisions.
+Remote IT Troubleshooting	Premium	240.00	6	Full package, priority support and additional revisions.
+Web App Cloud Deployment	Basic	650.00	10	Core deliverable and project communication.
+Web App Cloud Deployment	Standard	1040.00	12	Expanded deliverables, source files and two revisions.
+Web App Cloud Deployment	Premium	1560.00	14	Full package, priority support and additional revisions.

@@ -689,3 +689,419 @@
 .service-card-image-placeholder{font-size:30px;text-decoration:none}
 .service-detail-image-placeholder{flex-direction:column;font-size:14px}
 .service-detail-image-placeholder span:first-child{font-size:42px;line-height:1}
+
+/* Three-tier Fiverr-style packages, search cards and media gallery. */
+.service-form-section { padding:22px; margin:20px 0; border:1px solid #dce5da; border-radius:14px; background:#f9fbf8; }
+.service-form-section h2 { margin:0 0 10px; color:#214e3f; }
+.service-form-section > p,.service-form-section small { color:#6c796f; line-height:1.65; }
+.service-form-section > label { display:block; margin:15px 0 7px; color:#263b30; font-size:12px; font-weight:750; }
+.service-form-section input:not([type="file"]),.service-form-section textarea,.service-form-section select { width:100%; min-height:43px; padding:10px 12px; border:1px solid #d5dfd4; border-radius:8px; background:#fff; color:#20332d; font:inherit; font-size:13px; }
+.service-package-form-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:16px; }
+.service-package-form-card { min-width:0; padding:15px; border:1px solid #d6e2d5; border-radius:11px; background:#fff; }
+.service-package-form-card legend { padding:5px 10px; border-radius:20px; background:#214e3f; color:#fff; font-weight:800; font-size:12px; }
+.service-package-form-card label { display:block; margin:10px 0 5px; color:#3d5145; font-size:11px; font-weight:700; }
+.service-package-form-card textarea { min-height:100px; }
+.service-package-option { display:flex; gap:10px; align-items:flex-start; padding:15px; margin:12px 0; border:1px solid #dce5da; border-radius:12px; background:#fff; cursor:pointer; }
+.service-package-option:has(input:checked) { border-color:#547d5f; background:#f0f6ed; box-shadow:0 0 0 2px #719b7620; }
+.service-package-option input { margin-top:4px; accent-color:#214e3f; }
+.service-package-content { display:block; flex:1; min-width:0; }
+.service-package-heading { display:flex; justify-content:space-between; gap:8px; color:#214e3f; }
+.service-package-content > span:not(.service-package-heading) { display:block; margin:7px 0; color:#485a4d; font-weight:650; }
+.service-package-content small { color:#6d7c71; }
+.service-package-content ul { padding-left:18px; color:#59685e; font-size:12px; line-height:1.7; }
+.service-detail-layout { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr); gap:22px; align-items:start; }
+.service-package-panel { position:sticky; top:18px; padding:22px; border:1px solid #dce5da; border-radius:15px; background:#f8fbf6; }
+.service-package-panel h2 { margin-top:0; color:#214e3f; }
+.service-detail-gallery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:12px 0 20px; }
+.service-detail-gallery img,.service-detail-gallery video { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:9px; background:#e8efe5; }
+.service-detail-image video,.service-card-image video { display:block; width:100%; height:100%; object-fit:cover; }
+.service-seller-card { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:22px 0; padding:16px; border:1px solid #dce5da; border-radius:12px; background:#f8fbf6; }
+.service-seller-card p,.service-seller-card small { margin:4px 0; color:#6c796f; }
+.service-order-button { width:100%; margin-top:10px; text-align:center; justify-content:center; }
+.service-image-preview-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:14px; }
+.service-image-preview { display:grid; gap:8px; font-size:11px; }
+.service-image-preview img,.service-image-preview video { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:8px; }
+@media(max-width:860px){.service-detail-layout{grid-template-columns:1fr}.service-package-panel{position:static}.service-package-form-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.service-form-section{padding:15px}.service-seller-card{align-items:flex-start;flex-direction:column}.service-detail-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html[data-theme="dark"] .service-form-section,
+html[data-theme="dark"] .service-package-form-card,
+html[data-theme="dark"] .service-package-option,
+html[data-theme="dark"] .service-package-panel,
+html[data-theme="dark"] .service-seller-card { background:#19251f; border-color:#3a4c41; color:#edf5ef; }
+html[data-theme="dark"] .service-form-section h2,
+html[data-theme="dark"] .service-package-panel h2,
+html[data-theme="dark"] .service-package-heading,
+html[data-theme="dark"] .service-package-form-card label { color:#d8eee0; }
+html[data-theme="dark"] .service-form-section > label,
+html[data-theme="dark"] .service-package-content > span:not(.service-package-heading) { color:#e2eee5; }
+html[data-theme="dark"] .service-form-section input:not([type="file"]),
+html[data-theme="dark"] .service-form-section textarea,
+html[data-theme="dark"] .service-form-section select { background:#101a15; border-color:#52695b; color:#edf5ef; }
+html[data-theme="dark"] .service-package-option:has(input:checked) { background:#21372b; border-color:#7eb68d; }
+html[data-theme="dark"] .service-package-content ul,
+html[data-theme="dark"] .service-package-content small,
+html[data-theme="dark"] .service-seller-card p,
+html[data-theme="dark"] .service-seller-card small,
+html[data-theme="dark"] .service-form-section > p,
+html[data-theme="dark"] .service-form-section small { color:#b8c9bd; }
+
+/* ---------------------------------------------------------
+   FMS UI POLISH — compact service cards and management rows
+   Keeps uploaded media inside predictable aspect-ratio frames.
+---------------------------------------------------------- */
+.service-main {
+    width: min(calc(100% - 64px), 1280px);
+    max-width: 1280px;
+}
+
+.service-manage-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+
+.service-manage-card {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 22px;
+    padding: 18px;
+    min-width: 0;
+    border: 1px solid #dce5da;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.service-manage-thumb {
+    position: relative;
+    width: 100%;
+    height: 126px;
+    min-width: 0;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #173d2d, #285a40);
+    color: #dcefe1;
+}
+
+.service-manage-thumb img,
+.service-manage-thumb video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    object-fit: cover;
+}
+
+.service-image-fallback {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: #dcefe1;
+    font-size: 34px;
+    font-weight: 800;
+}
+
+.service-manage-thumb:not(.has-broken-image) :is(img, video) + .service-image-fallback,
+.service-card-image :is(img, video) + .service-image-fallback {
+    display: none;
+}
+
+.service-manage-thumb.has-broken-image img,
+.service-card-image.has-broken-image img {
+    display: none;
+}
+
+.service-manage-thumb.has-broken-image .service-image-fallback,
+.service-card-image.has-broken-image .service-image-fallback,
+.service-card-image-placeholder .service-image-fallback {
+    display: grid;
+}
+
+.service-manage-copy {
+    min-width: 0;
+}
+
+.service-manage-copy h2 {
+    margin: 9px 0 12px;
+    font-size: clamp(17px, 1.5vw, 21px);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.service-manage-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin: 0 !important;
+    color: #718078;
+    font-size: 12px;
+}
+
+.service-manage-metadata span + span {
+    padding-left: 15px;
+    border-left: 1px solid #dce5da;
+}
+
+.service-manage-metadata strong {
+    color: #214e3f;
+    font-weight: 800;
+}
+
+.service-manage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.service-manage-actions .jobs-inline-button,
+.service-manage-actions .jobs-danger-button {
+    min-width: 66px;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+/* The browse form uses its actual view classes, not the older .service-filters names. */
+.service-filter-panel {
+    display: grid;
+    gap: 16px;
+    margin: 0 0 28px;
+    padding: 20px;
+    border: 1px solid #dce5da;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(23 59 43 / 4%);
+}
+
+.service-filter-search {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+}
+
+.service-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.service-filter-search label,
+.service-filter-grid label {
+    display: block;
+    margin-bottom: 7px;
+    color: #34483e;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.service-filter-search input,
+.service-filter-grid input,
+.service-filter-grid select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #d5dfd4;
+    border-radius: 8px;
+    background: #fbfcfa;
+    color: #20332d;
+    font: 13px "DM Sans", sans-serif;
+    box-sizing: border-box;
+}
+
+.service-filter-grid > div { min-width: 0; }
+.service-filter-panel .jobs-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0;
+    padding-top: 14px;
+    border-top: 1px solid #edf0eb;
+}
+
+.service-filter-panel .jobs-button {
+    min-height: 42px;
+    border-radius: 9px;
+}
+
+/* Browse cards are image-led and intentionally do not repeat the long gig introduction. */
+.service-grid { align-items: stretch; gap: 22px; }
+.service-gig-card {
+    min-height: 0;
+    padding: 0 0 18px;
+    align-items: stretch;
+    border-radius: 16px;
+    background: #fff;
+}
+.service-gig-card .service-card-image {
+    position: relative;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    flex: 0 0 auto;
+    margin: 0 0 16px;
+    border-radius: 15px 15px 0 0;
+}
+.service-gig-card .service-card-top,
+.service-gig-card h2,
+.service-gig-card .service-tag-row,
+.service-gig-card .service-card-meta,
+.service-gig-card .service-card-footer {
+    width: auto;
+    margin-left: 18px;
+    margin-right: 18px;
+}
+.service-gig-card .service-card-top { margin-bottom: 10px; }
+.service-gig-card h2 { margin-top: 0; margin-bottom: 11px; font-size: 17px; }
+.service-gig-card .service-category { border-radius: 6px; }
+.service-gig-card .service-tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+.service-gig-card .service-tag-row span {
+    padding: 5px 8px;
+    border: 1px solid #e1e9df;
+    border-radius: 20px;
+    color: #607167;
+    font-size: 10px;
+}
+.service-gig-card .service-card-meta {
+    margin-top: auto;
+    margin-bottom: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #edf0eb;
+}
+.service-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 0;
+}
+.service-card-footer small { display: block; margin-bottom: 3px; color: #718078; font-size: 10px; }
+.service-card-footer strong { color: #214e3f; font-size: 18px; font-weight: 850; white-space: nowrap; }
+.service-card-footer .jobs-button { flex: 0 0 auto; border-radius: 9px; }
+
+/* Dark palette: consistent readable green surfaces, including form controls. */
+html[data-theme="dark"] .service-manage-card,
+html[data-theme="dark"] .service-filter-panel,
+html[data-theme="dark"] .service-gig-card {
+    background: #19251f;
+    border-color: #3a4c41;
+    color: #edf5ef;
+    box-shadow: none;
+}
+html[data-theme="dark"] .service-manage-copy h2,
+html[data-theme="dark"] .service-gig-card h2,
+html[data-theme="dark"] .service-gig-card h2 a { color: #edf5ef; }
+html[data-theme="dark"] .service-manage-metadata,
+html[data-theme="dark"] .service-manage-copy > p,
+html[data-theme="dark"] .service-card-meta,
+html[data-theme="dark"] .service-card-footer small { color: #b8c9bd; }
+html[data-theme="dark"] .service-manage-metadata strong,
+html[data-theme="dark"] .service-card-footer strong { color: #a9e4bd; }
+html[data-theme="dark"] .service-manage-metadata span + span { border-color: #3a4c41; }
+html[data-theme="dark"] .service-filter-search label,
+html[data-theme="dark"] .service-filter-grid label { color: #e2eee5; }
+html[data-theme="dark"] .service-filter-search input,
+html[data-theme="dark"] .service-filter-grid input,
+html[data-theme="dark"] .service-filter-grid select {
+    background: #101a15;
+    border-color: #52695b;
+    color: #edf5ef;
+}
+html[data-theme="dark"] .service-filter-panel .jobs-form-actions { border-color: #34443c; }
+html[data-theme="dark"] .service-gig-card .service-tag-row span { background: #21372b; border-color: #456b52; color: #d6eddd; }
+html[data-theme="dark"] .service-gig-card .service-card-meta { border-color: #34443c; }
+html[data-theme="dark"] .service-state.is-active { background: #19372a; color: #a6e7bb; }
+html[data-theme="dark"] .service-state.is-inactive { background: #3b2422; color: #ffb7a9; }
+
+@media (max-width: 980px) {
+    .service-manage-card { grid-template-columns: 150px minmax(0, 1fr); }
+    .service-manage-actions { grid-column: 2; justify-content: flex-start; }
+    .service-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+    .service-main { width: min(calc(100% - 32px), 1280px); padding-top: 30px; }
+    .service-manage-card { grid-template-columns: 1fr; gap: 14px; }
+    .service-manage-thumb { height: auto; aspect-ratio: 16 / 9; }
+    .service-manage-actions { grid-column: auto; justify-content: flex-start; }
+    .service-filter-search { grid-template-columns: 1fr; gap: 7px; }
+    .service-filter-grid { grid-template-columns: 1fr; }
+    .service-filter-panel { padding: 15px; }
+    .service-gig-card .service-card-image { aspect-ratio: 16 / 9; }
+}
+
+.service-filter-search label { margin: 0; }
+
+.service-manage-heading-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.service-manage-heading-actions .jobs-inline-button,
+.service-manage-heading-actions .jobs-button {
+    min-height: 42px;
+    padding: 0 15px;
+    border-radius: 9px;
+    font-size: 12px;
+    text-decoration: none;
+}
+.service-manage-heading-actions .jobs-inline-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #cbd9cd;
+    background: #fff;
+    color: #214e3f;
+    font-weight: 750;
+}
+.service-notice {
+    margin: 0 0 18px;
+    padding: 13px 16px;
+    border: 1px solid #c9e4d0;
+    border-radius: 10px;
+    background: #eef8ef;
+    color: #285c3f;
+    font-size: 13px;
+}
+html[data-theme="dark"] .service-manage-heading-actions .jobs-inline-button {
+    background: #202c26;
+    border-color: #52695b;
+    color: #e8f2eb;
+}
+html[data-theme="dark"] .service-notice {
+    background: #19372a;
+    border-color: #3f7654;
+    color: #a6e7bb;
+}
+@media (max-width: 700px) {
+    .service-manage-heading-actions { width: 100%; }
+    .service-manage-heading-actions > a { flex: 1 1 auto; }
+}
+
+
+/* Inline validation feedback for service creation and editing. */
+.service-form .field-validation-error,
+.service-form .client-validation-message {
+    display: block;
+    margin: 5px 0 10px;
+    color: #973a27;
+    font-size: 13px;
+    line-height: 1.4;
+}
+.service-form [aria-invalid="true"] {
+    border-color: #bd644a;
+}

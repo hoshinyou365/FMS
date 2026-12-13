@@ -3,6 +3,13 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FMS.Models;
 
+public static class AccountValidationRules
+{
+    // Eight or more characters with upper/lowercase letters, a digit and a non-space symbol.
+    public const string StrongPasswordPattern = @"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,100}$";
+    public const string StrongPasswordMessage = "Use 8–100 characters with uppercase and lowercase letters, a number, and a special character. Do not include spaces.";
+}
+
 public static class UserRoleExtensions
 {
     public static string ToDisplayName(this UserRole role) => role == UserRole.Customer ? "Client" : role.ToString();
@@ -10,7 +17,7 @@ public static class UserRoleExtensions
 
 public sealed class RegisterViewModel
 {
-    [Required, StringLength(100)]
+    [Required, StringLength(100, MinimumLength = 2)]
     [Display(Name = "Your name")]
     public string FullName { get; set; } = "";
 
@@ -18,6 +25,7 @@ public sealed class RegisterViewModel
     public string Email { get; set; } = "";
 
     [Required, StringLength(100, MinimumLength = 8)]
+    [RegularExpression(AccountValidationRules.StrongPasswordPattern, ErrorMessage = AccountValidationRules.StrongPasswordMessage)]
     [DataType(DataType.Password)]
     public string Password { get; set; } = "";
 
@@ -27,6 +35,7 @@ public sealed class RegisterViewModel
     public string ConfirmPassword { get; set; } = "";
 
     [Required]
+    [EnumDataType(typeof(UserRole), ErrorMessage = "Choose a valid account type.")]
     [Display(Name = "I want to")]
     public UserRole? Role { get; set; }
 }
@@ -53,10 +62,11 @@ public sealed class ForgotPasswordViewModel
 
 public sealed class ResetPasswordViewModel
 {
-    [Required]
+    [Required, StringLength(2048)]
     public string Token { get; set; } = "";
 
     [Required, StringLength(100, MinimumLength = 8)]
+    [RegularExpression(AccountValidationRules.StrongPasswordPattern, ErrorMessage = AccountValidationRules.StrongPasswordMessage)]
     [DataType(DataType.Password)]
     public string Password { get; set; } = "";
 
@@ -68,7 +78,7 @@ public sealed class ResetPasswordViewModel
 
 public sealed class EditProfileViewModel
 {
-    [Required, StringLength(100)]
+    [Required, StringLength(100, MinimumLength = 2)]
     [Display(Name = "Full name")]
     public string FullName { get; set; } = "";
 

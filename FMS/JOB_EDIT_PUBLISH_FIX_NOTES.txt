@@ -1,0 +1,19 @@
+FMS JOB EDIT & PUBLISH FIXES
+
+1. Added Views/_ViewImports.cshtml with ASP.NET Core MVC Tag Helpers.
+   This is required for asp-for, asp-items, and other Razor Tag Helpers in the Edit view
+   to generate input values and selected options from JobRequestEditFormModel.
+
+2. Protected issued contract snapshots.
+   Job editing is now blocked once a contract has been created. The previous Edit POST
+   attempted to modify immutable ProjectContract snapshot fields, which DB.SaveChanges
+   explicitly rejects. The job, contract, agreed fee, payment records, and project evidence
+   are therefore left unchanged. Changes after contract creation must go through a new
+   contract version.
+
+3. Made job publishing resilient to notification failures.
+   The job and uploaded attachments are saved before notification fan-out. If notification
+   creation fails, the controller logs the error and still redirects to recommendations
+   instead of showing a failed publish response that could encourage duplicate submission.
+
+The existing UI theme and page layout were not redesigned.

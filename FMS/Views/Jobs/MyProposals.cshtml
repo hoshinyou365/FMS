@@ -1,49 +1,81 @@
-@model IReadOnlyList<FMS.Models.JobProposal>
+﻿@model IReadOnlyList<FMS.Models.JobProposal>
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "My proposals";
     ViewData["BodyClass"] = "workspace-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css" };
 }
-    <main class="jobs-main">
-        <p class="eyebrow">FREELANCER WORKSPACE</p>
-        <h1>My proposals</h1>
-        <p class="jobs-lead">Track your proposals, update a pending proposal, or withdraw while the job is open.</p>
-        @if (Model.Count == 0)
-        {
-            <section class="jobs-empty">
-                <h2>No proposals submitted yet.</h2>
-                <p>Browse open jobs to find a project that suits you.</p>
-                <a class="jobs-text-link" href="/Jobs">Browse open jobs <span aria-hidden="true">→</span></a>
-            </section>
-        }
-        else
-        {
-            <section class="jobs-list">
-                @foreach (var proposal in Model)
-                {
-                    <article class="job-card">
-                        <div class="job-card-top">
-                            <span class="job-date">Submitted @proposal.SubmittedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
-                            <span class="job-status">@proposal.Status</span>
-                        </div>
-                        <h2><a href="/Jobs/Details/@proposal.JobRequestId">@proposal.JobRequest.Title</a></h2>
-                        <div class="job-meta">
-                            <span>Your bid: @proposal.BidAmount.ToString("C")</span>
-                            <span>Estimated delivery: @proposal.EstimatedDays day(s)</span>
-                        </div>
-                        <p class="job-description">@proposal.CoverLetter</p>
-                        @if (proposal.Status == FMS.Models.JobApplicationStatus.Pending && proposal.JobRequest.Status == FMS.Models.JobRequestStatus.Open)
-                        {
-                            <p class="jobs-lead">Waiting for the client to choose a proposal.</p>
-                            <a class="jobs-text-link" href="/Jobs/Details/@proposal.JobRequestId#proposal">Edit or withdraw proposal &#8594;</a>
+<main class="jobs-main">
+    <p class="eyebrow">FREELANCER WORKSPACE</p>
+    <h1>My proposals</h1>
+    <p class="jobs-lead">Track your proposals, update a pending proposal, or withdraw while the job is open.</p>
+    @if (Model.Count == 0)
+    {
+        <section class="jobs-empty">
+            <h2>No proposals submitted yet.</h2>
+            <p>Browse open jobs to find a project that suits you.</p>
+            <a class="jobs-text-link" href="/Jobs">Browse open jobs <span aria-hidden="true">→</span></a>
+        </section>
+    }
+    else
+    {
+        <section class="jobs-list">
+            @foreach (var proposal in Model)
+            {
+                <article class="job-card">
+                    <div class="job-card-top">
+                        <span class="job-date">Submitted @proposal.SubmittedAtUtc.ToLocalTime().ToString("MMM d, yyyy")</span>
+                        <span class="job-status">@proposal.Status</span>
+                    </div>
+                    <h2><a href="/Jobs/Details/@proposal.JobRequestId">@proposal.JobRequest.Title</a></h2>
+                    <div class="job-meta">
+                        <span>Your bid: @("RM " + proposal.BidAmount.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-MY")))</span>
+                        <span>Estimated delivery: @proposal.EstimatedDays day(s)</span>
+                    </div>
+                    <p class="job-description">@proposal.CoverLetter</p>
+                    @if (proposal.Attachments.Count > 0)
+                    {
+                        <div class="proposal-support-files"><strong>Supporting files</strong><ul class="job-attachment-list">@foreach (var file in proposal.Attachments) {
+                            <li><a href="/Files/Download/@file.PrivateFileId">@file.PrivateFile.OriginalFileName</a></li>
                         }
-                        else if (proposal.Status == FMS.Models.JobApplicationStatus.Accepted)
-                        {
-                            <a class="jobs-text-link" href="/Jobs/Workspace/@proposal.JobRequestId">Open project workspace</a>
-                        }
-                    </article>
+                    </ul></div>
                 }
-            </section>
+                @if (proposal.Status == FMS.Models.JobApplicationStatus.Pending && proposal.JobRequest.Status == FMS.Models.JobRequestStatus.Open)
+                {
+                    <p class="jobs-lead">Waiting for the client to choose a proposal.</p>
+                    <a class="jobs-text-link" href="/Jobs/Details/@proposal.JobRequestId#proposal">Edit or withdraw proposal &#8594;</a>
+                }
+                else if (proposal.Status == FMS.Models.JobApplicationStatus.Accepted)
+                {
+                    var latestContract = proposal.JobRequest.Contracts.OrderByDescending(contract => contract.Version).FirstOrDefault();
+                    var contractAccepted = latestContract is not null && (latestContract.ContractStatus is FMS.Models.ProjectContractStatus.Active or FMS.Models.ProjectContractStatus.Completed
+                        || latestContract.ContractStatus == FMS.Models.ProjectContractStatus.RevisionRejected
+                            && latestContract.ClientAcceptedAtUtc.HasValue && latestContract.FreelancerAcceptedAtUtc.HasValue);
+                    var paymentConfirmed = proposal.JobRequest.ProjectPayments.Any(payment => payment.ProjectMilestoneId == null && payment.PaymentStatus == FMS.Models.PaymentStatus.Successful);
+                    var workspaceUnlocked = contractAccepted && (proposal.JobRequest.PaymentPlan == FMS.Models.ProjectPaymentPlan.PerMilestone || paymentConfirmed);
+                    if (workspaceUnlocked)
+                    {
+                        <a class="jobs-text-link" href="/Jobs/Workspace/@proposal.JobRequestId">Open project workspace</a>
+                    }
+                    else if (contractAccepted)
+                    {
+                        <p class="workspace-locked-note">The contract is accepted. Waiting for the customer to complete PayPal or verified DuitNow payment before the workspace opens.</p>
+                        @if (latestContract is not null)
+                        {
+                            <a class="jobs-text-link" href="/Contracts/Details/@latestContract.ProjectContractId">View contract</a>
+                        }
+                    }
+                    else
+                    {
+                        <p class="workspace-locked-note">Workspace unlocks after both parties accept the latest contract version.</p>
+                        @if (latestContract is not null)
+                        {
+                            <a class="jobs-text-link" href="/Contracts/Details/@latestContract.ProjectContractId">Review contract</a>
+                        }
+                    }
+                }
+            </article>
         }
-    </main>
+    </section>
+}
+</main>

@@ -49,26 +49,41 @@
         {
             <article class="job-card">
                 <h3>@application.FreelancerProfile.User.FullName · @application.Status</h3>
-                <p>Fee: @application.BidAmount.ToString("C") · @application.EstimatedDays days</p>
+                <p>Fee: @("RM " + application.BidAmount.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-MY"))) · @application.EstimatedDays days</p>
                 <p>@application.CoverLetter</p>
-                @if (application.ResumeFile is not null) { <a href="/Files/Download/@application.ResumeFile.PrivateFileId">Download application CV</a> }
+                @if (application.ResumeFile is not null)
+                {
+                    <a href="/Files/Download/@application.ResumeFile.PrivateFileId">Download application CV</a>
+                }
             </article>
         }
     </section>
     <section class="jobs-section">
         <h2>Project steps and payment history (@Model.Milestones.Count)</h2>
-        @foreach (var milestone in Model.Milestones) { <article class="job-card"><h3>@milestone.Title · @milestone.Status</h3><p>@milestone.Description</p><p>@milestone.ProgressUpdate</p></article> }
+        @foreach (var milestone in Model.Milestones)
+        {
+            <article class="job-card"><h3>@milestone.Title · @milestone.Status</h3><p>@milestone.Description</p><p>@milestone.ProgressUpdate</p></article>
+        }
     </section>
     <section class="jobs-section">
         <h2>Payment records (@Model.Payments.Count)</h2>
-        @foreach (var payment in Model.Payments) { <article class="job-card"><p>@payment.Amount.ToString("C") · @payment.PaymentStatus · @payment.PaymentMethod · @payment.TransactionReference</p></article> }
+        @foreach (var payment in Model.Payments)
+        {
+            <article class="job-card"><p>@("RM " + payment.Amount.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-MY"))) · @payment.PaymentStatus · @payment.PaymentMethod · @payment.TransactionReference</p></article>
+        }
     </section>
     <section class="jobs-section">
         <h2>Project updates (@Model.Updates.Count)</h2>
-        @foreach (var update in Model.Updates) { <article class="job-card"><strong>@update.Author.FullName</strong><p>@update.Content</p><span>@update.CreatedAtUtc.ToLocalTime()</span></article> }
+        @foreach (var update in Model.Updates)
+        {
+            <article class="job-card"><strong>@update.Author.FullName</strong><p>@update.Content</p><span>@update.CreatedAtUtc.ToLocalTime()</span></article>
+        }
     </section>
     <section class="jobs-section">
         <h2>Private deliverables (@Model.Submissions.Count)</h2>
-        @foreach (var submission in Model.Submissions) { <article class="job-card"><p>@submission.FreelancerProfile.User.FullName · @submission.PrivateFile.OriginalFileName</p><a href="/Files/Download/@submission.PrivateFileId">Download securely</a></article> }
+        @foreach (var submission in Model.Submissions)
+        {
+            <article class="job-card"><p>@submission.FreelancerProfile.User.FullName · @submission.PrivateFile.OriginalFileName</p><a href="/Files/Download/@submission.PrivateFileId">Download securely</a></article>
+        }
     </section>
 </main>

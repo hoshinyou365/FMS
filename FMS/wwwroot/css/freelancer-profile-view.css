@@ -1,4 +1,4 @@
-﻿
+
 /* =========================================
    FREELANCER PROFESSIONAL PROFILE
    FMS existing green / cream / orange theme
@@ -12,9 +12,10 @@
     --fp-border: #e2e8df;
     --fp-text: #24332d;
     --fp-muted: #718078;
-    max-width: 1180px;
-    margin: 0 auto;
-    padding-bottom: 60px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding-bottom: 0;
     color: var(--fp-text);
 }
 
@@ -555,4 +556,203 @@
         align-items: flex-start;
         flex-wrap: wrap;
     }
+}
+
+
+/* Resume / CV presentation: visual cover, modular sections and responsive cards. */
+.freelancer-profile-hero { background-image: linear-gradient(120deg,rgba(18,55,41,.94),rgba(33,86,62,.78)),var(--profile-cover,none); background-size:cover; background-position:center; }
+.freelancer-profile-location { margin:0 0 12px; color:#dce9dd; font-size:13px; }
+.freelancer-profile-owner-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:18px; }
+.freelancer-profile-section { padding:22px; border:1px solid #e0e8df; border-radius:15px; background:#fff; }
+.freelancer-profile-section .freelancer-section-heading { margin-bottom:15px; }
+.freelancer-profile-section .freelancer-section-heading h2 { color:#214e3f; }
+.freelancer-skills-list { display:flex; flex-wrap:wrap; gap:9px; }
+.freelancer-skill-tag { padding:8px 12px; border:1px solid #d3e2d2; border-radius:999px; background:#eff6ec; color:#315d3c; font-size:12px; font-weight:700; }
+.freelancer-portfolio-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.freelancer-portfolio-card { overflow:hidden; border:1px solid #e0e8df; border-radius:12px; background:#f9fbf8; }
+.freelancer-portfolio-card img { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; }
+.portfolio-card-content { padding:14px; }
+.freelancer-profile-owner-actions .freelancer-save-button { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:0 16px; border:1px solid #214e3f; border-radius:8px; background:#214e3f; color:#fff; text-decoration:none; font-weight:700; font-size:12px; }
+.freelancer-profile-owner-actions .freelancer-save-button:hover { background:#173d2d; }
+@media(max-width:760px){.freelancer-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.freelancer-portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.freelancer-profile-hero{padding:24px}.freelancer-profile-identity{align-items:flex-start;flex-direction:column}}
+@media(max-width:480px){.freelancer-portfolio-grid{grid-template-columns:1fr}.freelancer-profile-section{padding:16px}}
+html[data-theme="dark"] .freelancer-profile-section,
+html[data-theme="dark"] .freelancer-portfolio-card { background:#19251f; border-color:#3a4c41; color:#edf5ef; }
+html[data-theme="dark"] .freelancer-profile-section .freelancer-section-heading h2,
+html[data-theme="dark"] .freelancer-profile-section h2 { color:#edf5ef; }
+html[data-theme="dark"] .freelancer-profile-section p,
+html[data-theme="dark"] .freelancer-profile-section li,
+html[data-theme="dark"] .portfolio-card-content p { color:#bac9bf; }
+html[data-theme="dark"] .freelancer-skill-tag { background:#21372b; border-color:#456b52; color:#d6f0dc; }
+html[data-theme="dark"] .freelancer-overview-card { background:#202d26; border-color:#3a4c41; }
+html[data-theme="dark"] .freelancer-overview-card strong { color:#edf5ef; }
+
+/* ---------------------------------------------------------
+   FMS UI POLISH — CV-style public profile
+   Structural page layout lives in freelancer-profile.css.
+---------------------------------------------------------- */
+.freelancer-profile-page .review-main,
+.freelancer-profile-page .jobs-main.review-main {
+    width: min(calc(100% - 56px), 1240px);
+    max-width: 1240px;
+    padding-top: 34px;
+}
+.freelancer-profile-page .freelancer-profile-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+}
+.freelancer-profile-page .freelancer-profile-hero {
+    min-height: 265px;
+    padding: clamp(26px, 4vw, 42px);
+    margin-bottom: 22px;
+    border: 1px solid rgba(204, 235, 211, .16);
+    border-radius: 20px;
+    box-shadow: 0 18px 42px rgba(15, 44, 31, .12);
+}
+.freelancer-profile-page .freelancer-profile-identity {
+    align-items: center;
+    gap: 24px;
+}
+.freelancer-profile-page .freelancer-profile-avatar {
+    width: 124px;
+    height: 124px;
+    flex: 0 0 124px;
+    border: 4px solid rgba(255,255,255,.88);
+    box-shadow: 0 8px 24px rgba(0,0,0,.18);
+}
+.freelancer-profile-page .freelancer-profile-heading h1 {
+    font-size: clamp(30px, 3.6vw, 46px);
+    letter-spacing: -.035em;
+}
+.freelancer-profile-page .freelancer-profile-subtitle {
+    font-size: 16px;
+    font-weight: 650;
+}
+.freelancer-profile-page .freelancer-profile-introduction {
+    max-width: 900px;
+    margin-top: 26px;
+}
+.freelancer-profile-page .freelancer-profile-introduction h2 {
+    font-size: 20px;
+}
+.freelancer-profile-page .freelancer-profile-introduction p {
+    max-width: 850px;
+    color: #edf5ef;
+    font-size: 14px;
+    line-height: 1.8;
+}
+.freelancer-profile-page .freelancer-profile-owner-actions {
+    margin-top: 20px;
+}
+.freelancer-profile-page .freelancer-profile-section {
+    margin: 0 0 18px;
+    padding: clamp(18px, 2.5vw, 26px);
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(24, 57, 39, .045);
+}
+.freelancer-profile-page .freelancer-section-heading {
+    display: block;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #e8eee7;
+}
+.freelancer-profile-page .freelancer-section-heading h2 {
+    font-size: 21px;
+    letter-spacing: -.02em;
+}
+.freelancer-profile-page .freelancer-overview-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.freelancer-profile-page .freelancer-overview-card {
+    min-height: 116px;
+    padding: 16px;
+    border-radius: 12px;
+    background: #f5f8f3;
+}
+.freelancer-profile-page .overview-icon { font-size: 20px; }
+.freelancer-profile-page .overview-label { font-size: 11px; }
+.freelancer-profile-page .freelancer-overview-card strong { font-size: 14px; }
+.freelancer-profile-page .freelancer-about-card {
+    padding: 18px;
+    border-radius: 12px;
+    background: #f8faf7;
+}
+.freelancer-profile-page .freelancer-about-card p {
+    font-size: 14px;
+    line-height: 1.8;
+}
+.freelancer-profile-page .freelancer-portfolio-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+.freelancer-profile-page .freelancer-portfolio-card {
+    border-radius: 14px;
+    background: #fbfcfa;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+.freelancer-profile-page .freelancer-portfolio-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(24,57,39,.08);
+}
+.freelancer-profile-page .portfolio-card-content h3 { color: #20332d; font-size: 16px; }
+.freelancer-profile-page .portfolio-card-content p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+.freelancer-profile-page .freelancer-services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.freelancer-profile-page .freelancer-service-card {
+    min-width: 0;
+    padding: 16px;
+    border-radius: 13px;
+    background: #fbfcfa;
+}
+.freelancer-profile-page .service-card-symbol { width: 58px; height: 58px; border-radius: 11px; font-size: 24px; }
+.freelancer-profile-page .freelancer-service-button { border-radius: 9px; }
+.freelancer-profile-page .freelancer-reviews-section { margin-top: 20px; }
+
+html[data-theme="dark"] .freelancer-profile-page .freelancer-profile-section,
+html[data-theme="dark"] .freelancer-profile-page .freelancer-about-card,
+html[data-theme="dark"] .freelancer-profile-page .freelancer-overview-card,
+html[data-theme="dark"] .freelancer-profile-page .freelancer-portfolio-card,
+html[data-theme="dark"] .freelancer-profile-page .freelancer-service-card {
+    background: #19251f;
+    border-color: #3a4c41;
+    color: #edf5ef;
+    box-shadow: none;
+}
+html[data-theme="dark"] .freelancer-profile-page .freelancer-section-heading { border-color: #34443c; }
+html[data-theme="dark"] .freelancer-profile-page .freelancer-section-heading h2,
+html[data-theme="dark"] .freelancer-profile-page .portfolio-card-content h3,
+html[data-theme="dark"] .freelancer-profile-page .freelancer-service-card h3 { color: #edf5ef; }
+html[data-theme="dark"] .freelancer-profile-page .freelancer-about-card p,
+html[data-theme="dark"] .freelancer-profile-page .freelancer-overview-card strong,
+html[data-theme="dark"] .freelancer-profile-page .portfolio-card-content p,
+html[data-theme="dark"] .freelancer-profile-page .freelancer-service-card .service-card-meta { color: #bac9bf; }
+html[data-theme="dark"] .freelancer-profile-page .freelancer-profile-section .freelancer-section-heading h2 { color: #edf5ef; }
+
+@media (max-width: 900px) {
+    .freelancer-profile-page .freelancer-overview-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .freelancer-profile-page .freelancer-portfolio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+    .freelancer-profile-page .review-main,
+    .freelancer-profile-page .jobs-main.review-main { width: calc(100% - 30px); padding-top: 22px; }
+    .freelancer-profile-page .freelancer-profile-hero { min-height: 0; padding: 22px 18px; }
+    .freelancer-profile-page .freelancer-profile-identity { align-items: flex-start; flex-direction: row; gap: 14px; }
+    .freelancer-profile-page .freelancer-profile-avatar { width: 82px; height: 82px; flex-basis: 82px; }
+    .freelancer-profile-page .freelancer-profile-heading h1 { font-size: 27px; }
+    .freelancer-profile-page .freelancer-profile-subtitle { font-size: 13px; }
+    .freelancer-profile-page .freelancer-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .freelancer-profile-page .freelancer-services-grid { grid-template-columns: 1fr; }
+    .freelancer-profile-page .freelancer-service-card { align-items: center; }
+}
+@media (max-width: 440px) {
+    .freelancer-profile-page .freelancer-profile-identity { flex-direction: column; }
+    .freelancer-profile-page .freelancer-profile-owner-actions { align-items: stretch; flex-direction: column; }
+    .freelancer-profile-page .freelancer-profile-owner-actions a { width: 100%; }
+    .freelancer-profile-page .freelancer-portfolio-grid { grid-template-columns: 1fr; }
 }

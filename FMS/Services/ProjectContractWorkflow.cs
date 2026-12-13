@@ -15,8 +15,9 @@ public static class ProjectContractWorkflow
         IEnumerable<ProjectMilestone> milestones,
         int createdByUserId)
     {
-        var startDate = job.HiredAtUtc ?? DateTime.UtcNow;
-        var expectedCompletionDate = startDate.AddDays(proposal.EstimatedDays);
+        var startDate = job.StartDateUtc ?? job.HiredAtUtc ?? DateTime.UtcNow;
+        var agreedDurationDays = job.ExpectedDays ?? proposal.EstimatedDays;
+        var expectedCompletionDate = startDate.AddDays(agreedDurationDays);
         var requirements = new List<string>();
         if (!string.IsNullOrWhiteSpace(job.RequiredSkills))
             requirements.Add($"Required skills: {job.RequiredSkills}");
@@ -34,6 +35,9 @@ public static class ProjectContractWorkflow
             requirements.Add("The project deadline is strict.");
 
         var milestoneList = milestones.ToList();
+        // Full-project payment is the default for a new contract unless a per-milestone
+        // plan was explicitly selected for the job.
+        job.PaymentPlan ??= ProjectPaymentPlan.FullProject;
 
         return new ProjectContract
         {
@@ -55,15 +59,15 @@ public static class ProjectContractWorkflow
                 : string.Join(Environment.NewLine, requirements),
             FreelancerProposal = proposal.CoverLetter,
             AgreedAmount = proposal.BidAmount,
-            PaymentMethod = "Selected by the client when recording a project payment in FMS.",
-            PaymentTerms = "The agreed amount is the accepted proposal price. Project payments are recorded off-platform and remain pending until verified by an FMS administrator. The existing workflow requires verified payment before work approval.",
+            PaymentMethod = "PayPal or DuitNow QR (customer chooses the preferred method).",
+            PaymentTerms = "After both parties accept this contract, the client may pay the agreed full-project amount using PayPal or the FMS Admin DuitNow QR. PayPal payment confirmation usually takes around 2–3 minutes, subject to PayPal availability and review. For DuitNow QR, the client must upload the transaction reference and payment evidence; an FMS administrator must verify the actual bank transaction before the workspace is unlocked, so processing may take longer. FMS records the configured platform commission (8% by default). After the client approves the completed work, an FMS administrator selects the freelancer payout method: PayPal or manual DuitNow QR. PayPal eligibility, account reviews, balances, fees and country restrictions may apply. FMS is not an escrow service.",
             PaymentSchedule = BuildPaymentSchedule(job.PaymentPlan, milestoneList, proposal.BidAmount),
             StartDateUtc = startDate,
             ExpectedCompletionDateUtc = expectedCompletionDate,
             DeadlineUtc = job.DeadlineUtc ?? expectedCompletionDate,
             ClientResponsibilities = "Provide clear project requirements; provide necessary materials and information; make payments according to the agreed terms; and review submitted work and provide feedback.",
             FreelancerResponsibilities = $"Complete the work according to the agreed requirements; deliver by the agreed deadline; maintain communication with the client; and make revisions according to the agreed revision terms. The accepted proposal estimated {proposal.EstimatedDays} day(s) for delivery.",
-            TermsAndConditions = "Both parties must follow the agreed project requirements. Any scope changes must be documented as a new contract version and accepted by both parties. Both parties must follow the agreed payment terms and deadlines. Under the existing FMS workflow, a client may cancel only when no project payment record exists. Disputes may be raised with FMS support for administrator investigation; FMS does not specify an external dispute forum.",
+            TermsAndConditions = "Both parties must follow the agreed project requirements. Any scope changes must be documented as a new contract version and accepted by both parties. The client must complete payment after contract acceptance and before project workspace access is enabled. For DuitNow QR, uploading transaction evidence is mandatory and the payment remains pending until an administrator verifies the actual bank transaction. FMS records its configured platform commission (8% by default). The freelancer's net earnings are paid only after the customer approves the final submission; the FMS administrator selects PayPal or manual DuitNow QR for the payout. PayPal processing, eligibility, account holds, fees and recipient country restrictions may apply. FMS is not an escrow service. Disputes may be raised with FMS support for administrator investigation; FMS does not specify an external dispute forum.",
             CreatedByUserId = createdByUserId,
             CreatedAtUtc = DateTime.UtcNow,
             ContractStatus = ProjectContractStatus.PendingAcceptance
@@ -74,8 +78,12 @@ public static class ProjectContractWorkflow
         ProjectContract current,
         int newVersion,
         int createdByUserId,
-        string addendum)
+        string addendum,
+        ProjectContractRevisionForm? changes = null)
     {
+        var now = DateTime.UtcNow;
+        var isClient = createdByUserId == current.ClientId;
+        var revisedDeadline = changes?.DeadlineUtc?.Date ?? current.DeadlineUtc;
         return new ProjectContract
         {
             JobRequestId = current.JobRequestId,
@@ -90,24 +98,28 @@ public static class ProjectContractWorkflow
             FreelancerEmail = current.FreelancerEmail,
             ProjectTitle = current.ProjectTitle,
             ProjectDescription = current.ProjectDescription,
-            ScopeOfWork = current.ScopeOfWork,
-            ExpectedDeliverables = current.ExpectedDeliverables,
-            Requirements = current.Requirements,
+            ScopeOfWork = string.IsNullOrWhiteSpace(changes?.ScopeOfWork) ? current.ScopeOfWork : changes.ScopeOfWork.Trim(),
+            ExpectedDeliverables = string.IsNullOrWhiteSpace(changes?.ExpectedDeliverables) ? current.ExpectedDeliverables : changes.ExpectedDeliverables.Trim(),
+            Requirements = string.IsNullOrWhiteSpace(changes?.Requirements) ? current.Requirements : changes.Requirements.Trim(),
             FreelancerProposal = current.FreelancerProposal,
-            AgreedAmount = current.AgreedAmount,
+            AgreedAmount = changes?.AgreedAmount ?? current.AgreedAmount,
             PaymentMethod = current.PaymentMethod,
-            PaymentTerms = current.PaymentTerms,
-            PaymentSchedule = current.PaymentSchedule,
+            PaymentTerms = "The client pays the agreed full-project amount through PayPal or FMS Admin DuitNow QR after both parties accept the contract. DuitNow payments require a transaction reference and receipt upload, and are not confirmed until an administrator verifies the incoming bank transaction. FMS records its configured platform commission (8% by default). After the client approves the final submission, the administrator selects PayPal or manual DuitNow QR for the freelancer payout. Any change to an amount already paid must be reviewed and reconciled before payout.",
+            PaymentSchedule = changes?.AgreedAmount.HasValue == true && changes.AgreedAmount.Value != current.AgreedAmount
+                ? $"Revised agreed total: RM {changes.AgreedAmount.Value:0.00}. Both parties must agree the payment timing before recording payments."
+                : current.PaymentSchedule,
             StartDateUtc = current.StartDateUtc,
-            ExpectedCompletionDateUtc = current.ExpectedCompletionDateUtc,
-            DeadlineUtc = current.DeadlineUtc,
-            ClientResponsibilities = current.ClientResponsibilities,
-            FreelancerResponsibilities = current.FreelancerResponsibilities,
-            TermsAndConditions = current.TermsAndConditions,
+            ExpectedCompletionDateUtc = revisedDeadline,
+            DeadlineUtc = revisedDeadline,
+            ClientResponsibilities = string.IsNullOrWhiteSpace(changes?.ClientResponsibilities) ? current.ClientResponsibilities : changes.ClientResponsibilities.Trim(),
+            FreelancerResponsibilities = string.IsNullOrWhiteSpace(changes?.FreelancerResponsibilities) ? current.FreelancerResponsibilities : changes.FreelancerResponsibilities.Trim(),
+            TermsAndConditions = string.IsNullOrWhiteSpace(changes?.TermsAndConditions) ? current.TermsAndConditions : changes.TermsAndConditions.Trim(),
             Addendum = addendum,
             CreatedByUserId = createdByUserId,
-            CreatedAtUtc = DateTime.UtcNow,
-            ContractStatus = ProjectContractStatus.PendingAcceptance
+            CreatedAtUtc = now,
+            ClientAcceptedAtUtc = isClient ? now : null,
+            FreelancerAcceptedAtUtc = isClient ? null : now,
+            ContractStatus = isClient ? ProjectContractStatus.WaitingForFreelancerAcceptance : ProjectContractStatus.WaitingForClientAcceptance
         };
     }
 
@@ -187,18 +199,18 @@ public static class ProjectContractWorkflow
             .OrderBy(milestone => milestone.SortOrder)
             .ThenBy(milestone => milestone.CreatedAtUtc)
             .ToList();
-        if (plan == ProjectPaymentPlan.FullProject)
-            return $"Full-project payment: {agreedAmount:C}.";
+        if (plan is null or ProjectPaymentPlan.FullProject)
+            return $"Full-project payment by PayPal or FMS Admin DuitNow QR after contract acceptance: RM {agreedAmount:N2}. DuitNow requires receipt evidence and administrator verification. The freelancer's net payout is selected and processed by an administrator after customer approval of the final project.";
 
         var milestoneSchedule = activeMilestones.Count == 0
             ? "No active job steps are currently recorded."
             : string.Join(Environment.NewLine, activeMilestones.Select(milestone =>
-                $"{milestone.Title}: {milestone.PaymentAmount?.ToString("C") ?? "amount not set"}" +
+                $"{milestone.Title}: {(milestone.PaymentAmount.HasValue ? $"RM {milestone.PaymentAmount.Value:N2}" : "amount not set")}" +
                 (milestone.DueDateUtc.HasValue ? $", due {milestone.DueDateUtc.Value:yyyy-MM-dd}" : "")));
 
         return plan == ProjectPaymentPlan.PerMilestone
-            ? $"Per-step payments (agreed total {agreedAmount:C}):{Environment.NewLine}{milestoneSchedule}"
-            : $"The payment plan is selected by the client in FMS before the first payment: full-project or per-step. Agreed total: {agreedAmount:C}.{Environment.NewLine}{milestoneSchedule}";
+            ? $"Per-step payments (agreed total RM {agreedAmount:N2}):{Environment.NewLine}{milestoneSchedule}"
+            : $"The agreed total is RM {agreedAmount:N2}. Payment timing must be confirmed in the current contract version.{Environment.NewLine}{milestoneSchedule}";
     }
 
     private static string BuildDeliverables(IEnumerable<ProjectMilestone> milestones)
@@ -216,28 +228,52 @@ public static class ProjectContractWorkflow
             : string.Join(Environment.NewLine, deliverables);
     }
 
-    public static async Task<bool> IsProjectReadyAsync(DB db, int jobRequestId, CancellationToken token = default)
+    /// <summary>True only when the latest contract version has been accepted by both parties.</summary>
+    public static async Task<bool> IsContractAcceptedAsync(DB db, int jobRequestId, CancellationToken token = default)
     {
-        var latestStatus = await db.ProjectContracts.AsNoTracking()
+        var latest = await db.ProjectContracts.AsNoTracking()
             .Where(contract => contract.JobRequestId == jobRequestId)
             .OrderByDescending(contract => contract.Version)
-            .Select(contract => (ProjectContractStatus?)contract.ContractStatus)
+            .Select(contract => new { contract.ContractStatus, contract.ClientAcceptedAtUtc, contract.FreelancerAcceptedAtUtc })
             .FirstOrDefaultAsync(token);
 
-        // Projects accepted before contracts were introduced retain their existing workflow.
-        return latestStatus is null || latestStatus == ProjectContractStatus.Active;
+        return latest is not null && (latest.ContractStatus is ProjectContractStatus.Active or ProjectContractStatus.Completed
+            || latest.ContractStatus == ProjectContractStatus.RevisionRejected
+                && latest.ClientAcceptedAtUtc.HasValue && latest.FreelancerAcceptedAtUtc.HasValue);
+    }
+
+    /// <summary>
+    /// Full-project work is available only after customer payment is confirmed by PayPal or
+    /// verified by an administrator for DuitNow QR. Only an explicitly selected per-step
+    /// payment plan follows its existing step-by-step access rules.
+    /// </summary>
+    public static async Task<bool> IsProjectReadyAsync(DB db, int jobRequestId, CancellationToken token = default)
+    {
+        if (!await IsContractAcceptedAsync(db, jobRequestId, token))
+            return false;
+
+        var paymentPlan = await db.JobRequests.AsNoTracking()
+            .Where(job => job.JobRequestId == jobRequestId)
+            .Select(job => job.PaymentPlan)
+            .SingleOrDefaultAsync(token);
+
+        // Full-project payment is the default for newly contracted jobs. Treat a null
+        // legacy value as full-project too; only an explicitly selected per-milestone
+        // schedule can unlock without a full-project payment record.
+        if (paymentPlan == ProjectPaymentPlan.PerMilestone)
+            return true;
+
+        return await db.ProjectPayments.AsNoTracking().AnyAsync(payment =>
+            payment.JobRequestId == jobRequestId
+            && payment.ProjectMilestoneId == null
+            && payment.PaymentStatus == PaymentStatus.Successful, token);
     }
 
     public static async Task<bool> CanViewPaymentsAsync(DB db, int jobRequestId, CancellationToken token = default)
     {
-        var latestStatus = await db.ProjectContracts.AsNoTracking()
-            .Where(contract => contract.JobRequestId == jobRequestId)
-            .OrderByDescending(contract => contract.Version)
-            .Select(contract => (ProjectContractStatus?)contract.ContractStatus)
-            .FirstOrDefaultAsync(token);
-
-        return latestStatus is null
-            || latestStatus is ProjectContractStatus.Active or ProjectContractStatus.Completed;
+        var hasContract = await db.ProjectContracts.AsNoTracking()
+            .AnyAsync(contract => contract.JobRequestId == jobRequestId, token);
+        return !hasContract || await IsContractAcceptedAsync(db, jobRequestId, token);
     }
 
     public static async Task MarkCompletedIfNeededAsync(DB db, int jobRequestId, CancellationToken token = default)

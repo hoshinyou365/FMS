@@ -1,0 +1,21 @@
+﻿FreelancerEmail	ProjectTitle	Description	ProjectUrl
+demo.freelancer01@fms.local	Full-stack Web Developer - Showcase Project	Demo portfolio case study demonstrating full-stack web developer work, project planning and delivery.	https://example.com/portfolio/demo-01
+demo.freelancer02@fms.local	Graphic Designer - Showcase Project	Demo portfolio case study demonstrating graphic designer work, project planning and delivery.	https://example.com/portfolio/demo-02
+demo.freelancer03@fms.local	Content Writer & SEO Specialist - Showcase Project	Demo portfolio case study demonstrating content writer & seo specialist work, project planning and delivery.	https://example.com/portfolio/demo-03
+demo.freelancer04@fms.local	UI/UX Designer - Showcase Project	Demo portfolio case study demonstrating ui/ux designer work, project planning and delivery.	https://example.com/portfolio/demo-04
+demo.freelancer05@fms.local	Digital Marketing Executive - Showcase Project	Demo portfolio case study demonstrating digital marketing executive work, project planning and delivery.	https://example.com/portfolio/demo-05
+demo.freelancer06@fms.local	Mobile App Developer - Showcase Project	Demo portfolio case study demonstrating mobile app developer work, project planning and delivery.	https://example.com/portfolio/demo-06
+demo.freelancer07@fms.local	Video Editor - Showcase Project	Demo portfolio case study demonstrating video editor work, project planning and delivery.	https://example.com/portfolio/demo-07
+demo.freelancer08@fms.local	Product Photographer - Showcase Project	Demo portfolio case study demonstrating product photographer work, project planning and delivery.	https://example.com/portfolio/demo-08
+demo.freelancer09@fms.local	Data Analyst - Showcase Project	Demo portfolio case study demonstrating data analyst work, project planning and delivery.	https://example.com/portfolio/demo-09
+demo.freelancer10@fms.local	Malay-English Translator - Showcase Project	Demo portfolio case study demonstrating malay-english translator work, project planning and delivery.	https://example.com/portfolio/demo-10
+demo.freelancer11@fms.local	WordPress Developer - Showcase Project	Demo portfolio case study demonstrating wordpress developer work, project planning and delivery.	https://example.com/portfolio/demo-11
+demo.freelancer12@fms.local	Virtual Assistant - Showcase Project	Demo portfolio case study demonstrating virtual assistant work, project planning and delivery.	https://example.com/portfolio/demo-12
+demo.freelancer13@fms.local	Cybersecurity Analyst - Showcase Project	Demo portfolio case study demonstrating cybersecurity analyst work, project planning and delivery.	https://example.com/portfolio/demo-13
+demo.freelancer14@fms.local	Audio & Podcast Editor - Showcase Project	Demo portfolio case study demonstrating audio & podcast editor work, project planning and delivery.	https://example.com/portfolio/demo-14
+demo.freelancer15@fms.local	E-commerce Specialist - Showcase Project	Demo portfolio case study demonstrating e-commerce specialist work, project planning and delivery.	https://example.com/portfolio/demo-15
+demo.freelancer16@fms.local	Software QA Tester - Showcase Project	Demo portfolio case study demonstrating software qa tester work, project planning and delivery.	https://example.com/portfolio/demo-16
+demo.freelancer17@fms.local	Database Developer - Showcase Project	Demo portfolio case study demonstrating database developer work, project planning and delivery.	https://example.com/portfolio/demo-17
+demo.freelancer18@fms.local	Social Media Designer - Showcase Project	Demo portfolio case study demonstrating social media designer work, project planning and delivery.	https://example.com/portfolio/demo-18
+demo.freelancer19@fms.local	IT Support Specialist - Showcase Project	Demo portfolio case study demonstrating it support specialist work, project planning and delivery.	https://example.com/portfolio/demo-19
+demo.freelancer20@fms.local	Cloud Deployment Engineer - Showcase Project	Demo portfolio case study demonstrating cloud deployment engineer work, project planning and delivery.	https://example.com/portfolio/demo-20

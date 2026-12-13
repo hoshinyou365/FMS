@@ -10,6 +10,7 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<CustomerProfile> CustomerProfiles { get; set; } = null!;
     public DbSet<Category> Categories { get; set; } = null!;
     public DbSet<Service> Services { get; set; } = null!;
+    public DbSet<ServicePackage> ServicePackages { get; set; } = null!;
     public DbSet<ServiceImage> ServiceImages { get; set; } = null!;
     public DbSet<Order> Orders { get; set; } = null!;
     public DbSet<OrderItem> OrderItems { get; set; } = null!;
@@ -18,13 +19,17 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<ReviewModeration> ReviewModerations { get; set; } = null!;
     public DbSet<Message> Messages { get; set; } = null!;
     public DbSet<Portfolio> Portfolios { get; set; } = null!;
+    public DbSet<FreelancerProfileAttachment> FreelancerProfileAttachments { get; set; } = null!;
     public DbSet<Notification> Notifications { get; set; } = null!;
     public DbSet<FreelancerSkill> FreelancerSkills { get; set; } = null!;
     public DbSet<Skill> Skills { get; set; } = null!;
     public DbSet<ServiceTag> ServiceTags { get; set; } = null!;
     public DbSet<Tag> Tags { get; set; } = null!;
     public DbSet<JobRequest> JobRequests { get; set; } = null!;
+    public DbSet<JobRequestAttachment> JobRequestAttachments { get; set; } = null!;
     public DbSet<JobProposal> JobProposals { get; set; } = null!;
+    public DbSet<ServiceOrderInvitation> ServiceOrderInvitations { get; set; } = null!;
+    public DbSet<JobProposalAttachment> JobProposalAttachments { get; set; } = null!;
     public DbSet<ProjectMilestone> ProjectMilestones { get; set; } = null!;
     public DbSet<ProjectPayment> ProjectPayments { get; set; } = null!;
     public DbSet<ProjectContract> ProjectContracts { get; set; } = null!;
@@ -208,11 +213,19 @@ public class DB(DbContextOptions options) : DbContext(options)
         {
             entity.HasKey(profile => profile.FreelancerId);
             entity.Property(profile => profile.Description).HasMaxLength(4000);
+            entity.Property(profile => profile.Headline).HasMaxLength(160);
+            entity.Property(profile => profile.Location).HasMaxLength(160);
+            entity.Property(profile => profile.Education).HasMaxLength(3000);
+            entity.Property(profile => profile.Certifications).HasMaxLength(3000);
+            entity.Property(profile => profile.CoverImage).HasMaxLength(500);
             entity.Property(profile => profile.Experience).HasMaxLength(2000);
             entity.Property(profile => profile.HourlyRate).HasPrecision(18, 2);
             entity.Property(profile => profile.PortfolioUrl).HasMaxLength(2048);
             entity.Property(profile => profile.Languages).HasMaxLength(300);
             entity.Property(profile => profile.TimeZoneId).HasMaxLength(100);
+            entity.Property(profile => profile.PayPalPayoutEmail).HasMaxLength(254);
+            entity.Property(profile => profile.DuitNowQrStorageName).HasMaxLength(64);
+            entity.Property(profile => profile.DuitNowQrFileName).HasMaxLength(255);
             entity.Property(profile => profile.ResumeIsPublic).HasDefaultValue(true);
             entity.Property(profile => profile.Rating).HasPrecision(3, 2).HasDefaultValue(0m);
             entity.HasOne(profile => profile.ResumeFile)
@@ -250,6 +263,7 @@ public class DB(DbContextOptions options) : DbContext(options)
         {
             entity.Property(service => service.ServiceTitle).HasMaxLength(200).IsRequired();
             entity.Property(service => service.Description).HasMaxLength(5000).IsRequired();
+            entity.Property(service => service.Subcategory).HasMaxLength(120);
             entity.Property(service => service.Price).HasPrecision(18, 2);
             entity.Property(service => service.ServiceStatus).HasConversion<int>()
                 .HasSentinel(default(ServiceStatus)).HasDefaultValue(ServiceStatus.Active);
@@ -270,11 +284,29 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(image => image.ImagePath)
                 .HasMaxLength(500)
                 .IsRequired();
+            entity.Property(image => image.MediaType).HasMaxLength(20).HasDefaultValue("image");
 
             entity.HasOne(image => image.Service)
                 .WithMany(service => service.Images)
                 .HasForeignKey(image => image.ServiceId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ServicePackage>(entity =>
+        {
+            entity.Property(package => package.Tier).HasConversion<int>();
+            entity.Property(package => package.Title).HasMaxLength(100).IsRequired();
+            entity.Property(package => package.Price).HasPrecision(18, 2);
+            entity.Property(package => package.Features).HasMaxLength(3000).IsRequired();
+            entity.HasIndex(package => new { package.ServiceId, package.Tier }).IsUnique();
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_ServicePackages_Price", "[Price] > 0");
+                table.HasCheckConstraint("CK_ServicePackages_DeliveryDays", "[DeliveryDays] BETWEEN 1 AND 3650");
+                table.HasCheckConstraint("CK_ServicePackages_Tier", "[Tier] IN (1, 2, 3)");
+            });
+            entity.HasOne(package => package.Service).WithMany(service => service.Packages)
+                .HasForeignKey(package => package.ServiceId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Order>(entity =>
@@ -406,6 +438,20 @@ public class DB(DbContextOptions options) : DbContext(options)
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
+        modelBuilder.Entity<FreelancerProfileAttachment>(entity =>
+        {
+            entity.HasIndex(item => item.PrivateFileId).IsUnique();
+            entity.HasIndex(item => new { item.FreelancerId, item.UploadedAtUtc });
+            entity.HasOne(item => item.FreelancerProfile)
+                .WithMany(profile => profile.SupportedFiles)
+                .HasForeignKey(item => item.FreelancerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(item => item.PrivateFile)
+                .WithMany()
+                .HasForeignKey(item => item.PrivateFileId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<PrivateFile>(entity =>
         {
             entity.Property(file => file.StorageName).HasMaxLength(64).IsRequired();
@@ -508,6 +554,48 @@ public class DB(DbContextOptions options) : DbContext(options)
                 "CK_JobRequests_PaymentPlan", "[PaymentPlan] IS NULL OR [PaymentPlan] IN (1, 2)"));
         });
 
+        modelBuilder.Entity<JobRequestAttachment>(entity =>
+        {
+            entity.HasIndex(attachment => attachment.PrivateFileId).IsUnique();
+            entity.HasOne(attachment => attachment.JobRequest).WithMany(job => job.Attachments)
+                .HasForeignKey(attachment => attachment.JobRequestId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(attachment => attachment.PrivateFile).WithMany()
+                .HasForeignKey(attachment => attachment.PrivateFileId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ServiceOrderInvitation>(entity =>
+        {
+            entity.Property(invitation => invitation.ServiceTitle).HasMaxLength(200).IsRequired();
+            entity.Property(invitation => invitation.PackageTitle).HasMaxLength(100).IsRequired();
+            entity.Property(invitation => invitation.AgreedPrice).HasPrecision(18, 2);
+            entity.Property(invitation => invitation.Status).HasConversion<int>()
+                .HasSentinel(default(ServiceOrderInvitationStatus)).HasDefaultValue(ServiceOrderInvitationStatus.Pending);
+            entity.Property(invitation => invitation.DeclineReason).HasMaxLength(2000);
+            entity.HasIndex(invitation => invitation.JobRequestId).IsUnique();
+            entity.HasIndex(invitation => invitation.FreelancerId);
+            entity.HasOne(invitation => invitation.JobRequest).WithOne(job => job.ServiceOrderInvitation)
+                .HasForeignKey<ServiceOrderInvitation>(invitation => invitation.JobRequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(invitation => invitation.FreelancerProfile).WithMany()
+                .HasForeignKey(invitation => invitation.FreelancerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_ServiceOrderInvitations_AgreedPrice", "[AgreedPrice] > 0");
+                table.HasCheckConstraint("CK_ServiceOrderInvitations_DeliveryDays", "[DeliveryDays] BETWEEN 1 AND 3650");
+                table.HasCheckConstraint("CK_ServiceOrderInvitations_Status", "[Status] IN (1, 2, 3)");
+            });
+        });
+
+        modelBuilder.Entity<JobProposalAttachment>(entity =>
+        {
+            entity.HasIndex(attachment => attachment.PrivateFileId).IsUnique();
+            entity.HasOne(attachment => attachment.JobProposal).WithMany(proposal => proposal.Attachments)
+                .HasForeignKey(attachment => attachment.JobProposalId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(attachment => attachment.PrivateFile).WithMany()
+                .HasForeignKey(attachment => attachment.PrivateFileId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<JobProposal>(entity =>
         {
             entity.Property(application => application.CoverLetter).HasMaxLength(4000).IsRequired();
@@ -561,6 +649,26 @@ public class DB(DbContextOptions options) : DbContext(options)
             entity.Property(payment => payment.PaymentStatus).HasConversion<int>()
                 .HasSentinel(default(PaymentStatus)).HasDefaultValue(PaymentStatus.Pending);
             entity.Property(payment => payment.TransactionReference).HasMaxLength(200);
+            entity.Property(payment => payment.PayPalOrderId).HasMaxLength(80);
+            entity.Property(payment => payment.PayPalCaptureId).HasMaxLength(80);
+            entity.Property(payment => payment.PlatformCommission).HasPrecision(18, 2);
+            entity.Property(payment => payment.FreelancerNetAmount).HasPrecision(18, 2);
+            entity.Property(payment => payment.CurrencyCode).HasMaxLength(3);
+            entity.Property(payment => payment.PayPalPayoutBatchId).HasMaxLength(80);
+            entity.Property(payment => payment.PayPalPayoutItemId).HasMaxLength(80);
+            entity.Property(payment => payment.PayPalSenderBatchId).HasMaxLength(80);
+            entity.Property(payment => payment.PayPalReceiverEmail).HasMaxLength(254);
+            entity.Property(payment => payment.PayoutStatus).HasConversion<int>();
+            entity.Property(payment => payment.PayoutFailureReason).HasMaxLength(1000);
+            entity.Property(payment => payment.ManualReceiptStorageName).HasMaxLength(64);
+            entity.Property(payment => payment.ManualReceiptFileName).HasMaxLength(255);
+            entity.Property(payment => payment.PayoutMethod).HasConversion<int>();
+            entity.Property(payment => payment.PayoutTransactionReference).HasMaxLength(200);
+            entity.HasIndex(payment => payment.PayPalOrderId).IsUnique().HasFilter("[PayPalOrderId] IS NOT NULL");
+            entity.HasIndex(payment => payment.PayPalCaptureId).IsUnique().HasFilter("[PayPalCaptureId] IS NOT NULL");
+            entity.HasIndex(payment => payment.PayPalSenderBatchId).IsUnique().HasFilter("[PayPalSenderBatchId] IS NOT NULL");
+            entity.HasIndex(payment => payment.PayPalPayoutBatchId);
+            entity.HasIndex(payment => payment.PayPalPayoutItemId);
             entity.HasIndex(payment => payment.ProjectMilestoneId)
                 .IsUnique()
                 .HasFilter("[ProjectMilestoneId] IS NOT NULL");
@@ -590,7 +698,7 @@ public class DB(DbContextOptions options) : DbContext(options)
                 table.HasCheckConstraint("CK_ProjectPayments_AttemptNumber", "[AttemptNumber] > 0");
                 table.HasCheckConstraint(
                     "CK_ProjectPayments_SuccessVerified",
-                    "[PaymentStatus] <> 2 OR ([VerifiedAtUtc] IS NOT NULL AND [VerifiedByAdminId] IS NOT NULL)");
+                    "[PaymentStatus] <> 2 OR ([VerifiedAtUtc] IS NOT NULL AND ([VerifiedByAdminId] IS NOT NULL OR [PayPalCaptureId] IS NOT NULL))");
             });
         });
 
@@ -636,7 +744,7 @@ public class DB(DbContextOptions options) : DbContext(options)
             {
                 table.HasCheckConstraint("CK_ProjectContracts_Amount", "[AgreedAmount] > 0");
                 table.HasCheckConstraint("CK_ProjectContracts_Version", "[Version] > 0");
-                table.HasCheckConstraint("CK_ProjectContracts_Status", "[ContractStatus] BETWEEN 1 AND 7");
+                table.HasCheckConstraint("CK_ProjectContracts_Status", "[ContractStatus] BETWEEN 1 AND 8");
                 table.HasCheckConstraint(
                     "CK_ProjectContracts_Accepted",
                     "[ContractStatus] NOT IN (4, 7) OR ([ClientAcceptedAtUtc] IS NOT NULL AND [FreelancerAcceptedAtUtc] IS NOT NULL)");
@@ -767,6 +875,11 @@ public class FreelancerProfile
 {
     public int FreelancerId { get; set; }
     public string? Description { get; set; }
+    public string? Headline { get; set; }
+    public string? Location { get; set; }
+    public string? Education { get; set; }
+    public string? Certifications { get; set; }
+    public string? CoverImage { get; set; }
     public string? Experience { get; set; }
     public decimal? HourlyRate { get; set; }
     public bool Availability { get; set; } = true;
@@ -777,11 +890,16 @@ public class FreelancerProfile
     public string? TimeZoneId { get; set; }
     public int? ResumeFileId { get; set; }
     public bool ResumeIsPublic { get; set; } = true;
+    [StringLength(254), EmailAddress]
+    public string? PayPalPayoutEmail { get; set; }
+    public string? DuitNowQrStorageName { get; set; }
+    public string? DuitNowQrFileName { get; set; }
 
     public User User { get; set; } = null!;
     public PrivateFile? ResumeFile { get; set; }
     public ICollection<Service> Services { get; set; } = new List<Service>();
     public ICollection<Portfolio> PortfolioItems { get; set; } = new List<Portfolio>();
+    public ICollection<FreelancerProfileAttachment> SupportedFiles { get; set; } = new List<FreelancerProfileAttachment>();
     public ICollection<FreelancerSkill> FreelancerSkills { get; set; } = new List<FreelancerSkill>();
     public ICollection<JobProposal> Proposals { get; set; } = new List<JobProposal>();
 }
@@ -815,9 +933,9 @@ public class Service
     public int CategoryId { get; set; }
     public required string ServiceTitle { get; set; }
     public required string Description { get; set; }
+    public string? Subcategory { get; set; }
     public decimal Price { get; set; }
     public int DeliveryDays { get; set; }
-    public int RevisionLimit { get; set; }
     public ServiceStatus ServiceStatus { get; set; } = ServiceStatus.Active;
 
     public FreelancerProfile FreelancerProfile { get; set; } = null!;
@@ -825,6 +943,21 @@ public class Service
     public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
     public ICollection<ServiceTag> ServiceTags { get; set; } = new List<ServiceTag>();
     public ICollection<ServiceImage> Images { get; set; } = new List<ServiceImage>();
+    public ICollection<ServicePackage> Packages { get; set; } = new List<ServicePackage>();
+}
+
+public enum ServicePackageTier { Basic = 1, Standard = 2, Premium = 3 }
+
+public class ServicePackage
+{
+    public int ServicePackageId { get; set; }
+    public int ServiceId { get; set; }
+    public ServicePackageTier Tier { get; set; }
+    public required string Title { get; set; }
+    public decimal Price { get; set; }
+    public int DeliveryDays { get; set; }
+    public required string Features { get; set; }
+    public Service Service { get; set; } = null!;
 }
 
 public class ServiceImage
@@ -832,6 +965,7 @@ public class ServiceImage
     public int ServiceImageId { get; set; }
     public int ServiceId { get; set; }
     public required string ImagePath { get; set; }
+    public string MediaType { get; set; } = "image";
     public int DisplayOrder { get; set; }
 
     public Service Service { get; set; } = null!;
@@ -896,7 +1030,9 @@ public enum PaymentMethod
 {
     CreditCard = 1,
     OnlineBanking = 2,
-    EWallet = 3
+    EWallet = 3,
+    PayPal = 4,
+    DuitNowQr = 5
 }
 
 public enum PaymentStatus
@@ -905,6 +1041,23 @@ public enum PaymentStatus
     Successful = 2,
     Failed = 3,
     Refunded = 4
+}
+
+public enum FreelancerPayoutMethod
+{
+    PayPal = 1,
+    DuitNowQr = 2
+}
+
+public enum PayoutStatus
+{
+    AwaitingSetup = 1,
+    Pending = 2,
+    Processing = 3,
+    Paid = 4,
+    Failed = 5,
+    Returned = 6,
+    AwaitingApproval = 7
 }
 
 public class Review
@@ -958,6 +1111,17 @@ public class Portfolio
 
     public FreelancerProfile FreelancerProfile { get; set; } = null!;
     public PrivateFile? AttachmentFile { get; set; }
+}
+
+public class FreelancerProfileAttachment
+{
+    public int FreelancerProfileAttachmentId { get; set; }
+    public int FreelancerId { get; set; }
+    public int PrivateFileId { get; set; }
+    public DateTime UploadedAtUtc { get; set; } = DateTime.UtcNow;
+
+    public FreelancerProfile FreelancerProfile { get; set; } = null!;
+    public PrivateFile PrivateFile { get; set; } = null!;
 }
 
 public class PrivateFile
@@ -1062,9 +1226,11 @@ public class JobRequest
     public bool RequireAllSkills { get; set; }
     public bool StrictBudget { get; set; }
     public bool StrictDeadline { get; set; }
+    public DateTime? StartDateUtc { get; set; }
     public DateTime? DeadlineUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public JobRequestStatus Status { get; set; } = JobRequestStatus.Open;
+    public bool IsArchived { get; set; }
     public int? HiredFreelancerId { get; set; }
     public DateTime? HiredAtUtc { get; set; }
     public DateTime? FinalSubmittedAtUtc { get; set; }
@@ -1078,6 +1244,54 @@ public class JobRequest
     public ICollection<ProjectMilestone> Milestones { get; set; } = new List<ProjectMilestone>();
     public ICollection<ProjectPayment> ProjectPayments { get; set; } = new List<ProjectPayment>();
     public ICollection<ProjectContract> Contracts { get; set; } = new List<ProjectContract>();
+    public ICollection<JobRequestAttachment> Attachments { get; set; } = new List<JobRequestAttachment>();
+    public ServiceOrderInvitation? ServiceOrderInvitation { get; set; }
+}
+
+public class JobRequestAttachment
+{
+    public int JobRequestAttachmentId { get; set; }
+    public int JobRequestId { get; set; }
+    public int PrivateFileId { get; set; }
+    public JobRequest JobRequest { get; set; } = null!;
+    public PrivateFile PrivateFile { get; set; } = null!;
+}
+
+public enum ServiceOrderInvitationStatus
+{
+    Pending = 1,
+    Accepted = 2,
+    Declined = 3
+}
+
+/// <summary>Tracks a request created from one specific freelancer service.</summary>
+public class ServiceOrderInvitation
+{
+    public int ServiceOrderInvitationId { get; set; }
+    public int JobRequestId { get; set; }
+    public int ServiceId { get; set; }
+    public int? ServicePackageId { get; set; }
+    public int FreelancerId { get; set; }
+    public required string ServiceTitle { get; set; }
+    public required string PackageTitle { get; set; }
+    public decimal AgreedPrice { get; set; }
+    public int DeliveryDays { get; set; }
+    public ServiceOrderInvitationStatus Status { get; set; } = ServiceOrderInvitationStatus.Pending;
+    public string? DeclineReason { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? RespondedAtUtc { get; set; }
+
+    public JobRequest JobRequest { get; set; } = null!;
+    public FreelancerProfile FreelancerProfile { get; set; } = null!;
+}
+
+public class JobProposalAttachment
+{
+    public int JobProposalAttachmentId { get; set; }
+    public int JobProposalId { get; set; }
+    public int PrivateFileId { get; set; }
+    public JobProposal JobProposal { get; set; } = null!;
+    public PrivateFile PrivateFile { get; set; } = null!;
 }
 
 public class JobProposal
@@ -1095,6 +1309,7 @@ public class JobProposal
     public JobRequest JobRequest { get; set; } = null!;
     public FreelancerProfile FreelancerProfile { get; set; } = null!;
     public PrivateFile? ResumeFile { get; set; }
+    public ICollection<JobProposalAttachment> Attachments { get; set; } = new List<JobProposalAttachment>();
 }
 
 public enum JobApplicationStatus
@@ -1244,6 +1459,23 @@ public class ProjectPayment
     public DateTime PaymentDateUtc { get; set; } = DateTime.UtcNow;
     public DateTime? VerifiedAtUtc { get; set; }
     public int? VerifiedByAdminId { get; set; }
+    public string? PayPalOrderId { get; set; }
+    public string? PayPalCaptureId { get; set; }
+    public decimal? PlatformCommission { get; set; }
+    public decimal? FreelancerNetAmount { get; set; }
+    public string? CurrencyCode { get; set; }
+    public string? PayPalPayoutBatchId { get; set; }
+    public string? PayPalPayoutItemId { get; set; }
+    public string? PayPalSenderBatchId { get; set; }
+    public string? PayPalReceiverEmail { get; set; }
+    public PayoutStatus? PayoutStatus { get; set; }
+    public DateTime? PayoutSubmittedAtUtc { get; set; }
+    public DateTime? PayoutCompletedAtUtc { get; set; }
+    public string? PayoutFailureReason { get; set; }
+    public string? ManualReceiptStorageName { get; set; }
+    public string? ManualReceiptFileName { get; set; }
+    public FreelancerPayoutMethod? PayoutMethod { get; set; }
+    public string? PayoutTransactionReference { get; set; }
 
     public JobRequest JobRequest { get; set; } = null!;
     public CustomerProfile CustomerProfile { get; set; } = null!;
@@ -1258,7 +1490,8 @@ public enum ProjectContractStatus
     Active = 4,
     RevisionRequested = 5,
     Cancelled = 6,
-    Completed = 7
+    Completed = 7,
+    RevisionRejected = 8
 }
 
 public class ProjectContract
@@ -1317,8 +1550,15 @@ public class JobRequestFormModel : IValidatableObject
     [Range(typeof(decimal), "0", "9999999999999999")]
     public decimal? Budget { get; set; }
 
+    [Required, DataType(DataType.Date)]
+    public DateTime? StartDateUtc { get; set; }
     [DataType(DataType.Date)]
     public DateTime? DeadlineUtc { get; set; }
+    public List<Microsoft.AspNetCore.Http.IFormFile> Attachments { get; set; } = [];
+    public int? SelectedServiceId { get; set; }
+    public int? SelectedPackageId { get; set; }
+    // Set from the selected service owner on the server; never trust a posted freelancer ID.
+    public int? SelectedFreelancerId { get; set; }
 
     [Range(typeof(decimal), "0", "9999999999999999")]
     public decimal? MinimumBudget { get; set; }
@@ -1326,7 +1566,7 @@ public class JobRequestFormModel : IValidatableObject
     public int? CategoryId { get; set; }
     [StringLength(1000)]
     public string? RequiredSkills { get; set; }
-    [Range(1, 3650)]
+    [Required, Range(1, 3650)]
     public int? ExpectedDays { get; set; }
     [EnumDataType(typeof(ExperienceLevel))]
     public ExperienceLevel? PreferredExperienceLevel { get; set; }
@@ -1347,6 +1587,17 @@ public class JobRequestFormModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        // Reject symbol-only or meaningless job details on the server, even if
+        // client-side validation is bypassed.
+        if (string.IsNullOrWhiteSpace(Title) || !System.Text.RegularExpressions.Regex.IsMatch(Title, @"[\p{L}\p{N}]{2}"))
+            yield return new("Enter a meaningful job title using at least two letters or numbers.", [nameof(Title)]);
+        if (string.IsNullOrWhiteSpace(Description) || Description.Trim().Length < 20
+            || !System.Text.RegularExpressions.Regex.IsMatch(Description, @"[\p{L}\p{N}]{5}"))
+            yield return new("Write a project brief of at least 20 characters with meaningful text.", [nameof(Description)]);
+        if (MinimumBudget.HasValue && MinimumBudget.Value <= 0)
+            yield return new("Minimum budget must be greater than RM0.", [nameof(MinimumBudget)]);
+        if (Budget.HasValue && Budget.Value <= 0)
+            yield return new("Maximum budget must be greater than RM0.", [nameof(Budget)]);
         if (MinimumBudget.HasValue && (!Budget.HasValue || MinimumBudget > Budget))
             yield return new("The minimum budget must not exceed the maximum budget.", [nameof(MinimumBudget)]);
         if (StrictBudget && !Budget.HasValue)
@@ -1358,21 +1609,92 @@ public class JobRequestFormModel : IValidatableObject
                 yield return new("Use no more than two decimal places.", [name]);
         if (RequiredSkills?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length > 20)
             yield return new("Enter at most 20 skills, separated by commas.", [nameof(RequiredSkills)]);
+        if (!string.IsNullOrWhiteSpace(RequiredSkills)
+            && !System.Text.RegularExpressions.Regex.IsMatch(RequiredSkills, @"^[\p{L}\p{N}\s,#.+&()/'-]+$"))
+            yield return new("Skills contain unsupported symbols. Use words, numbers and commas.", [nameof(RequiredSkills)]);
+        if (!string.IsNullOrWhiteSpace(RequiredLanguages)
+            && !System.Text.RegularExpressions.Regex.IsMatch(RequiredLanguages, @"^[\p{L}\p{N}\s,#.+&()/'-]+$"))
+            yield return new("Languages contain unsupported characters.", [nameof(RequiredLanguages)]);
         if (!string.IsNullOrWhiteSpace(RequiredTimeZoneId) && !TimeZoneInfo.TryFindSystemTimeZoneById(RequiredTimeZoneId, out _))
             yield return new("Choose a valid time zone.", [nameof(RequiredTimeZoneId)]);
-        if (ProgressSteps.Count is < 1 or > 30)
+        if (Attachments is null || Attachments.Count(file => file is not null && file.Length > 0) > 5)
+            yield return new("Upload no more than five job attachments.", [nameof(Attachments)]);
+        if (ProgressSteps is null || ProgressSteps.Count is < 1 or > 30)
             yield return new("Add between 1 and 30 job progress steps.", [nameof(ProgressSteps)]);
-        if (ProgressSteps.Any(step => step.DueDateUtc.HasValue
-            && step.DueDateUtc.Value.Date < DateTime.UtcNow.Date))
-            yield return new("Step due dates cannot be in the past.", [nameof(ProgressSteps)]);
+        else if (ProgressSteps.Any(step => step is null
+            || (step.DueDateUtc.HasValue && step.DueDateUtc.Value.Date < DateTime.UtcNow.Date)))
+            yield return new("Each progress step must be valid and its due date cannot be in the past.", [nameof(ProgressSteps)]);
     }
 }
 
-public class JobProposalFormModel
+public class JobRequestEditFormModel : IValidatableObject
 {
+    [Range(1, int.MaxValue)]
     public int JobRequestId { get; set; }
 
+    [Required, StringLength(200)]
+    public string Title { get; set; } = "";
+
     [Required, StringLength(4000)]
+    public string Description { get; set; } = "";
+
+    [Range(typeof(decimal), "0", "9999999999999999")]
+    public decimal? MinimumBudget { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999")]
+    public decimal? Budget { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int? CategoryId { get; set; }
+
+    [StringLength(1000)]
+    public string? RequiredSkills { get; set; }
+
+    [Range(1, 3650)]
+    public int? ExpectedDays { get; set; }
+
+    [EnumDataType(typeof(ExperienceLevel))]
+    public ExperienceLevel? PreferredExperienceLevel { get; set; }
+
+    [StringLength(300)]
+    public string? RequiredLanguages { get; set; }
+
+    [StringLength(100)]
+    public string? RequiredTimeZoneId { get; set; }
+
+    public bool RequireAllSkills { get; set; }
+    public bool StrictBudget { get; set; }
+    public bool StrictDeadline { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateTime? StartDateUtc { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateTime? DeadlineUtc { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (MinimumBudget.HasValue && !Budget.HasValue)
+            yield return new("Enter a maximum budget when a minimum budget is provided.", [nameof(Budget)]);
+        if (MinimumBudget.HasValue && Budget.HasValue && MinimumBudget > Budget)
+            yield return new("Minimum budget cannot exceed maximum budget.", [nameof(MinimumBudget)]);
+        if (StrictBudget && !Budget.HasValue)
+            yield return new("Enter a maximum budget to require a budget match.", [nameof(Budget)]);
+        if (StrictDeadline && !DeadlineUtc.HasValue)
+            yield return new("Enter a deadline to require a delivery match.", [nameof(DeadlineUtc)]);
+        if (MinimumBudget.HasValue && decimal.Round(MinimumBudget.Value, 2) != MinimumBudget)
+            yield return new("Use no more than two decimal places.", [nameof(MinimumBudget)]);
+        if (Budget.HasValue && decimal.Round(Budget.Value, 2) != Budget)
+            yield return new("Use no more than two decimal places.", [nameof(Budget)]);
+    }
+}
+
+public class JobProposalFormModel : IValidatableObject
+{
+    [Required, Range(1, int.MaxValue)]
+    public int JobRequestId { get; set; }
+
+    [Required, StringLength(4000, MinimumLength = 10)]
     public string CoverLetter { get; set; } = "";
 
     [Range(typeof(decimal), "0.01", "9999999999999999")]
@@ -1380,10 +1702,42 @@ public class JobProposalFormModel
 
     [Range(1, 3650)]
     public int EstimatedDays { get; set; }
+
+    public List<Microsoft.AspNetCore.Http.IFormFile> SupportingFiles { get; set; } = [];
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (SupportingFiles is null || SupportingFiles.Count(file => file is not null && file.Length > 0) > 5)
+            yield return new("Upload no more than five supporting files.", [nameof(SupportingFiles)]);
+        if (string.IsNullOrWhiteSpace(CoverLetter) || CoverLetter.Trim().Length < 10)
+            yield return new("Write an introduction of at least 10 characters.", [nameof(CoverLetter)]);
+        if (BidAmount <= 0m || decimal.Round(BidAmount, 2) != BidAmount)
+            yield return new("Enter a positive proposal amount with no more than two decimal places.", [nameof(BidAmount)]);
+    }
+}
+
+public class ServiceInvitationAcceptFormModel : IValidatableObject
+{
+    [Required, Range(1, int.MaxValue)]
+    public int JobRequestId { get; set; }
+
+    [Required, StringLength(4000, MinimumLength = 10)]
+    public string Introduction { get; set; } = "";
+
+    public List<Microsoft.AspNetCore.Http.IFormFile> SupportingFiles { get; set; } = [];
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (string.IsNullOrWhiteSpace(Introduction) || Introduction.Trim().Length < 10)
+            yield return new("Write an introduction of at least 10 characters.", [nameof(Introduction)]);
+        if (SupportingFiles is null || SupportingFiles.Count(file => file is not null && file.Length > 0) > 5)
+            yield return new("Upload no more than five supporting files.", [nameof(SupportingFiles)]);
+    }
 }
 
 public class ProjectUpdateFormModel
 {
+    [Range(1, int.MaxValue)]
     public int JobRequestId { get; set; }
     [Required, StringLength(2000)]
     public string Content { get; set; } = "";
@@ -1393,8 +1747,12 @@ public class ProjectUpdateFormModel
 
 public class ProjectSubmissionFormModel
 {
+    [Required, Range(1, int.MaxValue)]
     public int JobRequestId { get; set; }
+    [Range(1, int.MaxValue)]
     public int? ProjectMilestoneId { get; set; }
+    [StringLength(2000)]
+    public string? ProgressUpdate { get; set; }
     [StringLength(2000)]
     public string? Description { get; set; }
     [Required]
@@ -1415,6 +1773,7 @@ public class JobProgressStepFormModel
 
 public class JobStepPaymentAmountFormModel
 {
+    [Range(1, int.MaxValue)]
     public int ProjectMilestoneId { get; set; }
 
     [Range(typeof(decimal), "0.01", "9999999999999999")]
@@ -1423,6 +1782,7 @@ public class JobStepPaymentAmountFormModel
 
 public class JobStepProgressFormModel
 {
+    [Range(1, int.MaxValue)]
     public int ProjectMilestoneId { get; set; }
 
     [Required, StringLength(2000)]
@@ -1434,7 +1794,9 @@ public class JobStepProgressFormModel
 
 public class JobStepEditFormModel
 {
+    [Range(1, int.MaxValue)]
     public int JobRequestId { get; set; }
+    [Range(1, int.MaxValue)]
     public int ProjectMilestoneId { get; set; }
 
     [Required, StringLength(200)]
@@ -1449,6 +1811,7 @@ public class JobStepEditFormModel
 
 public class JobStepRevisionFormModel
 {
+    [Range(1, int.MaxValue)]
     public int ProjectMilestoneId { get; set; }
 
     [Required, StringLength(2000)]
@@ -1458,6 +1821,8 @@ public class JobStepRevisionFormModel
 public class JobBoardViewModel
 {
     public bool IsCustomer { get; set; }
+    public bool HideCompleted { get; set; }
+    public bool ShowArchived { get; set; }
     public IReadOnlyList<JobRequest> Jobs { get; set; } = [];
 }
 
@@ -1469,6 +1834,9 @@ public class JobRequestDetailsViewModel
     public IReadOnlyList<JobProposal> Proposals { get; set; } = [];
     public JobProposal? CurrentProposal { get; set; }
     public JobProposalFormModel ProposalForm { get; set; } = new();
+    public ServiceOrderInvitation? ServiceInvitation { get; set; }
+    public bool IsServiceInvitationFreelancer { get; set; }
+    public ServiceInvitationAcceptFormModel ServiceInvitationAcceptForm { get; set; } = new();
     public bool IsOwner { get; set; }
     public bool CanSubmitProposal { get; set; }
     public bool IsHiredFreelancer { get; set; }
@@ -1478,6 +1846,7 @@ public class JobRequestDetailsViewModel
     public IReadOnlyList<ProjectPayment> ProjectPayments { get; set; } = [];
     public IReadOnlyList<ProjectUpdate> ProjectUpdates { get; set; } = [];
     public IReadOnlyList<ProjectSubmission> ProjectSubmissions { get; set; } = [];
+    public IReadOnlyList<JobRequestAttachment> Attachments { get; set; } = [];
     public IReadOnlyList<Review> ProjectReviews { get; set; } = [];
     public ProjectSubmissionFormModel ProjectSubmissionForm { get; set; } = new();
     public bool CanReviewProject { get; set; }

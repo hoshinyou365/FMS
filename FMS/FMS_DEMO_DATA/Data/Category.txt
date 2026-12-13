@@ -1,0 +1,21 @@
+﻿CategoryName	Description
+Graphic Design	Brand identity, logos, illustration and visual communication.
+Web Development	Business websites, web applications and frontend/backend development.
+Writing	Copywriting, editing, articles and website content.
+Video & Animation	Video editing, motion graphics and animation.
+Digital Marketing	Social media, advertising and online growth campaigns.
+Business	Business support, consulting and administration.
+Mobile App Development	Android, iOS and cross-platform mobile apps.
+UI/UX Design	User research, wireframes and interface design.
+Photography	Product, portrait and event photography.
+Translation	Malay, English and multilingual translation.
+Data Analysis	Data cleaning, reporting and visual analytics.
+SEO	Technical SEO, keyword research and on-page optimisation.
+Virtual Assistance	Scheduling, research and administrative support.
+音频制作	Audio editing, podcast cleanup and sound production.
+E-commerce	Online stores, product listings and checkout setup.
+Cybersecurity	Security reviews, hardening and awareness materials.
+Database Development	Database design, SQL and reporting queries.
+Software Testing	Manual testing, test cases and quality assurance.
+IT Support	Troubleshooting, setup and end-user support.
+Cloud Computing	Cloud deployment, hosting and infrastructure setup.

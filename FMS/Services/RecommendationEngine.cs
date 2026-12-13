@@ -48,7 +48,6 @@ public static partial class RecommendationEngine
     {
         if (!candidate.Active) return "Inactive account";
         if (!candidate.Available) return "Not available for new work";
-        if (form.CategoryId.HasValue && !candidate.CategoryIds.Contains(form.CategoryId.Value)) return "Service category";
         if (form.RequireAllSkills && MatchedSkills(form, candidate).Length != RecommendationCriteria.Split(form.RequiredSkills).Length)
             return "Required skills are not confirmed";
         if (RecommendationCriteria.Split(form.RequiredLanguages).Any(language =>
@@ -87,7 +86,8 @@ public static partial class RecommendationEngine
             .ThenBy(item => item.ServiceId).FirstOrDefault();
         var parts = new List<(double Score, double Weight)> { (relevance, weights.Relevance) };
         if (skills.Length > 0) parts.Add((matched.Length / (double)skills.Length, weights.Skills));
-        if (form.CategoryId.HasValue) parts.Add((1, weights.Category)); // Eligibility already checked.
+        if (form.CategoryId.HasValue)
+            parts.Add((candidate.CategoryIds.Contains(form.CategoryId.Value) ? 1d : .35d, weights.Category));
         if (form.Budget.HasValue) parts.Add((offer is null ? .5 : BudgetScore(form, offer), weights.Budget));
         if (form.DeadlineUtc.HasValue || form.ExpectedDays.HasValue)
             parts.Add((offer is null ? .5 : DeliveryScore(form, offer, today), weights.Delivery));

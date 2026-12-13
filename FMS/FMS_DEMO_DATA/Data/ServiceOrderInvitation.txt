@@ -1,0 +1,6 @@
+﻿JobTitle	ServiceTitle	PackageTitle	FreelancerEmail	AgreedPrice_RM	DeliveryDays	Status
+Specific service request - Responsive Business Website	Responsive Business Website	Standard	demo.freelancer01@fms.local	560.00	9	Pending
+Specific service request - Brand Identity Starter Kit	Brand Identity Starter Kit	Standard	demo.freelancer02@fms.local	352.00	7	Pending
+Specific service request - SEO Website Article	SEO Website Article	Standard	demo.freelancer03@fms.local	256.00	6	Pending
+Specific service request - Mobile App UI Prototype	Mobile App UI Prototype	Standard	demo.freelancer04@fms.local	672.00	9	Pending
+Specific service request - Social Media Content Plan	Social Media Content Plan	Standard	demo.freelancer05@fms.local	448.00	8	Pending

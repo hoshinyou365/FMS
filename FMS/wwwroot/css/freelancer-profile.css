@@ -1,4 +1,4 @@
-﻿
+
 /* =========================================
    FREELANCER PROFILE - CUSTOMER VIEW
 ========================================= */
@@ -470,3 +470,10 @@
 }
 
 .freelancer-resume-visibility{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0;padding:16px;border:1px solid #dce5da;background:#f7faf5}.freelancer-resume-visibility label{font-weight:700}.freelancer-resume-visibility select{min-width:min(100%,360px);padding:11px;border:1px solid #cfdacf;background:#fff;color:#203b2b;border-radius:8px}.freelancer-current-file{display:flex;flex-wrap:wrap;align-items:center;gap:14px}.freelancer-current-file .freelancer-save-button{margin-left:auto}
+
+
+/* Supporting files use the same visual language as the existing CV and portfolio cards. */
+.freelancer-supported-files-list{display:grid;gap:12px;margin:16px 0}
+.freelancer-supported-files-list .freelancer-current-file{padding:14px;border:1px solid var(--line,#d6dfd6);border-radius:12px;background:var(--surface,#fff)}
+.freelancer-supported-files-list .freelancer-delete-form{margin:0}
+@media(max-width:640px){.freelancer-supported-files-list .freelancer-current-file{align-items:flex-start}.freelancer-supported-files-list .freelancer-current-file .freelancer-save-button{margin-left:0}}

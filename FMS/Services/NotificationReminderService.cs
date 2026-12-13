@@ -110,7 +110,7 @@ public sealed class NotificationReminderService(
             var freelancerNames = string.Join(", ", order.OrderItems
                 .Select(item => item.Service.FreelancerProfile.User.FullName)
                 .Distinct());
-            var content = $"Payment for “{projectName}” with {freelancerNames} is {statusText.ToLowerInvariant()}: {order.TotalAmount:C}.";
+            var content = $"Payment for “{projectName}” with {freelancerNames} is {statusText.ToLowerInvariant()}: RM {order.TotalAmount:N2}.";
 
             await notifications.AddAsync(
                 order.CustomerId,

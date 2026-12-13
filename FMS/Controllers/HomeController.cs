@@ -1,4 +1,4 @@
-﻿using FMS.Models;
+using FMS.Models;
 using Microsoft.AspNetCore.Mvc;
 using FMS.Services;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +24,7 @@ namespace FMS.Controllers
                 .AsNoTracking()
                 .Where(service => service.ServiceStatus == ServiceStatus.Active)
                 .Include(service => service.Category)
+                .Include(service => service.Images)
                 .Include(service => service.FreelancerProfile)
                     .ThenInclude(profile => profile.User)
                 .OrderByDescending(service => service.ServiceId)

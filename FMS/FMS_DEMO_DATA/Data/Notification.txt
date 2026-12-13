@@ -1,0 +1,26 @@
+﻿UserEmail	NotificationType	Title	Content	RelatedJobTitle	EventKey
+demo.freelancer05@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted create a website for a local cafe.	Create a website for a local cafe	fms-import-job-01
+demo.freelancer06@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted design a new fitness studio logo.	Design a new fitness studio logo	fms-import-job-02
+demo.freelancer07@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted write five educational blog articles.	Write five educational blog articles	fms-import-job-03
+demo.freelancer08@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted design a tuition app prototype.	Design a tuition app prototype	fms-import-job-04
+demo.freelancer09@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted plan one month of social media posts.	Plan one month of social media posts	fms-import-job-05
+demo.freelancer10@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted develop a simple booking mobile app.	Develop a simple booking mobile app	fms-import-job-06
+demo.freelancer11@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted edit three short travel videos.	Edit three short travel videos	fms-import-job-07
+demo.freelancer12@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted retouch twenty product photos.	Retouch twenty product photos	fms-import-job-08
+demo.freelancer13@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted build a monthly sales dashboard.	Build a monthly sales dashboard	fms-import-job-09
+demo.freelancer14@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted translate a clinic information leaflet.	Translate a clinic information leaflet	fms-import-job-10
+demo.freelancer15@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted refresh our wordpress website.	Refresh our WordPress website	fms-import-job-11
+demo.freelancer16@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted organise customer enquiry records.	Organise customer enquiry records	fms-import-job-12
+demo.freelancer17@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted review website security settings.	Review website security settings	fms-import-job-13
+demo.freelancer18@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted clean up four podcast episodes.	Clean up four podcast episodes	fms-import-job-14
+demo.freelancer19@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted prepare our online shop catalogue.	Prepare our online shop catalogue	fms-import-job-15
+demo.freelancer20@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted test a new registration workflow.	Test a new registration workflow	fms-import-job-16
+demo.freelancer01@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted design a customer database.	Design a customer database	fms-import-job-17
+demo.freelancer02@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted create campaign social graphics.	Create campaign social graphics	fms-import-job-18
+demo.freelancer03@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted troubleshoot staff computer issues.	Troubleshoot staff computer issues	fms-import-job-19
+demo.freelancer04@fms.local	ProjectRequest	New demo job opportunity	A sample client has posted deploy a small business web portal.	Deploy a small business web portal	fms-import-job-20
+demo.freelancer01@fms.local	ProjectRequest	New service order — your response is needed	A client ordered your service Responsive Business Website with the Standard package. Review and accept or decline.	Specific service request - Responsive Business Website	fms-import-service-order-01
+demo.freelancer02@fms.local	ProjectRequest	New service order — your response is needed	A client ordered your service Brand Identity Starter Kit with the Standard package. Review and accept or decline.	Specific service request - Brand Identity Starter Kit	fms-import-service-order-02
+demo.freelancer03@fms.local	ProjectRequest	New service order — your response is needed	A client ordered your service SEO Website Article with the Standard package. Review and accept or decline.	Specific service request - SEO Website Article	fms-import-service-order-03
+demo.freelancer04@fms.local	ProjectRequest	New service order — your response is needed	A client ordered your service Mobile App UI Prototype with the Standard package. Review and accept or decline.	Specific service request - Mobile App UI Prototype	fms-import-service-order-04
+demo.freelancer05@fms.local	ProjectRequest	New service order — your response is needed	A client ordered your service Social Media Content Plan with the Standard package. Review and accept or decline.	Specific service request - Social Media Content Plan	fms-import-service-order-05

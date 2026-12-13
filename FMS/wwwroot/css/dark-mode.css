@@ -98,7 +98,7 @@ html[data-theme="dark"] {
         .customer-overview-card, .customer-discover-card, .customer-project-empty,
         .customer-activity-item, .customer-profile-note, .freelancer-stat-card, .freelancer-quick-card,
         .directory-search-section, .directory-filters, .directory-freelancer-card, .directory-empty-state,
-        .freelancer-profile-card, .freelancer-about-card, .freelancer-portfolio-card, .freelancer-service-card,
+        .freelancer-profile-card, .freelancer-profile-section, .freelancer-about-card, .freelancer-portfolio-card, .freelancer-service-card,
         .freelancer-empty-state, .freelancer-empty-portfolio, .profile-card, .profile-summary-card,
         .service-card, .service-detail-card, .service-manage-card, .service-main .jobs-empty, .service-form,
         .service-filters, .recommendation-card, .recommendation-refine, .enquiry-inbox, .enquiry-workspace-label,
@@ -576,3 +576,153 @@ html[data-theme="dark"] {
         --fp-border: var(--line);
     }
 }
+
+/* Job posting wizard and project board contrast corrections. */
+html[data-theme="dark"] .job-wizard-progress li,
+html[data-theme="dark"] .job-board-filters {
+    background: var(--dark-raised);
+    border-color: var(--line);
+    color: var(--ink);
+}
+html[data-theme="dark"] .job-wizard-progress li span {
+    background: var(--dark-hover);
+    color: var(--ink);
+}
+html[data-theme="dark"] .job-wizard-progress li.is-current {
+    background: var(--dark-success-bg);
+    border-color: var(--dark-success);
+    color: var(--dark-success);
+}
+html[data-theme="dark"] .job-wizard-panel {
+    background: var(--white);
+    border-color: var(--line);
+    color: var(--ink);
+}
+html[data-theme="dark"] .job-wizard-panel h2,
+html[data-theme="dark"] .job-wizard-panel h3 {
+    color: var(--green);
+}
+html[data-theme="dark"] .job-wizard-panel > p,
+html[data-theme="dark"] .job-board-filters label,
+html[data-theme="dark"] .job-stage-labels {
+    color: var(--muted);
+}
+html[data-theme="dark"] .job-wizard-panel input,
+html[data-theme="dark"] .job-wizard-panel textarea,
+html[data-theme="dark"] .job-wizard-panel select,
+html[data-theme="dark"] .job-board-filters input,
+html[data-theme="dark"] .job-board-filters select {
+    background: var(--dark-field);
+    border-color: var(--dark-control);
+    color: var(--ink);
+}
+html[data-theme="dark"] .job-expected-date {
+    background: var(--dark-success-bg);
+    border-color: var(--dark-control);
+    color: var(--dark-success);
+}
+html[data-theme="dark"] .job-stage-track {
+    background: var(--dark-hover);
+}
+html[data-theme="dark"] .job-stage-track > b {
+    border-color: var(--white);
+    color: #ffffff;
+}
+html[data-theme="dark"] .workspace-locked-note,
+html[data-theme="dark"] .job-review-note {
+    background: var(--dark-warning-bg);
+    color: var(--dark-warning);
+}
+html[data-theme="dark"] .job-step-preview,
+html[data-theme="dark"] .job-review-summary {
+    color: var(--ink);
+}
+
+/* Light theme refinements for freelancer pages and profile cards. */
+html[data-theme="light"] .freelancer-profile-hero {
+    background-color: #e8f1e8;
+    background-image: linear-gradient(125deg, rgba(232,241,232,.94) 0%, rgba(220,235,224,.88) 58%, rgba(210,229,217,.84) 100%), var(--profile-cover, none);
+    background-size: cover;
+    background-position: center;
+    color: #1d3d30;
+    border: 1px solid #d3e2d6;
+    box-shadow: 0 18px 42px rgba(33, 78, 63, .08);
+}
+html[data-theme="light"] .freelancer-profile-hero :is(h1, h2, .freelancer-profile-subtitle, .freelancer-profile-location, .freelancer-profile-introduction p) {
+    color: #1d3d30;
+}
+html[data-theme="light"] .freelancer-profile-hero .freelancer-profile-eyebrow {
+    color: #587665;
+}
+html[data-theme="light"] .freelancer-profile-hero .freelancer-profile-avatar {
+    background: #fff;
+    color: #214e3f;
+    border-color: #fff;
+    box-shadow: 0 8px 22px rgba(33, 78, 63, .12);
+}
+html[data-theme="light"] .freelancer-profile-hero .freelancer-availability {
+    background: rgba(255,255,255,.82);
+    color: #214e3f;
+    border: 1px solid rgba(33,78,63,.12);
+}
+html[data-theme="light"] .freelancer-profile-section,
+html[data-theme="light"] .freelancer-profile-container .freelancer-profile-section {
+    background: #fff;
+    color: #1d2925;
+    border-color: #e2e6df;
+}
+html[data-theme="light"] .freelancer-overview-card,
+html[data-theme="light"] .freelancer-about-card,
+html[data-theme="light"] .freelancer-portfolio-card,
+html[data-theme="light"] .freelancer-empty-state {
+    background: #f7f9f5;
+    color: #1d2925;
+    border-color: #e2e8df;
+}
+html[data-theme="light"] .freelancer-overview-card :is(strong, .overview-label),
+html[data-theme="light"] .freelancer-section-heading :is(h2, p),
+html[data-theme="light"] .freelancer-about-card p {
+    color: #1d2925;
+}
+
+/* Searchable time-zone control shared by job and freelancer profile forms. */
+.timezone-picker { display: grid; gap: 7px; min-width: 0; }
+.timezone-search { width: 100%; min-height: 42px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); color: var(--ink); font: inherit; }
+.timezone-picker select { width: 100%; min-width: 0; }
+.timezone-picker small { color: var(--muted); line-height: 1.5; }
+html[data-theme="dark"] .timezone-search { background: var(--dark-field); color: var(--ink); border-color: var(--dark-control); }
+
+/* Portfolio management added to the main Profile Management page. */
+.profile-portfolio-manager { margin-top: 22px; padding: 30px; }
+.profile-portfolio-list { display: grid; gap: 16px; }
+.profile-portfolio-item { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.profile-portfolio-item .profile-form { display: grid; gap: 14px; }
+.profile-portfolio-current-file { margin: 0; }
+.profile-portfolio-current-file a { color: var(--green); font-weight: 700; text-decoration: underline; }
+.profile-portfolio-actions { justify-content: flex-start; }
+.profile-portfolio-delete { margin-top: 8px; }
+.profile-portfolio-delete-button { border: 1px solid #c66b55; border-radius: 8px; padding: 9px 13px; background: transparent; color: #a84330; font: inherit; font-weight: 700; cursor: pointer; }
+.profile-portfolio-empty { padding: 20px; border: 1px dashed var(--line); border-radius: 12px; background: var(--paper); }
+.profile-portfolio-empty p { margin-bottom: 0; color: var(--muted); }
+.profile-portfolio-add { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
+.profile-portfolio-add h3 { margin: 0 0 12px; }
+html[data-theme="dark"] .profile-portfolio-item,
+html[data-theme="dark"] .profile-portfolio-empty { background: var(--dark-raised); border-color: var(--line); color: var(--ink); }
+html[data-theme="dark"] .profile-portfolio-current-file a { color: var(--green); }
+
+@media (max-width: 700px) {
+    .profile-portfolio-manager { padding: 20px; }
+    .profile-portfolio-item { padding: 13px; }
+}
+
+/* The freelancer dashboard's featured panel should match the selected theme. */
+html[data-theme="light"] .dashboard .dashboard-focus {
+    background: linear-gradient(125deg, #e8f1e8, #dcebe0);
+    border: 1px solid #d3e2d6;
+    color: #1d3d30;
+}
+html[data-theme="light"] .dashboard .dashboard-focus :is(h2, .focus-status) { color: #1d3d30; }
+html[data-theme="light"] .dashboard .focus-label,
+html[data-theme="light"] .dashboard .focus-message { color: #52685b; }
+html[data-theme="light"] .dashboard .focus-button { background: #214e3f; color: #fff; }
+html[data-theme="light"] .dashboard .focus-button:hover { background: #16392e; }

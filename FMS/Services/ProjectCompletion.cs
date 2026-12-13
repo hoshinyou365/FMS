@@ -20,20 +20,48 @@ public static class ProjectCompletion
             .SingleOrDefaultAsync(token);
 
         if (job?.Status != JobRequestStatus.Closed
-            || job.FinalSubmittedAtUtc is null
             || job.ProjectApprovedAtUtc is null
             || !job.HiredFreelancerId.HasValue)
             return false;
 
-        if (job.HasJobDetails)
+        // The current step-based workflow is complete once the client has approved
+        // every active step and then confirms the overall project. A separate final
+        // submission click from the freelancer is not required for these projects.
+        var activeStepStatuses = await db.ProjectMilestones.AsNoTracking()
+            .Where(step => step.JobRequestId == jobRequestId && step.Status != MilestoneStatus.Cancelled)
+            .Select(step => step.Status)
+            .ToListAsync(token);
+
+        if (activeStepStatuses.Count > 0)
         {
-            var latestProgress = await db.ProgressUpdates.AsNoTracking()
-                .Where(update => update.JobDetails.JobRequestId == jobRequestId
-                    && update.Status == ProgressUpdateStatus.Submitted)
-                .OrderByDescending(update => update.SubmittedAtUtc)
-                .Select(update => (int?)update.ProgressPercentage)
-                .FirstOrDefaultAsync(token);
-            if (latestProgress != 100) return false;
+            if (activeStepStatuses.Any(status => status != MilestoneStatus.Approved))
+                return false;
+
+            var hasApprovedStepWithoutEvidence = await db.ProjectMilestones.AsNoTracking()
+                .Where(step => step.JobRequestId == jobRequestId && step.Status == MilestoneStatus.Approved)
+                .AnyAsync(step => !db.ProjectSubmissions.Any(submission =>
+                    submission.JobRequestId == jobRequestId
+                    && submission.ProjectMilestoneId == step.ProjectMilestoneId), token);
+            if (hasApprovedStepWithoutEvidence)
+                return false;
+        }
+        else
+        {
+            // Keep the previous final-submission flow for legacy projects that do
+            // not have job steps.
+            if (job.FinalSubmittedAtUtc is null)
+                return false;
+
+            if (job.HasJobDetails)
+            {
+                var latestProgress = await db.ProgressUpdates.AsNoTracking()
+                    .Where(update => update.JobDetails.JobRequestId == jobRequestId
+                        && update.Status == ProgressUpdateStatus.Submitted)
+                    .OrderByDescending(update => update.SubmittedAtUtc)
+                    .Select(update => (int?)update.ProgressPercentage)
+                    .FirstOrDefaultAsync(token);
+                if (latestProgress != 100) return false;
+            }
         }
 
         return await HasVerifiedPaymentsForPlanAsync(db, jobRequestId, ProjectPaymentPlan.FullProject, token);

@@ -2863,9 +2863,20 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
         height: 100px;
         position: relative;
         display: block;
+        overflow: hidden;
         background-color: #e9eee5;
         background-size: cover;
         background-position: center;
+    }
+
+    .fms-home .home-service-image > img,
+    .fms-home .home-service-image > video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
     }
 
     .fms-home .service-image-design {
@@ -2894,6 +2905,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 
     .fms-home .home-service-category {
         position: absolute;
+        z-index: 1;
         left: 9px;
         bottom: 0;
         padding: 5px 9px;
@@ -3280,4 +3292,123 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
         height: 30px;
         flex-basis: 30px;
     }
+}
+
+/* Smooth feedback for AJAX-powered search and filter results. */
+[data-ajax-results] {
+    transition: opacity .18s ease;
+}
+[data-ajax-results].is-ajax-loading {
+    opacity: .48;
+    pointer-events: none;
+}
+
+
+/* Consistent feedback-message entrance animation across FMS.
+   Keeps existing colors, typography, spacing and light/dark themes unchanged. */
+:where(
+    .jobs-notice,
+    .enquiry-notice,
+    .review-notice,
+    .service-notice,
+    .recommendation-notice,
+    .recommendation-error,
+    .admin-notice,
+    .payment-notice,
+    .payment-error,
+    .payment-success-note,
+    .password-reset-notice,
+    .profile-success,
+    .freelancer-profile-notice,
+    .freelancer-profile-error,
+    .wallet-alert,
+    [data-feedback]
+) {
+    animation: fms-feedback-enter 420ms cubic-bezier(.2, .75, .25, 1) both;
+    transform-origin: top center;
+}
+
+@keyframes fms-feedback-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-9px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(
+        .jobs-notice,
+        .enquiry-notice,
+        .review-notice,
+        .service-notice,
+        .recommendation-notice,
+        .recommendation-error,
+        .admin-notice,
+        .payment-notice,
+        .payment-error,
+        .payment-success-note,
+        .password-reset-notice,
+        .profile-success,
+        .freelancer-profile-notice,
+        .freelancer-profile-error,
+        .wallet-alert,
+        [data-feedback]
+    ) {
+        animation: none;
+    }
+}
+
+/* Homepage refinement: crisp line icons and wider service cards. */
+.fms-home .trust-icon svg,
+.fms-home .hero-note-icon svg,
+.fms-home .category-symbol svg,
+.fms-home .home-join-icon svg {
+    display: block;
+    width: 1em;
+    height: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.fms-home .trust-icon svg { width: 21px; height: 21px; }
+.fms-home .category-symbol svg { width: 27px; height: 27px; }
+.fms-home .hero-note-icon svg { width: 22px; height: 22px; }
+.fms-home .home-join-icon svg { width: 30px; height: 30px; }
+
+/* Three roomy columns make each service card noticeably wider on desktop. */
+.fms-home .home-service-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+}
+.fms-home .home-service-card {
+    min-width: 0;
+    width: 100%;
+}
+.fms-home .home-service-image { height: 150px; }
+.fms-home .home-service-content { padding: 14px 16px 15px; }
+.fms-home .home-service-content .gig-title { font-size: 14px; }
+.fms-home .home-service-content .job-post-description {
+    min-height: 42px;
+    font-size: 11px;
+    line-height: 1.5;
+}
+.fms-home .home-service-seller { font-size: 10px; }
+.fms-home .home-delivery { font-size: 9px; }
+.fms-home .home-service-card .starting-price { font-size: 10px; }
+.fms-home .home-service-card .starting-price strong { font-size: 14px; }
+
+@media (max-width: 1050px) {
+    .fms-home .home-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+    .fms-home .home-service-grid { grid-template-columns: 1fr; }
+    .fms-home .home-service-image { height: 170px; }
 }

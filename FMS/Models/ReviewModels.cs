@@ -104,4 +104,5 @@ public sealed class FreelancerDetailsPage
     public required FreelancerProfile Profile { get; set; }
     public ReviewPage Reviews { get; set; } = new();
     public IReadOnlyList<Service> Services { get; set; } = [];
+    public int CompletedJobCount { get; set; }
 }

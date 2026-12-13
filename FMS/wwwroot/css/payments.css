@@ -43,3 +43,50 @@
     .payment-breakdown, .payment-history, .payment-checkout { padding: 16px; }
     .payment-record { align-items: flex-start; flex-direction: column; }
 }
+
+/* PayPal checkout uses the same FMS surfaces in both color themes. */
+.payment-checkout,.payment-history{border-radius:16px;background:var(--surface,#fff);color:var(--text,#17231c)}
+#paypal-button-container{width:min(100%,420px);min-height:48px;margin-top:10px}
+.payment-checkout .payment-help{font-size:13px;line-height:1.65}
+.payment-record small{display:block;color:var(--muted);font-size:11px}
+html[data-theme="dark"] .payment-checkout,html[data-theme="dark"] .payment-history{background:#17251e;border-color:#34483c;color:#edf5ef}
+html[data-theme="dark"] .payment-breakdown-row,html[data-theme="dark"] .payment-record{border-color:#34483c}
+html[data-theme="dark"] .payment-help,html[data-theme="dark"] .payment-record span,html[data-theme="dark"] .payment-record time,html[data-theme="dark"] .payment-record small{color:#b7c9bd}
+html[data-theme="dark"] .payment-pending-note{background:#3a2e1c;color:#f3d49d;border-color:#bd8b3d}
+html[data-theme="dark"] .payment-success-note,html[data-theme="dark"] .payment-notice{background:#193a2b;color:#b7edca;border-color:#58a879}
+html[data-theme="dark"] .payment-error{background:#482626;color:#ffd0d0;border-color:#d66a6a}
+
+
+.payment-sandbox-label{display:inline-flex;align-items:center;gap:.45rem;width:fit-content;margin:.25rem 0 1rem;padding:.55rem .8rem;border:1px solid rgba(120,190,150,.45);border-radius:999px;background:rgba(120,190,150,.12);color:var(--text-primary,#dff4e8);font-size:.88rem;font-weight:700}
+
+/* Dual customer checkout: keep both payment options inside the existing FMS theme. */
+.payment-method-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.payment-method-card{min-width:0;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff);color:var(--text,#17231c)}
+.payment-method-heading{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.payment-method-heading h3{margin:0;font-size:17px}
+.payment-method-heading p,.payment-method-card>p{margin:8px 0;color:var(--muted);font-size:12px;line-height:1.6}
+.payment-method-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border:1px solid var(--line);border-radius:12px;font-size:15px;font-weight:800}
+.payment-method-speed{display:block;margin-top:4px;color:var(--muted);font-size:11px;font-weight:700}
+.payment-method-paypal .payment-method-icon{color:#1266a5;border-color:#9dc9e9;background:#eff8ff}
+.payment-method-qr .payment-method-icon{color:#b32b65;border-color:#f1b6ce;background:#fff2f7}
+.duitnow-qr-panel{display:flex;align-items:center;gap:16px;margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft,rgba(127,127,127,.05))}
+.duitnow-qr-image{display:block;width:min(100%,210px);height:auto;max-height:250px;object-fit:contain;margin:auto;border-radius:8px;background:#fff}
+.duitnow-qr-panel>div{display:grid;gap:7px;font-size:12px;line-height:1.5}
+.duitnow-qr-panel span,.duitnow-qr-panel small{display:block;color:var(--muted)}
+.payment-timing-note{display:grid;gap:5px;margin:14px 0;padding:12px 14px;border-left:3px solid #b9773d;background:rgba(185,119,61,.09);font-size:12px;line-height:1.55}
+.payment-timing-note span{color:var(--muted)}
+.duitnow-submit-form{display:grid;gap:8px;margin-top:16px}
+.duitnow-submit-form label{font-size:12px;font-weight:700}
+.duitnow-submit-form input[type=text],.duitnow-submit-form input[type=file]{width:100%;min-height:40px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:var(--text,#17231c)}
+.duitnow-submit-form small{margin-bottom:6px;color:var(--muted);font-size:11px;line-height:1.5}
+.duitnow-submit-form button{width:100%;margin-top:5px}
+.payment-record-actions{display:grid;justify-items:end;gap:8px}
+.payment-pdf-link{display:inline-flex;align-items:center;justify-content:center;width:fit-content;padding:8px 11px;border:1px solid var(--line);border-radius:8px;color:var(--text,#17231c);font-size:11px;font-weight:700;text-decoration:none}
+.payment-pdf-link:hover{border-color:var(--accent,#527d5b);text-decoration:none}
+html[data-theme="dark"] .payment-method-card{background:#17251e;border-color:#34483c;color:#edf5ef}
+html[data-theme="dark"] .duitnow-qr-panel{background:#1b2a22;border-color:#34483c}
+html[data-theme="dark"] .payment-timing-note{background:#3a2e1c;color:#f3d49d;border-color:#bd8b3d}
+html[data-theme="dark"] .payment-timing-note span{color:#d8c39c}
+html[data-theme="dark"] .duitnow-submit-form input{background:#101b15;border-color:#405548;color:#edf5ef}
+html[data-theme="dark"] .payment-pdf-link{color:#edf5ef;border-color:#405548}
+@media(max-width:720px){.payment-method-grid{grid-template-columns:1fr}.duitnow-qr-panel{align-items:flex-start;flex-direction:column}.duitnow-qr-image{width:min(100%,230px)}.payment-record-actions{justify-items:start}}

@@ -57,7 +57,7 @@ public sealed class NotificationService(DB db)
             .Select(item => item.Service.FreelancerProfile.User.FullName)
             .Distinct());
         var status = payment.PaymentStatus.ToString();
-        var content = $"Payment for “{projectNames}” with {freelancerNames} is {status.ToLowerInvariant()}: {payment.Amount:C}.";
+        var content = $"Payment for “{projectNames}” with {freelancerNames} is {status.ToLowerInvariant()}: RM {payment.Amount:N2}.";
         var recipients = payment.PaymentStatus == PaymentStatus.Successful
             ? payment.Order.OrderItems.Select(item => item.Service.FreelancerId)
                 .Append(payment.Order.CustomerId)
@@ -92,10 +92,12 @@ public sealed class NotificationService(DB db)
             ? $"project “{payment.JobRequest.Title}”"
             : $"job step “{milestoneTitle}” on “{payment.JobRequest.Title}”";
         var content = payment.PaymentStatus == PaymentStatus.Successful
-            ? $"Payment for {workName} was verified: {payment.Amount:C}."
+            ? payment.ProjectMilestoneId is null
+                ? $"{payment.PaymentMethod} payment for {workName} was verified: RM {payment.Amount:N2}. The project workspace is unlocked. After the customer approves the completed work, an FMS administrator selects and processes the freelancer payout."
+                : $"Payment for {workName} was verified: RM {payment.Amount:N2}."
             : payment.PaymentStatus == PaymentStatus.Failed
-                ? $"Payment for {workName} could not be verified: {payment.Amount:C}."
-                : $"Payment for {workName} is awaiting verification: {payment.Amount:C}.";
+                ? $"Payment for {workName} could not be verified: RM {payment.Amount:N2}."
+                : $"Payment for {workName} is awaiting verification: RM {payment.Amount:N2}.";
         var recipients = payment.PaymentStatus == PaymentStatus.Successful
             ? new[] { payment.CustomerId, payment.FreelancerId }
             : [payment.CustomerId];

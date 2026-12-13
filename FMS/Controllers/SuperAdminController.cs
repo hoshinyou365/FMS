@@ -68,6 +68,16 @@ public sealed class SuperAdminController(DB db, AccountAdministrationService acc
     public Task<IActionResult> UpdateStatus(int id, AccountStatusChange form, CancellationToken token) =>
         Change(id, null, form.Status, form.Reason, form.ExpectedVersion, token);
 
+    // Explicit access-denial action for SuperAdmin account management.
+    // It uses the existing audited suspension workflow and does not alter the database schema.
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> DenyAccess(int id, AccountStatusChange form, CancellationToken token) =>
+        Change(id, null, AccountStatus.Suspended, form.Reason, form.ExpectedVersion, token);
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> RestoreAccess(int id, AccountStatusChange form, CancellationToken token) =>
+        Change(id, null, AccountStatus.Active, form.Reason, form.ExpectedVersion, token);
+
     private async Task<IActionResult> Change(int id, UserRole? role, AccountStatus? status, string reason, long? version, CancellationToken token)
     {
         if (!ModelState.IsValid || !version.HasValue) return BadRequest("Provide a valid change, a reason of 5 to 500 characters, and the current account version.");

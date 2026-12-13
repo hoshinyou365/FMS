@@ -6,72 +6,50 @@
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/services.css", "/css/reviews.css" };
     var service = Model.Service;
     var primaryImage = service.Images.OrderBy(image => image.DisplayOrder).FirstOrDefault();
+    var packages = service.Packages.OrderBy(item => item.Tier).ToList();
 }
-    <main class="jobs-main service-detail-main">
-        <a class="jobs-back-link" href="@(Model.IsOwner ? "/Services/MyServices" : "/Services")">← Back to services</a>
+<main class="jobs-main service-detail-main">
+    <a class="jobs-back-link" href="@(Model.IsOwner ? "/Services/MyServices" : "/Services")">← Back to services</a>
+    <div class="service-detail-layout">
         <article class="service-detail-card">
-            <div class="service-card-top">
-                <span class="service-category">@service.Category.CategoryName</span>
-                @if (service.ServiceStatus == FMS.Models.ServiceStatus.Active)
-                {
-                    <span class="service-state is-active">Available</span>
-                }
-                else
-                {
-                    <span class="service-state is-inactive">Not published</span>
-                }
-            </div>
-            @if (primaryImage is not null)
+            <div class="service-card-top"><span class="service-category">@service.Category.CategoryName@(string.IsNullOrWhiteSpace(service.Subcategory) ? "" : $" · {service.Subcategory}")</span><span class="service-rating">★ @service.FreelancerProfile.Rating.ToString("0.0")</span></div>
+            @if (primaryImage is not null) { <div class="service-detail-image">@if (primaryImage.MediaType == "video") { <video src="@primaryImage.ImagePath" controls playsinline preload="metadata"></video> } else { <img src="@primaryImage.ImagePath" alt="@service.ServiceTitle sample" /> }</div> }
+            else { <div class="service-detail-image service-detail-image-placeholder"><span>✦ Service showcase</span></div> }
+            @if (service.Images.Count > 1) { <div class="service-detail-gallery">@foreach (var image in service.Images.OrderBy(item => item.DisplayOrder).Skip(1)) { if (image.MediaType == "video") { <video src="@image.ImagePath" controls playsinline preload="metadata"></video> } else { <img src="@image.ImagePath" alt="Additional work sample" loading="lazy" /> } }</div> }
+            <h1>@service.ServiceTitle</h1>
+            <p class="service-byline">Offered by <a href="/Freelancers/Details/@service.FreelancerId">@service.FreelancerProfile.User.FullName</a> · @service.FreelancerProfile.Location</p>
+            @if (service.ServiceTags.Any()) { <div class="service-tag-row">@foreach (var tag in service.ServiceTags) { <span>#@tag.Tag.TagName</span> }</div> }
+            <h2>About this service</h2><p class="service-detail-description">@service.Description</p>
+            <section class="service-seller-card"><div><strong>@service.FreelancerProfile.User.FullName</strong><p>@(service.FreelancerProfile.Headline ?? "Freelance professional")</p><small>★ @service.FreelancerProfile.Rating.ToString("0.0") · @service.FreelancerProfile.Location</small></div><a class="jobs-inline-button" href="/Freelancers/Details/@service.FreelancerId">View profile</a></section>
+            @if (Model.IsOwner)
             {
-                <div class="service-detail-image">
-                    <img src="@primaryImage.ImagePath" alt="@service.ServiceTitle work sample" />
-                </div>
+                <div class="service-detail-actions"><a class="jobs-button" href="/Services/Edit/@service.ServiceId">Edit gig</a><form method="post" action="/Services/UpdateStatus">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@service.ServiceId" /><input type="hidden" name="status" value="@(service.ServiceStatus == FMS.Models.ServiceStatus.Active ? "Inactive" : "Active")" /><button class="jobs-inline-button" type="submit">@(service.ServiceStatus == FMS.Models.ServiceStatus.Active ? "Pause gig" : "Publish gig")</button></form></div>
+            }
+        </article>
+        <aside class="service-package-panel">
+            <h2>Choose your package</h2>
+            @if (packages.Count == 0)
+            {
+                <article class="service-package-option is-selected"><h3>Basic</h3><strong>@("RM " + service.Price.ToString("N2"))</strong><p>@service.DeliveryDays day(s) delivery</p><p>Contact seller to confirm the full scope and deliverables.</p></article>
+                @if (User.IsInRole(nameof(FMS.Models.UserRole.Customer))) { <a class="jobs-button service-order-button" href="/Jobs/Create?serviceId=@service.ServiceId">Continue</a> }
             }
             else
             {
-                <div class="service-detail-image service-detail-image-placeholder" aria-label="No service image uploaded">
-                    <span aria-hidden="true">✦</span>
-                    <span>Service showcase</span>
-                </div>
+                <form method="get" action="/Jobs/Create" class="service-package-order-form">
+                    <input type="hidden" name="serviceId" value="@service.ServiceId" />
+                    @foreach (var package in packages)
+                    {
+                        <label class="service-package-option">
+                            <input type="radio" name="packageId" value="@package.ServicePackageId" checked="@(package.Tier == FMS.Models.ServicePackageTier.Basic)" />
+                            <span class="service-package-content"><span class="service-package-heading"><strong>@package.Tier</strong><b>@("RM " + package.Price.ToString("N2"))</b></span><span>@package.Title</span><small>@package.DeliveryDays day(s) delivery</small><ul>@foreach (var feature in package.Features.Split('\n', StringSplitOptions.RemoveEmptyEntries)) { <li>@feature</li> }</ul></span>
+                        </label>
+                    }
+                    @if (User.IsInRole(nameof(FMS.Models.UserRole.Customer))) { <button class="jobs-button service-order-button" type="submit">Order / Continue</button> }
+                    else if (User.Identity?.IsAuthenticated != true) { <a class="jobs-button service-order-button" href="/Account/Register?role=Customer">Join as a client</a> }
+                    else { <p class="service-order-note">Only client accounts can order a service.</p> }
+                </form>
             }
-            <h1>@service.ServiceTitle</h1>
-            <p class="service-byline">Offered by <a class="jobs-text-link" href="/Freelancers/Details/@service.FreelancerId">@service.FreelancerProfile.User.FullName</a></p>
-            <div class="service-detail-meta">
-                <div><span>Starting at</span><strong>@service.Price.ToString("C")</strong></div>
-                <div><span>Delivery</span><strong>@service.DeliveryDays day@(service.DeliveryDays == 1 ? "" : "s")</strong></div>
-                <div><span>Revisions</span><strong>@service.RevisionLimit included</strong></div>
-            </div>
-            <h2>About this service</h2>
-            <p class="service-detail-description">@service.Description</p>
-            @if (Model.IsOwner)
-            {
-                <div class="service-detail-actions">
-                    <a class="jobs-button" href="/Services/Edit/@service.ServiceId">Edit service <span aria-hidden="true">→</span></a>
-                    <form method="post" action="/Services/UpdateStatus">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="id" value="@service.ServiceId" />
-                        <input type="hidden" name="status" value="@(service.ServiceStatus == FMS.Models.ServiceStatus.Active ? "Inactive" : "Active")" />
-                        <button class="jobs-inline-button" type="submit">@(service.ServiceStatus == FMS.Models.ServiceStatus.Active ? "Deactivate listing" : "Publish listing")</button>
-                    </form>
-                </div>
-            }
-            else if (User.IsInRole(nameof(FMS.Models.UserRole.Customer)))
-            {
-                <div class="service-contact-note">
-                    <p>Interested in this service? View the freelancer's profile or send a project brief to start a conversation about your requirements.</p>
-                    <div class="service-detail-actions">
-                        <a class="jobs-button jobs-button-secondary" href="/Freelancers/Details/@service.FreelancerId">View freelancer profile</a>
-                        <a class="jobs-button" href="/Jobs/Create">Post a project brief <span aria-hidden="true">→</span></a>
-                    </div>
-                </div>
-            }
-            else if (User.Identity?.IsAuthenticated != true)
-            {
-                <div class="service-contact-note">
-                    <p>Create a client account to start planning your project.</p>
-                    <a class="jobs-button" href="/Account/Register?role=Customer">Join as a client <span aria-hidden="true">→</span></a>
-                </div>
-            }
-        </article>
-        @await Html.PartialAsync("~/Views/Shared/_ReviewList.cshtml", Model.Reviews)
-    </main>
+        </aside>
+    </div>
+    @await Html.PartialAsync("~/Views/Shared/_ReviewList.cshtml", Model.Reviews)
+</main>

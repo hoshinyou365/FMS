@@ -1,40 +1,77 @@
 (() => {
+    "use strict";
+
     const picker = document.getElementById("progress-template-picker");
     if (!picker) return;
 
-    const templates = JSON.parse(picker.dataset.templates);
+    const templates = JSON.parse(picker.dataset.templates || "[]");
     const category = document.getElementById("CategoryId");
     const selectedKey = document.getElementById("ProgressTemplateKey");
     const label = document.getElementById("recommended-template-label");
     const preview = document.getElementById("progress-template-preview");
     const editor = document.getElementById("progress-step-editor");
     const templateSelect = document.getElementById("another-progress-template");
+    const addButton = document.getElementById("add-progress-step");
+    const customButton = document.getElementById("create-custom-steps");
 
-    const findTemplate = key => templates.find(template => template.Key === key) || templates.find(template => template.Key === "default");
-    const recommendedKey = () => category?.selectedOptions[0]?.dataset.templateKey || "default";
+    const findTemplate = key => templates.find(template => template.Key === key) || templates.find(template => template.Key === "default") || { Key: "default", Name: "Default steps", Steps: [] };
+    const recommendedKey = () => category?.selectedOptions?.[0]?.dataset.templateKey || "default";
+    let lastRecommendedKey = recommendedKey();
+
+    function currentSteps() {
+        return [...editor.querySelectorAll("[data-progress-step]")].map(row => ({
+            Title: row.querySelector("[data-field='Title']")?.value || "",
+            Description: row.querySelector("[data-field='Description']")?.value || "",
+            DueDateUtc: row.querySelector("[data-field='DueDateUtc']")?.value || ""
+        }));
+    }
 
     function showPreview(template, title) {
         preview.replaceChildren();
         const heading = document.createElement("h3");
         heading.textContent = title;
         preview.append(heading);
-        const list = document.createElement("ol");
-        for (const step of template.Steps) {
-            const item = document.createElement("li");
-            item.textContent = step.Title;
-            list.append(item);
+
+        const steps = template.Steps || [];
+        if (!steps.length) {
+            const empty = document.createElement("p");
+            empty.className = "job-template-preview-empty";
+            empty.textContent = "Add a step below to build your own workflow.";
+            preview.append(empty);
+            return;
         }
+
+        const list = document.createElement("ol");
+        steps.forEach((step, index) => {
+            const item = document.createElement("li");
+            const stepTitle = document.createElement("strong");
+            stepTitle.textContent = step.Title || `Step ${index + 1}`;
+            item.append(stepTitle);
+            if (step.Description) {
+                const description = document.createElement("p");
+                description.textContent = step.Description;
+                item.append(description);
+            }
+            if (step.DueDateUtc) {
+                const date = document.createElement("small");
+                date.textContent = `Due: ${step.DueDateUtc.slice(0, 10)}`;
+                item.append(date);
+            }
+            list.append(item);
+        });
         preview.append(list);
     }
 
     function renumberSteps() {
         [...editor.querySelectorAll("[data-progress-step]")].forEach((row, index) => {
-            row.querySelectorAll("[data-field]").forEach(input => {
-                input.name = `ProgressSteps[${index}].${input.dataset.field}`;
-                input.id = `step-${index}-${input.dataset.field}`;
-                const label = input.previousElementSibling;
-                label.htmlFor = input.id;
-                if (input.dataset.field === "Title") label.textContent = `Step ${index + 1} title`;
+            row.querySelectorAll("[data-field]").forEach(field => {
+                field.name = `ProgressSteps[${index}].${field.dataset.field}`;
+                field.id = `step-${index}-${field.dataset.field}`;
+                const fieldLabel = field.previousElementSibling;
+                if (fieldLabel?.tagName === "LABEL") {
+                    fieldLabel.htmlFor = field.id;
+                    if (field.dataset.field === "Title") fieldLabel.textContent = `Step ${index + 1} title`;
+                }
             });
         });
     }
@@ -66,114 +103,136 @@
         dateLabel.textContent = "Due date (optional)";
         const dueDate = document.createElement("input");
         dueDate.type = "date";
-        dueDate.value = step.DueDateUtc ? step.DueDateUtc.slice(0, 10) : "";
+        dueDate.value = step.DueDateUtc ? String(step.DueDateUtc).slice(0, 10) : "";
         dueDate.dataset.field = "DueDateUtc";
 
         const actions = document.createElement("div");
         actions.className = "job-card-actions";
-        const up = document.createElement("button");
-        up.type = "button";
-        up.className = "jobs-inline-button";
-        up.textContent = "Move up";
-        up.addEventListener("click", () => {
-            if (row.previousElementSibling) editor.insertBefore(row, row.previousElementSibling);
-            renumberSteps();
-        });
-        const down = document.createElement("button");
-        down.type = "button";
-        down.className = "jobs-inline-button";
-        down.textContent = "Move down";
-        down.addEventListener("click", () => {
-            if (row.nextElementSibling) editor.insertBefore(row.nextElementSibling, row);
-            renumberSteps();
-        });
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "jobs-danger-button";
-        remove.textContent = "Remove step";
-        remove.addEventListener("click", () => {
-            row.remove();
-            renumberSteps();
-        });
-        actions.append(up, down, remove);
+
+        const makeAction = (text, className, action) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = className;
+            button.textContent = text;
+            button.addEventListener("click", action);
+            return button;
+        };
+
+        actions.append(
+            makeAction("Move up", "jobs-inline-button", () => {
+                if (row.previousElementSibling) editor.insertBefore(row, row.previousElementSibling);
+                renumberSteps();
+                refreshCustomPreview();
+            }),
+            makeAction("Move down", "jobs-inline-button", () => {
+                if (row.nextElementSibling) editor.insertBefore(row.nextElementSibling, row);
+                renumberSteps();
+                refreshCustomPreview();
+            }),
+            makeAction("Remove step", "jobs-danger-button", () => {
+                row.remove();
+                renumberSteps();
+                refreshCustomPreview();
+            })
+        );
+
         row.append(titleLabel, title, descriptionLabel, description, dateLabel, dueDate, actions);
         editor.append(row);
         renumberSteps();
+        return row;
+    }
+
+    function refreshCustomPreview() {
+        showPreview({ Name: "Custom job steps", Steps: currentSteps() }, "Live preview — custom job steps");
     }
 
     function applyTemplate(template, key) {
         selectedKey.value = key;
+        if (templateSelect && [...templateSelect.options].some(option => option.value === key)) {
+            templateSelect.value = key;
+        }
         editor.replaceChildren();
-        template.Steps.forEach(step => addStep(step));
-        showPreview(template, `${template.Name} — customize these steps`);
-        label.textContent = `Selected template: ${template.Name}. Edit the steps below before publishing.`;
+        (template.Steps || []).forEach(step => addStep(step));
+        showPreview(template, `${template.Name} — live preview`);
+        label.textContent = `Selected template: ${template.Name}. The preview and editable steps update automatically.`;
     }
 
-    function refreshRecommendation() {
-        const template = findTemplate(recommendedKey());
-        label.textContent = `Recommended for this category: ${template.Name}. Preview it, then choose a template to apply.`;
-        if (!selectedKey.value) showPreview(template, `Recommended preview: ${template.Name}`);
-    }
-
-    document.getElementById("use-recommended-template").addEventListener("click", () => {
+    function applyRecommendedTemplate() {
         const key = recommendedKey();
+        const template = findTemplate(key);
+        applyTemplate(template, key);
+        lastRecommendedKey = key;
+    }
+
+    // Selecting a template immediately updates the preview and populates editable steps.
+    templateSelect?.addEventListener("change", () => {
+        const key = templateSelect.value;
         applyTemplate(findTemplate(key), key);
     });
 
-    document.getElementById("use-another-template").addEventListener("click", () => {
-        applyTemplate(findTemplate(templateSelect.value), templateSelect.value);
+    // When the job category changes, automatically use the new recommended template
+    // unless the user has deliberately selected a different template or custom steps.
+    category?.addEventListener("change", () => {
+        const selectedWasRecommended = !selectedKey.value || selectedKey.value === lastRecommendedKey;
+        const nextKey = recommendedKey();
+        lastRecommendedKey = nextKey;
+        if (selectedWasRecommended) applyTemplate(findTemplate(nextKey), nextKey);
     });
 
-    document.getElementById("preview-another-template").addEventListener("click", () => {
-        const template = findTemplate(templateSelect.value);
-        showPreview(template, `Preview: ${template.Name}`);
-    });
-
-    document.getElementById("create-custom-steps").addEventListener("click", () => {
+    customButton?.addEventListener("click", () => {
         selectedKey.value = "custom";
+        if (templateSelect) templateSelect.value = "";
         editor.replaceChildren();
         addStep();
-        showPreview({ Name: "Custom job steps", Steps: [] }, "Create your own steps");
-        label.textContent = "Add and customize your own job steps before publishing.";
+        label.textContent = "Custom workflow selected. Add, edit and reorder steps; the preview updates as you type.";
+        refreshCustomPreview();
     });
 
-    document.getElementById("add-progress-step").addEventListener("click", () => {
-        if (!selectedKey.value) {
+    addButton?.addEventListener("click", () => {
+        if (!selectedKey.value || selectedKey.value !== "custom") {
             selectedKey.value = "custom";
-            label.textContent = "Add and customize your own job steps before publishing.";
+            if (templateSelect) templateSelect.value = "";
+            label.textContent = "Custom workflow selected. Add, edit and reorder steps; the preview updates as you type.";
         }
         addStep();
+        refreshCustomPreview();
     });
 
-    category?.addEventListener("change", refreshRecommendation);
+    editor.addEventListener("input", event => {
+        if (event.target.matches("[data-field]")) refreshCustomPreview();
+    });
+    editor.addEventListener("change", event => {
+        if (event.target.matches("[data-field]")) refreshCustomPreview();
+    });
 
-    if (selectedKey.value && editor.querySelector("[data-progress-step]")) {
+    const initialSteps = JSON.parse(editor.dataset.initialSteps || "[]");
+    const fieldErrors = JSON.parse(editor.dataset.fieldErrors || "{}");
+
+    if (selectedKey.value === "custom") {
+        initialSteps.forEach(step => addStep(step));
+        if (!initialSteps.length) addStep();
+        label.textContent = "Custom workflow selected. The preview updates as you edit the steps.";
+        refreshCustomPreview();
+    } else if (selectedKey.value && initialSteps.length) {
+        initialSteps.forEach(step => addStep(step));
         const selectedTemplate = findTemplate(selectedKey.value);
-        label.textContent = `Selected template: ${selectedTemplate.Name}. Edit the steps below before publishing.`;
-        showPreview(selectedTemplate, `${selectedTemplate.Name} — customize these steps`);
-        renumberSteps();
-    } else {
-        const initialSteps = JSON.parse(editor.dataset.initialSteps || "[]");
-        if (selectedKey.value && initialSteps.length) {
-            initialSteps.forEach(step => addStep(step));
-            const errors = JSON.parse(editor.dataset.fieldErrors || "{}");
-            for (const field of editor.querySelectorAll("[data-field]")) {
-                const message = errors[field.name];
-                if (!message) continue;
-                const error = document.createElement("span");
-                error.id = field.id + "-error";
-                error.className = "field-validation-error";
-                error.textContent = message;
-                field.setAttribute("aria-invalid", "true");
-                field.setAttribute("aria-describedby", error.id);
-                field.after(error);
-            }
-            const name = selectedKey.value === "custom" ? "Custom job steps" : findTemplate(selectedKey.value).Name;
-            label.textContent = `Selected template: ${name}. Edit the steps below before publishing.`;
-            showPreview({ Name: name, Steps: initialSteps.map(step => ({ Title: step.Title })) }, `${name} — customize these steps`);
-        } else {
-            selectedKey.value = "";
-            refreshRecommendation();
+        const displayName = selectedTemplate.Key === selectedKey.value ? selectedTemplate.Name : "Custom job steps";
+        label.textContent = `Selected template: ${displayName}. The preview and editable steps are ready.`;
+        showPreview({ Name: displayName, Steps: initialSteps }, `${displayName} — live preview`);
+        if (templateSelect && [...templateSelect.options].some(option => option.value === selectedKey.value)) {
+            templateSelect.value = selectedKey.value;
         }
+    } else {
+        applyRecommendedTemplate();
+    }
+
+    for (const [name, message] of Object.entries(fieldErrors)) {
+        const field = editor.querySelector(`[name="${CSS.escape(name)}"]`);
+        if (!field || !message) continue;
+        const error = document.createElement("span");
+        error.className = "field-validation-error";
+        error.textContent = message;
+        field.setAttribute("aria-invalid", "true");
+        field.after(error);
     }
 })();

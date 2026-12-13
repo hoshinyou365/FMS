@@ -1,0 +1,21 @@
+﻿SkillName	Description
+HTML	Semantic markup and accessible page structure.
+CSS	Responsive styling and layout systems.
+JavaScript	Client-side interactions and validation.
+C#	C# application development.
+ASP.NET Core	ASP.NET Core MVC and web application development.
+SQL	Relational database design and SQL queries.
+Python	Scripting and data processing.
+Java	Object-oriented programming and application basics.
+Figma	Wireframes and interface prototypes.
+Photoshop	Image editing and compositing.
+Illustrator	Vector graphics and logo artwork.
+Copywriting	Marketing and website copy.
+SEO	Search optimisation and keyword research.
+Social Media	Social media planning and publishing.
+Video Editing	Video timelines, transitions and export.
+WordPress	WordPress setup and customisation.
+React	Component-based frontend development.
+UI Design	Interface layout and design systems.
+Data Analysis	Data cleaning and dashboard reporting.
+Testing	Software test planning and defect reporting.

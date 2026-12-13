@@ -1,310 +1,81 @@
 @model FMS.Models.ServiceFormPageViewModel
-
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = Model.IsEditing ? "Edit your service" : "Create a service";
     ViewData["BodyClass"] = "workspace-page";
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/services.css" };
-    var title = Model.IsEditing ? "Edit your service" : "Create a service";
     var action = Model.IsEditing ? "/Services/Edit" : "/Services/Create";
 }
-
-    <!-- Main Form -->
-    <main class="jobs-main jobs-form-main service-form-main">
-
-        <p class="eyebrow">YOUR WORK, DISCOVERED</p>
-
-        <h1>@title</h1>
-
-        <p class="jobs-lead">
-            Describe what you offer so clients can find the right service for their project.
-        </p>
-
-        <!-- Validation Summary -->
-        @if (!ViewData.ModelState.IsValid)
-        {
-            @Html.ValidationSummary(false, "", new { @class = "form-validation" })
-        }
-
-    <form class="jobs-form service-form"
-          method="post"
-          action="@action"
-          enctype="multipart/form-data">
-
-            @Html.AntiForgeryToken()
-
-            @if (Model.IsEditing)
-            {
-                <input type="hidden"
-                       name="ServiceId"
-                       value="@Model.Form.ServiceId" />
-            }
-
-            <!-- Service Title -->
-            <div class="service-form-field">
-
-                <label for="ServiceTitle">Service title</label>
-
-                <input id="ServiceTitle"
-                       name="ServiceTitle"
-                       type="text"
-                       value="@Model.Form.ServiceTitle"
-                       maxlength="200"
-                       placeholder="e.g. I will design a memorable brand identity"
-                       autocomplete="off"
-                       required />
-
-                <small>Use a clear title to describe your service.</small>
-
-            </div>
-
-            <!-- Description -->
-            <div class="service-form-field">
-
-                <label for="Description">Description</label>
-
-                <textarea id="Description"
-                          name="Description"
-                          maxlength="5000"
-                          rows="7"
-                          placeholder="Explain what is included and what the client will receive."
-                          required>@Model.Form.Description</textarea>
-
-                <small>
-                    Provide details about your service and what clients will receive.
-                </small>
-
-            </div>
-
-            <!-- Category and Price -->
+<main class="jobs-main jobs-form-main service-form-main">
+    <p class="eyebrow">YOUR WORK, DISCOVERED</p>
+    <h1>@(Model.IsEditing ? "Edit your service" : "Create a service")</h1>
+    <p class="jobs-lead">Build a clear service listing with three packages clients can compare.</p>
+    @if (!ViewData.ModelState.IsValid) { @Html.ValidationSummary(false, "", new { @class = "form-validation" }) }
+    <form class="jobs-form service-form" method="post" action="@action" enctype="multipart/form-data" data-loading-submit>
+        @Html.AntiForgeryToken()
+        @if (Model.IsEditing) { <input type="hidden" name="ServiceId" value="@Model.Form.ServiceId" /> }
+        <section class="service-form-section">
+            <h2>Service details</h2>
+            <label for="ServiceTitle">Service title</label>
+            <input id="ServiceTitle" name="ServiceTitle" value="@Model.Form.ServiceTitle" maxlength="200" required placeholder="e.g. I will design a modern brand identity" aria-describedby="ServiceTitle-error" />
+            @Html.ValidationMessage("ServiceTitle", "", new { @class = "field-validation-error", id = "ServiceTitle-error" })
+            <label for="Description">Description</label>
+            <textarea id="Description" name="Description" rows="6" maxlength="5000" required>@Model.Form.Description</textarea>
+            @Html.ValidationMessage("Description", "", new { @class = "field-validation-error", id = "Description-error" })
             <div class="jobs-form-row">
-
-                <div class="service-form-field">
-
-                    <label for="CategoryId">Category</label>
-
-                    <select id="CategoryId"
-                            name="CategoryId"
-                            required>
-
-                        <option value="">Choose a category</option>
-
-                        @foreach (var category in Model.Categories)
-                        {
-                            <option value="@category.CategoryId"
-                                    selected="@(Model.Form.CategoryId == category.CategoryId ? "selected" : null)">
-                                @category.CategoryName
-                            </option>
-                        }
-
-                    </select>
-
-                    <small>Select the category that matches your service.</small>
-
-                </div>
-
-                <div class="service-form-field">
-
-                    <label for="Price">Starting price (RM)</label>
-
-                    <input id="Price"
-                           name="Price"
-                           type="number"
-                           min="0.01"
-                           max="100000"
-                           step="0.01"
-                           value="@Model.Form.Price"
-                           placeholder="e.g. 150.00"
-                           inputmode="decimal"
-                           required />
-
-                    <small>Enter an amount between RM0.01 and RM100,000.</small>
-
-                </div>
-
+                <div><label for="CategoryId">Category</label><select id="CategoryId" name="CategoryId" required><option value="">Choose category</option>@foreach (var category in Model.Categories) { <option value="@category.CategoryId" selected="@(Model.Form.CategoryId == category.CategoryId)">@category.CategoryName</option> }</select>@Html.ValidationMessage("CategoryId", "", new { @class = "field-validation-error" })</div>
+                <div><label for="Subcategory">Subcategory</label><input id="Subcategory" name="Subcategory" value="@Model.Form.Subcategory" maxlength="120" placeholder="e.g. Logo design" />
+                @Html.ValidationMessage("Subcategory", "", new { @class = "field-validation-error" })</div>
             </div>
-
-            <!-- Delivery and Revisions -->
-            <div class="jobs-form-row">
-
-                <div class="service-form-field">
-
-                    <label for="DeliveryDays">Delivery time (days)</label>
-
-                    <input id="DeliveryDays"
-                           name="DeliveryDays"
-                           type="number"
-                           min="1"
-                           max="3650"
-                           step="1"
-                           value="@Model.Form.DeliveryDays"
-                           required />
-
-                    <small>Minimum 1 day, maximum 3650 days.</small>
-
-                </div>
-
-                <div class="service-form-field">
-
-                    <label for="RevisionLimit">Included revisions</label>
-
-                    <input id="RevisionLimit"
-                           name="RevisionLimit"
-                           type="number"
-                           min="0"
-                           max="100"
-                           step="1"
-                           value="@Model.Form.RevisionLimit"
-                           required />
-
-                    <small>Enter 0 if no revisions are included.</small>
-
-                </div>
-
+            <label for="SearchTags">Search tags</label>
+            <input id="SearchTags" name="SearchTags" value="@Model.Form.SearchTags" maxlength="500" data-max-tags="12" placeholder="logo, branding, minimal, business" />
+            <small>Enter up to 12 searchable tags separated by commas.</small>
+            @Html.ValidationMessage("SearchTags", "", new { @class = "field-validation-error" })
+        </section>
+        <section class="service-form-section">
+            <h2>Pricing packages</h2>
+            <p>Set a different price, delivery time and feature list for each option. Revisions are not included as a separate service field.</p>
+            <div class="service-package-form-grid">
+                @foreach (var package in new[] { (Name: "Basic", Data: Model.Form.Basic), (Name: "Standard", Data: Model.Form.Standard), (Name: "Premium", Data: Model.Form.Premium) })
+                {
+                    <fieldset class="service-package-form-card">
+                        <legend>@package.Name</legend>
+                        <label for="@($"{package.Name}Title")">Package name</label>
+                        <input id="@($"{package.Name}Title")" name="@($"{package.Name}.Title")" value="@package.Data.Title" maxlength="100" required />
+                        @Html.ValidationMessage($"{package.Name}.Title", "", new { @class = "field-validation-error" })
+                        <label for="@($"{package.Name}Price")">Price (RM)</label>
+                        <input id="@($"{package.Name}Price")" name="@($"{package.Name}.Price")" type="text" inputmode="decimal" data-number-rule="price" value="@package.Data.Price" required aria-describedby="@($"{package.Name}Price-error")" />
+                        @Html.ValidationMessage($"{package.Name}.Price", "", new { @class = "field-validation-error", id = $"{package.Name}Price-error" })
+                        <label for="@($"{package.Name}DeliveryDays")">Delivery time (days)</label>
+                        <input id="@($"{package.Name}DeliveryDays")" name="@($"{package.Name}.DeliveryDays")" type="text" inputmode="numeric" data-number-rule="days" value="@package.Data.DeliveryDays" required aria-describedby="@($"{package.Name}DeliveryDays-error")" />
+                        @Html.ValidationMessage($"{package.Name}.DeliveryDays", "", new { @class = "field-validation-error", id = $"{package.Name}DeliveryDays-error" })
+                        <label for="@($"{package.Name}Features")">Included features (one per line)</label>
+                        <textarea id="@($"{package.Name}Features")" name="@($"{package.Name}.Features")" rows="5" maxlength="3000" required>@package.Data.Features</textarea>
+                        @Html.ValidationMessage($"{package.Name}.Features", "", new { @class = "field-validation-error" })
+                    </fieldset>
+                }
             </div>
-
-            
-        <!-- Service Images -->
-        <div class="service-form-field service-image-upload">
-
+        </section>
+        <section class="service-form-section">
+            <h2>Gallery</h2>
             <label for="Images">Service images</label>
-
-            <p class="image-upload-description">
-                Upload up to 5 images to showcase your service.
-                The first image will be used as your cover image.
-            </p>
-
-            <input id="Images"
-                   name="Images"
-                   type="file"
-                   accept="image/jpeg,image/png,image/webp"
-                   multiple />
-
-            <small>Supported formats: JPG, PNG and WEBP. Maximum 5 images.</small>
-
+            <input id="Images" name="Images" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" multiple data-max-files="5" data-existing-count="@(Model.IsEditing ? Model.ExistingImages.Count : 0)" data-remove-selector="input[name='RemoveImageIds']" data-max-bytes="5242880" data-max-bytes-by-extension=".jpg:5242880;.jpeg:5242880;.png:5242880;.webp:5242880;.mp4:26214400" data-allowed-extensions=".jpg,.jpeg,.png,.webp,.mp4" />
+            <small>Upload up to 5 gallery files: JPG, PNG or WEBP images (5 MB each) and MP4 videos (25 MB each). The first gallery item is shown first.</small>
+            @Html.ValidationMessage("Images", "", new { @class = "field-validation-error" })
+            @Html.ValidationMessage("RemoveImageIds", "", new { @class = "field-validation-error" })
             @if (Model.IsEditing && Model.ExistingImages.Any())
             {
-                <div class="existing-service-images">
-
-                    <p><strong>Currently uploaded images</strong></p>
-
-                    <div class="service-image-preview-grid">
-
-                        @foreach (var image in Model.ExistingImages.OrderBy(image => image.DisplayOrder))
-                        {
-                            <div class="service-image-preview">
-
-                                <img src="@image.ImagePath"
-                                     alt="Service image" />
-
-                                <label>
-                                    <input type="checkbox"
-                                           name="RemoveImageIds"
-                                           value="@image.ServiceImageId" />
-                                    Remove image
-                                </label>
-
-                            </div>
-                        }
-
-                    </div>
-
+                <div class="service-image-preview-grid">
+                    @foreach (var image in Model.ExistingImages.OrderBy(image => image.DisplayOrder))
+                    {
+                        <label class="service-image-preview">@if (image.MediaType == "video") { <video src="@image.ImagePath" muted playsinline preload="metadata"></video> } else { <img src="@image.ImagePath" alt="Existing service image" /> }<span><input type="checkbox" name="RemoveImageIds" value="@image.ServiceImageId" /> Remove</span></label>
+                    }
                 </div>
             }
-
-            <div id="selectedImagePreview"
-                 class="service-image-preview-grid">
-            </div>
-
+        </section>
+        <div class="jobs-form-actions">
+            <button class="jobs-button" type="submit" data-submit-label>@(Model.IsEditing ? "Save service" : "Publish service")</button>
+            <a class="jobs-text-link" href="/Services/MyServices">Cancel</a>
         </div>
-
-
-            <!-- Form Buttons -->
-            <div class="jobs-form-actions service-form-actions">
-
-                <button class="jobs-button" type="submit">
-                    @(Model.IsEditing ? "Save changes" : "Publish service")
-                    <span aria-hidden="true">→</span>
-                </button>
-
-                <a class="jobs-text-link"
-                   href="/Services/MyServices">
-                    Cancel
-                </a>
-
-            </div>
-
-        </form>
-
-    </main>
-
-    <!-- Form Validation -->
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-
-            const serviceForm = document.querySelector(".service-form");
-
-            if (!(serviceForm instanceof HTMLFormElement)) {
-                return;
-            }
-
-            const title = document.getElementById("ServiceTitle");
-            const description = document.getElementById("Description");
-            const price = document.getElementById("Price");
-
-            // Check form elements
-            if (
-                !(title instanceof HTMLInputElement) ||
-                !(description instanceof HTMLTextAreaElement) ||
-                !(price instanceof HTMLInputElement)
-            ) {
-                return;
-            }
-
-            serviceForm.addEventListener("submit", function (event) {
-
-                // Reset previous validation messages
-                title.setCustomValidity("");
-                description.setCustomValidity("");
-                price.setCustomValidity("");
-
-                // Validate service title
-                if (!title.value.trim()) {
-                    title.setCustomValidity(
-                        "Please enter a service title."
-                    );
-                }
-
-                // Validate service description
-                if (!description.value.trim()) {
-                    description.setCustomValidity(
-                        "Please enter a service description."
-                    );
-                }
-
-                // Validate service price
-                const priceValue = price.valueAsNumber;
-
-                if (
-                    !Number.isFinite(priceValue) ||
-                    priceValue < 0.01 ||
-                    priceValue > 100000
-                ) {
-                    price.setCustomValidity(
-                        "Please enter a price between RM0.01 and RM100,000."
-                    );
-                }
-
-                // Display validation messages
-                if (!serviceForm.checkValidity()) {
-
-                    event.preventDefault();
-
-                    serviceForm.reportValidity();
-                }
-
-            });
-
-        });
-    </script>
-
+    </form>
+</main>

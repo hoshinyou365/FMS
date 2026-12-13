@@ -274,3 +274,76 @@
         padding: 24px;
     }
 }
+
+.password-input-wrap { position: relative; display: block; width: 100%; min-width: 0; }
+.password-input-wrap input {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 76px 0 13px;
+    border: 1px solid #dce2da;
+    background: #fff;
+    color: #172b24;
+    font: 13px "DM Sans", sans-serif;
+    outline: none;
+    box-sizing: border-box;
+}
+.password-input-wrap input:focus { border-color: #214e3f; box-shadow: 0 0 0 3px rgba(33,78,63,.08); }
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 9px;
+    transform: translateY(-50%);
+    min-width: 54px;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid #d5e0d5;
+    border-radius: 7px;
+    background: #f2f6ef;
+    color: #214e3f;
+    font: 700 11px "DM Sans",sans-serif;
+    cursor: pointer;
+}
+.password-toggle:focus-visible { outline: 2px solid #79b992; outline-offset: 2px; }
+.account-submit:disabled { opacity: .72; cursor: wait; }
+.account-submit[aria-busy="true"]::before { content: ""; width: 13px; height: 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: fms-spin .7s linear infinite; }
+@keyframes fms-spin { to { transform: rotate(360deg); } }
+@media(max-width:700px){.account-main{grid-template-columns:1fr;gap:28px}.account-intro{max-width:none}.account-art{height:140px}.account-form-panel{max-width:none}}
+html[data-theme="dark"] .account-page { background: #101614; color: #edf5ef; }
+html[data-theme="dark"] .account-intro h1,
+html[data-theme="dark"] .account-form-panel h2 { color: #edf5ef; }
+html[data-theme="dark"] .account-intro > p:not(.eyebrow),
+html[data-theme="dark"] .account-intro .eyebrow,
+html[data-theme="dark"] .account-form-panel .eyebrow,
+html[data-theme="dark"] .form-subtitle { color: #bac9bf; }
+html[data-theme="dark"] .account-form-panel { background: #19251f; border-color: #3a4c41; color: #edf5ef; }
+html[data-theme="dark"] .account-form label { color: #e7f0e9; }
+html[data-theme="dark"] .account-form input:not([type="checkbox"]),
+html[data-theme="dark"] .account-form select { background: #101a15; border-color: #52695b; color: #edf5ef; }
+html[data-theme="dark"] .password-toggle { background: #26382e; border-color: #52695b; color: #d6eddd; }
+
+html[data-theme="dark"] .password-input-wrap input { background:#101a15; border-color:#52695b; color:#edf5ef; }
+html[data-theme="dark"] .password-toggle { background:#26382e; border-color:#52695b; color:#d6eddd; }
+
+.password-format-help {
+    display: block;
+    margin: 6px 0 2px;
+    color: #78827b;
+    font-size: 10px;
+    line-height: 1.55;
+}
+html[data-theme="dark"] .password-format-help { color: #bac9bf; }
+
+
+/* Inline feedback for invalid registration fields. */
+.account-form .field-validation-error,
+.account-form .client-validation-message {
+    display: block;
+    margin: 5px 0 10px;
+    color: #b42318;
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+.account-form [aria-invalid="true"] {
+    border-color: #b42318;
+}

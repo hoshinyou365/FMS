@@ -2,7 +2,6 @@
 
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
-    ViewData["LayoutVariant"] = "review";
     ViewData["BodyClass"] = "workspace-page review-page freelancer-profile-page";
     ViewData["Title"] = Model.Profile.User.FullName;
     ViewData["PageStyles"] = new[]
@@ -10,6 +9,7 @@
         "/css/jobs.css",
         "/css/services.css",
         "/css/reviews.css",
+        "/css/freelancer-profile.css",
         "/css/freelancer-profile-view.css"
     };
 
@@ -17,6 +17,20 @@
     var name = profile.User.FullName ?? "Freelancer";
     var initials = string.Join("", name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Take(2).Select(part => part[0])).ToUpperInvariant();
+    var profileTimeZoneLabel = "Not provided";
+    if (!string.IsNullOrWhiteSpace(profile.TimeZoneId))
+    {
+        try
+        {
+            var profileZone = TimeZoneInfo.FindSystemTimeZoneById(profile.TimeZoneId);
+            profileTimeZoneLabel = profileZone.Id.Equals("Asia/Kuala_Lumpur", StringComparison.OrdinalIgnoreCase)
+                || profileZone.Id.Equals("Singapore Standard Time", StringComparison.OrdinalIgnoreCase)
+                ? "Kuala Lumpur (UTC+08:00)"
+                : profileZone.DisplayName;
+        }
+        catch (TimeZoneNotFoundException) { profileTimeZoneLabel = profile.TimeZoneId; }
+        catch (InvalidTimeZoneException) { profileTimeZoneLabel = profile.TimeZoneId; }
+    }
 }
 
 <main class="jobs-main review-main">
@@ -27,7 +41,7 @@
         </a>
 
         <!-- PROFILE HEADER -->
-        <section class="freelancer-profile-hero">
+        <section class="freelancer-profile-hero" style="@(string.IsNullOrWhiteSpace(profile.CoverImage) ? "" : $"--profile-cover: url('{profile.CoverImage.Replace("'", "%27")}')")">
 
             <div class="freelancer-profile-top">
                 <div class="freelancer-profile-identity">
@@ -47,7 +61,7 @@
                     <div class="freelancer-profile-heading">
                         <p class="freelancer-profile-eyebrow">FMS FREELANCER</p>
                         <h1>@name</h1>
-                        <p class="freelancer-profile-subtitle">Professional Freelancer</p>
+                        <p class="freelancer-profile-subtitle">@(profile.Headline ?? "Professional Freelancer")</p><p class="freelancer-profile-location">@(profile.Location ?? "Location not provided")</p>
 
                         <span class="freelancer-availability @(profile.Availability ? "" : "unavailable")">
                             <span class="availability-dot"></span>
@@ -65,6 +79,17 @@
                         ? "This freelancer has not added a professional introduction yet."
                         : profile.Description)
                 </p>
+                <div class="freelancer-profile-owner-actions">
+                    @if (ViewData["IsOwnProfile"] as bool? == true)
+                    {
+                        <a class="freelancer-save-button" href="/Account/EditProfile">Edit profile</a>
+                        <a class="freelancer-save-button" href="/Freelancers/MatchingProfile">Manage CV, supported files & portfolio</a>
+                    }
+                    @if (ViewData["CanViewResume"] as bool? == true)
+                    {
+                        <a class="freelancer-save-button" href="/Freelancers/DownloadCvAsPdf/@profile.FreelancerId">Download CV as PDF</a>
+                    }
+                </div>
             </div>
 
         </section>
@@ -87,11 +112,23 @@
                 </article>
 
                 <article class="freelancer-overview-card">
+                    <span class="overview-icon">&#10003;</span>
+                    <span class="overview-label">Completed jobs</span>
+                    <strong>@Model.CompletedJobCount</strong>
+                </article>
+
+                <article class="freelancer-overview-card">
+                    <span class="overview-icon">&#9733;</span>
+                    <span class="overview-label">Rating</span>
+                    <strong>@profile.Rating.ToString("0.0") / 5</strong>
+                </article>
+
+                <article class="freelancer-overview-card">
                     <span class="overview-icon">&#128176;</span>
                     <span class="overview-label">Hourly Rate</span>
                     <strong>
                         @(profile.HourlyRate.HasValue
-                            ? profile.HourlyRate.Value.ToString("C")
+                            ? "RM " + profile.HourlyRate.Value.ToString("N2") + " / hr"
                             : "Not provided")
                     </strong>
                 </article>
@@ -105,7 +142,7 @@
                 <article class="freelancer-overview-card">
                     <span class="overview-icon">&#128336;</span>
                     <span class="overview-label">Time Zone</span>
-                    <strong>@(profile.TimeZoneId ?? "Not provided")</strong>
+                    <strong>@profileTimeZoneLabel</strong>
                 </article>
 
                 <article class="freelancer-overview-card">
@@ -133,6 +170,15 @@
                 </p>
             </div>
 
+        </section>
+
+        <section class="freelancer-profile-section">
+            <div class="freelancer-section-heading"><p class="freelancer-section-eyebrow">ACADEMIC BACKGROUND</p><h2>Education</h2></div>
+            <div class="freelancer-about-card"><p>@(string.IsNullOrWhiteSpace(profile.Education) ? "Education details have not been provided yet." : profile.Education)</p></div>
+        </section>
+        <section class="freelancer-profile-section">
+            <div class="freelancer-section-heading"><p class="freelancer-section-eyebrow">PROFESSIONAL DEVELOPMENT</p><h2>Certifications</h2></div>
+            <div class="freelancer-about-card"><p>@(string.IsNullOrWhiteSpace(profile.Certifications) ? "No certifications listed yet." : profile.Certifications)</p></div>
         </section>
 
         <!-- SKILLS -->
@@ -163,11 +209,35 @@
 
         </section>
 
-        @if (profile.ResumeFile is not null && (profile.ResumeIsPublic || (ViewData["IsOwnProfile"] as bool? ?? false)))
+        @if (profile.ResumeFile is not null && (ViewData["CanViewResume"] as bool? ?? false))
         {
             <section class="freelancer-profile-section">
-                <div class="freelancer-section-heading"><p class="freelancer-section-eyebrow">PROFESSIONAL DOCUMENT</p><h2>CV / Resume</h2><p>The freelancer has made this CV public.</p></div>
-                <a class="freelancer-save-button" href="/Files/Download/@profile.ResumeFile.PrivateFileId">View / Download CV</a>
+                <div class="freelancer-section-heading"><p class="freelancer-section-eyebrow">PROFESSIONAL DOCUMENT</p><h2>CV / Resume</h2><p>@(profile.ResumeIsPublic ? "This CV is publicly available." : "This CV is shared with authorised viewers only.")</p></div>
+                <div class="freelancer-profile-owner-actions"><a class="freelancer-save-button" href="/Files/Download/@profile.ResumeFile.PrivateFileId">View / Download uploaded CV</a><a class="freelancer-save-button" href="/Freelancers/DownloadCvAsPdf/@profile.FreelancerId">Download profile as PDF</a></div>
+            </section>
+        }
+
+        @if (profile.SupportedFiles.Any())
+        {
+            <section class="freelancer-profile-section">
+                <div class="freelancer-section-heading">
+                    <p class="freelancer-section-eyebrow">SUPPORTING DOCUMENTS</p>
+                    <h2>Supported Files</h2>
+                    <p>Additional documents and work samples shared by this freelancer.</p>
+                </div>
+                <div class="freelancer-supported-files-list">
+                    @foreach (var attachment in profile.SupportedFiles.OrderByDescending(item => item.UploadedAtUtc))
+                    {
+                        <div class="freelancer-current-file">
+                            <div class="freelancer-file-icon">&#128196;</div>
+                            <div class="freelancer-file-info">
+                                <strong>@attachment.PrivateFile.OriginalFileName</strong>
+                                <span>@(Math.Max(1, (int)Math.Ceiling(attachment.PrivateFile.Length / 1024d))) KB</span>
+                            </div>
+                            <a class="freelancer-save-button" href="/Files/Download/@attachment.PrivateFileId">View / Download</a>
+                        </div>
+                    }
+                </div>
             </section>
         }
 
@@ -188,9 +258,19 @@
                     {
                         <article class="freelancer-portfolio-card">
 
-                            <div class="portfolio-card-icon">
-                                &#128196;
-                            </div>
+                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                            {
+                                <div class="portfolio-card-image"><img src="@item.ImageUrl" alt="@item.ProjectTitle portfolio sample" loading="lazy" /></div>
+                            }
+                            else if (item.AttachmentFile is not null
+                                && item.AttachmentFile.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <div class="portfolio-card-image"><img src="/Files/Download/@item.AttachmentFileId" alt="@item.ProjectTitle portfolio sample" loading="lazy" /></div>
+                            }
+                            else
+                            {
+                                <div class="portfolio-card-icon">&#128196;</div>
+                            }
 
                             <div class="portfolio-card-content">
                                 <h3>@item.ProjectTitle</h3>
@@ -259,7 +339,7 @@
                                 <h3>@service.ServiceTitle</h3>
 
                                 <div class="service-card-meta">
-                                    <span>@service.Price.ToString("C")</span>
+                                    <span>@("RM " + service.Price.ToString("N2"))</span>
                                     <span>@service.DeliveryDays days delivery</span>
                                 </div>
                             </div>

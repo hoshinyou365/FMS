@@ -5,7 +5,7 @@
     ViewData["PageStyles"] = new[] { "/css/jobs.css", "/css/recommendations.css" };
     var valid = ViewData.ModelState.IsValid;
 }
-<main class="jobs-main recommendations-main" id="recommendations-main">
+<main class="jobs-main recommendations-main" id="recommendations-main" data-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
     <a class="jobs-back-link" href="/Jobs/Details/@Model.JobId">&#8592; Back to project</a>
     <div class="jobs-heading">
         <div>
@@ -45,4 +45,13 @@
         <noscript><p class="recommendation-notice">Enable JavaScript to load and refresh recommendations. You can still refine your project and review proposals from the project page.</p></noscript>
     </section>
 </main>
+@if (TempData["ClearJobWizardDraft"] is true)
+{
+    <script>
+        try {
+            const userId = document.getElementById("recommendations-main")?.dataset.userId || "guest";
+            sessionStorage.removeItem(`fms-job-wizard-draft-v1:${userId}`);
+        } catch { }
+    </script>
+}
 <script src="/js/recommendations.js" defer></script>
