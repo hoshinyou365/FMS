@@ -254,8 +254,9 @@ When the application runs in the `Development` environment, the `DemoDataSeeder`
 
 | Role | Demo email | Password |
 |---|---|---|
-| Freelancer | `demo.freelancer01@fms.local` | `Demo@12345` |
-| Customer | `demo.client01@fms.local` | `Demo@12345` |
+| Freelancer | `hoshinyou365@gmail.com` | `Shin_2007` |
+| Customer | `ivan@gmail.com` | `Shin_2007` |
+| Superadmin | `superadmin@gmail.com` | `Superadmin123!` |
 
 The seeder creates additional numbered demo accounts (`01` to `20`) for both roles. For example, `demo.freelancer02@fms.local` and `demo.client02@fms.local` use the same demo password in a local Development database.
 
